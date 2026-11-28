@@ -1128,6 +1128,7 @@ body.theme-hungkings #festiveBanner {
                 document.getElementById('userControls').style.display = 'none';
                 document.getElementById('currentUserDisp').innerText = "Chào Admin";
                 document.getElementById('appThemeSelect').style.display = 'inline-block';
+                get(ref(db, 'Settings/AdminLang')).then(s => { if (s.val()) setLanguage(s.val(), false); });
                 startAdminListeners();
                 
                 listenForApprovals(); // THÊM DÒNG NÀY ĐỂ KÍCH HOẠT QUÉT YÊU CẦU CHỜ DUYỆT
@@ -1150,6 +1151,7 @@ body.theme-hungkings #festiveBanner {
                         document.getElementById('userControls').style.display = 'block';
                         document.getElementById('currentUserDisp').innerText = "Chào " + foundUser.name;
                         document.getElementById('appThemeSelect').style.display = 'none';
+                        if (foundUser.lang) setLanguage(foundUser.lang, false);
                         startUserListeners(foundUser.uid);
                     } else {
                         document.getElementById('loginError').style.display = 'block';
@@ -3630,10 +3632,18 @@ function applyTranslationToNode(root) {
 window.toggleLanguage = function(isEnglish) {
     setLanguage(isEnglish ? 'en' : 'vi');
 };
-
-window.setLanguage = function(lang) {
+window.setLanguage = function(lang, saveToAccount = true) {
     currentLang = (lang === 'en') ? 'en' : 'vi';
     localStorage.setItem('app_lang', currentLang);
+
+    if (saveToAccount && currentUser) {
+        if (currentUser.role === 'admin') {
+            set(ref(db, 'Settings/AdminLang'), currentLang);
+        } else if (currentUser.uid) {
+            set(ref(db, `Members/${currentUser.uid}/lang`), currentLang);
+        }
+    }
+
     ['loginLangToggle', 'appLangToggle'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.checked = (currentLang === 'en');
@@ -3642,7 +3652,6 @@ window.setLanguage = function(lang) {
     applyTranslationToNode(document.body);
     setTheme(localStorage.getItem('app_theme') || 'auto', false);
 };
-
 // Tự động dịch các bảng/nội dung được sinh động từ Firebase
 let i18nTimer = null;
 const i18nObserver = new MutationObserver(() => {
@@ -3749,6 +3758,7 @@ window.setTheme = function(themeChoice, isManual = false) {
 
 // Khởi tạo ngôn ngữ & giao diện khi vừa mở web
 setLanguage(currentLang);
+        </script>
 <!-- Modal Chờ Duyệt (Dành cho Admin) -->
     <!-- Modal Chờ Duyệt (Dạng Tab có cảnh báo số lượng) -->
     <div id="approvalModal" class="modal">
