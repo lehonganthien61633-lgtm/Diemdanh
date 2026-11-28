@@ -85,30 +85,75 @@
         .wifi-icon { font-size: 20px; margin-right: 10px; }
         .wifi-info { flex: 1; }
         .wifi-name { font-size: 15px; font-weight: 500; color: #2c3e50; }
-
-        /* Giao diện Đăng Nhập */
-        #loginScreen { position: fixed; top:0; left:0; width: 100vw; height: 100vh; background: #2c3e50; display: flex; justify-content: center; align-items: center; z-index: 9999; }
-        .login-box { background: white; padding: 40px; border-radius: 12px; box-shadow: 0 10px 25px rgba(0,0,0,0.2); width: 350px; text-align: center; }
-        .login-box h2 { color: #2c3e50; border: none; margin-top: 0; }
-        .login-box input { width: 100%; padding: 12px; margin: 10px 0; border: 1px solid #ccc; border-radius: 6px; box-sizing: border-box; }
-        .login-box button { width: 100%; padding: 12px; background: #27ae60; color: white; font-weight: bold; border: none; border-radius: 6px; cursor: pointer; font-size: 16px; margin-top: 10px; }
-        .header-top { position: absolute; top: 15px; right: 20px; }
+/* Giao diện Đăng Nhập Dark-Tech */
+#loginScreen {
+    position: fixed; top:0; left:0; width: 100vw; height: 100vh;
+    background: radial-gradient(circle at top, #162447 0%, #0b1120 70%);
+    display: flex; flex-direction: column; justify-content: center; align-items: center;
+    z-index: 9999; padding: 16px; box-sizing: border-box;
+}
+.login-box {
+    background: rgba(19, 28, 49, 0.92);
+    border: 1px solid #1e293b;
+    padding: 36px 32px; border-radius: 18px;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.55), 0 0 0 1px rgba(6,182,212,0.15);
+    width: 100%; max-width: 380px; text-align: center; color: #f1f5f9;
+}
+.login-chip {
+    display: inline-block; padding: 4px 12px; border-radius: 99px;
+    font-size: 11px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase;
+    background: rgba(6,182,212,0.15); color: #06b6d4; border: 1px solid rgba(6,182,212,0.35);
+    margin-bottom: 10px;
+}
+.login-box h2 { color: #f8fafc; border: none; margin: 0 0 6px 0; font-size: 24px; letter-spacing: 0.4px; }
+.login-box input {
+    width: 100%; padding: 13px 14px; margin: 8px 0;
+    border: 1px solid #334155; border-radius: 10px; box-sizing: border-box;
+    background: #0f172a; color: #f1f5f9; font-size: 15px; outline: none; transition: 0.2s;
+}
+.login-box input:focus { border-color: #06b6d4; box-shadow: 0 0 0 3px rgba(6,182,212,0.2); }
+.login-box button {
+    width: 100%; padding: 13px; margin-top: 14px; border: none; border-radius: 10px;
+    background: linear-gradient(135deg, #06b6d4, #3b82f6); color: white;
+    font-weight: 700; font-size: 15px; letter-spacing: 0.8px; cursor: pointer;
+    box-shadow: 0 6px 18px rgba(6,182,212,0.35); transition: 0.2s;
+}
+.login-box button:hover { filter: brightness(1.08); transform: translateY(-1px); }
+.dev-credit {
+    margin-top: 20px; padding-top: 14px; border-top: 1px solid #1e293b;
+    font-size: 11px; letter-spacing: 1px; color: #38bdf8; font-weight: 700;
+}
+.app-footer {
+    text-align: center; padding: 14px 16px; font-size: 12px; line-height: 1.6;
+    color: #64748b; border-top: 1px solid #e2e8f0; margin-top: 24px; background: #fff;
+}
+.app-footer a { color: #0284c7; text-decoration: none; }
+.login-footer {
+    margin-top: 22px; text-align: center; font-size: 11.5px; line-height: 1.6; color: #94a3b8;
+}
+.login-footer a { color: #38bdf8; text-decoration: none; }
+.header-top { position: absolute; top: 15px; right: 20px; }
     </style>
 </head>
 <body>
-
-    <!-- MÀN HÌNH ĐĂNG NHẬP -->
-    <div id="loginScreen">
-        <div class="login-box">
-            <h2>Hệ Thống RFID</h2>
-            <p style="color: #7f8c8d; font-size: 14px; margin-bottom: 20px;">Đăng nhập để tiếp tục</p>
-            <input type="email" id="loginEmail" placeholder="Email...">
-            <input type="password" id="loginPass" placeholder="Mật khẩu (Mã số)...">
-            <button onclick="performLogin()">ĐĂNG NHẬP</button>
-            <p id="loginError" style="color: #e74c3c; font-size: 13px; margin-top: 15px; display: none;">Sai email hoặc mật khẩu!</p>
-        </div>
+<!-- MÀN HÌNH ĐĂNG NHẬP -->
+<div id="loginScreen">
+    <div class="login-box">
+        <div class="login-chip">RFID Smart Attendance</div>
+        <h2>Hệ Thống Điểm Danh</h2>
+        <p style="color: #94a3b8; font-size: 13px; margin: 0 0 18px 0;">Đăng nhập để truy cập cổng quản lý</p>
+        <input type="email" id="loginEmail" placeholder="Email đăng nhập...">
+        <input type="password" id="loginPass" placeholder="Mật khẩu (Mã số)...">
+        <button onclick="performLogin()">ĐĂNG NHẬP</button>
+        <p id="loginError" style="color: #f87171; font-size: 13px; margin-top: 12px; display: none;">Sai email hoặc mật khẩu!</p>
+        <div class="dev-credit">DEVELOPED BY Lê Hồng Ân Thiên</div>
     </div>
-
+    <div class="login-footer">
+        <div>Copyright © 2026 Thiên Trường Software. All rights reserved.</div>
+        <div>Established October 22, 2026 | Saigon, Vietnam | <a href="https://lehonganthien61633-lgtm.github.io/Diemdanh/" target="_blank">https://lehonganthien61633-lgtm.github.io/Diemdanh/</a></div>
+        <div>Bản quyền thuộc về Thiên Trường Software</div>
+    </div>
+</div>
     <!-- MAIN APP (Ẩn cho đến khi đăng nhập) -->
     <div id="mainApp" style="display: none;">
         <div class="header-top">
@@ -343,7 +388,7 @@
                                 <strong>Ca chính:</strong> <span id="uPrimaryShiftSubText"></span>
                             </div>
 
-                            <button type="button" class="btn" style="width:100%; margin:0; padding:8px; font-size:13px; background:#d35400;" onclick="openTempShiftHistoryModal('user')">📋 Lịch sử ca phụ</button>
+                            <button type="button" class="btn" style="width:100%; margin:0; padding:8px; font-size:13px; background:#d35400;" onclick="openTempShiftHistoryModal('user')">📋 Lịch sử ca</button>
                         </div>
                     </div>
                 </div>
@@ -463,6 +508,11 @@
                 </table>
             </div>
         </div>
+        <footer class="app-footer">
+    <div><strong>Copyright © 2026 Thiên Trường Software. All rights reserved.</strong></div>
+    <div>Established October 22, 2026 | Saigon, Vietnam | <a href="https://lehonganthien61633-lgtm.github.io/Diemdanh/" target="_blank">https://lehonganthien61633-lgtm.github.io/Diemdanh/</a></div>
+    <div>Bản quyền thuộc về Thiên Trường Software</div>
+</footer>
     </div> <!-- Đóng mainApp -->
 
     <!-- CÁC MODAL ĐƯỢC CHUYỂN RA NGOÀI ĐỂ KHÔNG BỊ CHẶN BỞI TABS -->
@@ -515,7 +565,7 @@
                     <div style="border-top: 1px dashed #ccc; margin-top: 15px; padding-top: 15px;">
                         <div style="display: flex; justify-content: space-between; align-items: center;">
                             <label style="color:#2980b9; cursor:pointer; margin:0;" onclick="toggleShiftPanel()">▼ Ca Làm Việc</label>
-                            <button type="button" id="btnViewShiftHist" class="btn btn-active" style="padding:4px 8px; font-size:12px; margin:0;" onclick="viewShiftHistory()">🕒 Lịch sử ca</button>
+                            
                         </div>
                         
                         <div id="shiftPanelWrapper" style="display:none; margin-top:10px; background:#f9f9f9; padding:10px; border-radius:6px; border:1px solid #eee;">
@@ -526,7 +576,7 @@
                                 <div id="aPrimaryShiftSubBox" style="display:none; font-size:12px; color:#34495e; background:#f4f7f6; padding:5px 8px; border-radius:4px; margin-bottom:8px;">
                                     <strong>Ca chính:</strong> <span id="aPrimaryShiftSubText"></span>
                                 </div>
-                                <button type="button" class="btn" style="width:100%; margin:0; padding:7px; font-size:12px; background:#d35400;" onclick="openTempShiftHistoryModal('admin')">📋 Lịch sử ca phụ</button>
+                                <button type="button" class="btn" style="width:100%; margin:0; padding:7px; font-size:12px; background:#d35400;" onclick="openTempShiftHistoryModal('admin')">📋 Lịch sử ca</button>
                             </div>
 
                             <label style="font-size: 13px; font-weight:bold;">Ca chính (Mặc định):</label>
@@ -1572,7 +1622,7 @@ document.getElementById('editJoinDate').readOnly = true;
             
             document.getElementById('aShiftSummaryBox').style.display = isAdd ? 'none' : 'block';
             document.getElementById('aTempShiftSection').style.display = isAdd ? 'none' : 'block';
-            document.getElementById('btnViewShiftHist').style.display = isAdd ? 'none' : 'inline-block';
+            
             const modalContent = document.getElementById('modalContent');
             const layoutContainer = document.getElementById('modalBodyLayout');
             const historyPanel = document.getElementById('historyPanel');
@@ -2533,19 +2583,57 @@ window.hrDeleteMember = function(uid, name) {
         remove(ref(db, 'Members/' + uid));
     }
 };
-    window.openHROTModal = function() {
-    const sel = document.getElementById('hrOtMemberSelect');
-    sel.innerHTML = '';
-    for (const [uid, info] of Object.entries(membersData)) {
-        sel.innerHTML += `<option value="${uid}">${info.name || uid} (${info.id || 'N/A'})</option>`;
+    window.toggleHROTSearch = function() {
+    const w = document.getElementById('hrOtSearchWrapper');
+    w.style.display = (w.style.display === 'none') ? 'block' : 'none';
+    if (w.style.display === 'block') {
+        filterHROTMembers();
+        document.getElementById('hrOtSearchInput').focus();
     }
+};
+
+window.filterHROTMembers = function() {
+    const kw = (document.getElementById('hrOtSearchInput').value || '').trim().toLowerCase();
+    const tbody = document.getElementById('hrOtMemberTableBody');
+    const selectedUid = document.getElementById('hrOtSelectedUid').value;
+    tbody.innerHTML = '';
+    let count = 0;
+
+    for (const [uid, info] of Object.entries(membersData)) {
+        const name = info.name || uid;
+        const id = info.id || '';
+        if (kw && !name.toLowerCase().includes(kw) && !id.toLowerCase().includes(kw) && !uid.toLowerCase().includes(kw)) continue;
+        count++;
+        const isSel = (uid === selectedUid);
+        tbody.innerHTML += `
+            <tr style="cursor:pointer; background:${isSel ? '#fdebd0' : ''};" onclick="selectHROTMember('${uid}', '${name.replace(/'/g, "\\'")}', '${id.replace(/'/g, "\\'")}')">
+                <td style="padding:8px;"><strong>${name}</strong></td>
+                <td style="padding:8px;">${id || 'N/A'}</td>
+                <td style="padding:8px; text-align:center;">${isSel ? '✅' : '<span style="color:#2980b9; font-weight:bold;">Chọn</span>'}</td>
+            </tr>`;
+    }
+    if (count === 0) tbody.innerHTML = '<tr><td colspan="3" class="empty-row" style="padding:10px;">Không tìm thấy thành viên</td></tr>';
+};
+
+window.selectHROTMember = function(uid, name, id) {
+    document.getElementById('hrOtSelectedUid').value = uid;
+    document.getElementById('hrOtSelectedDisplay').innerText = `✅ Đang chọn: ${name} (ID: ${id || 'N/A'} | UID: ${uid})`;
+    document.getElementById('hrOtSearchWrapper').style.display = 'none';
+    updateHROTShift();
+};
+
+window.openHROTModal = function() {
+    document.getElementById('hrOtSearchWrapper').style.display = 'none';
+    document.getElementById('hrOtSearchInput').value = '';
+    document.getElementById('hrOtSelectedUid').value = '';
+    document.getElementById('hrOtSelectedDisplay').innerText = 'Chưa chọn thành viên nào';
     const todayStr = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().split('T')[0];
     const dateEl = document.getElementById('hrOtDate');
     dateEl.min = todayStr;
     dateEl.value = todayStr;
+    document.getElementById('hrOtShift').value = '';
     document.getElementById('hrOtHours').value = '';
     document.getElementById('hrOtReason').value = '';
-    updateHROTShift();
     document.getElementById('hrOtModal').style.display = 'block';
 };
 
@@ -2554,7 +2642,7 @@ window.closeHROTModal = function() {
 };
 
 window.updateHROTShift = function() {
-    const uid = document.getElementById('hrOtMemberSelect').value;
+    const uid = document.getElementById('hrOtSelectedUid').value;
     const dateStr = document.getElementById('hrOtDate').value;
     const shiftInput = document.getElementById('hrOtShift');
     const info = membersData[uid];
@@ -2576,7 +2664,7 @@ window.updateHROTShift = function() {
 };
 
 window.submitHROTRegistration = function() {
-    const uid = document.getElementById('hrOtMemberSelect').value;
+    const uid = document.getElementById('hrOtSelectedUid').value;
     const regDate = document.getElementById('hrOtDate').value;
     const hoursStr = document.getElementById('hrOtHours').value.trim();
     const reason = document.getElementById('hrOtReason').value.trim();
@@ -2587,7 +2675,6 @@ window.submitHROTRegistration = function() {
         return alert("Vui lòng chọn thành viên và điền đầy đủ thông tin!");
     }
 
-    // Kiểm tra thời gian: Nếu đăng ký cho hôm nay -> Phải trước giờ kết thúc ca hôm đó (không giới hạn Thứ 6 cho T7/CN)
     const now = new Date();
     const todayStr = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().split('T')[0];
     if (regDate === todayStr) {
@@ -2601,7 +2688,6 @@ window.submitHROTRegistration = function() {
         }
     }
 
-    // Kiểm tra giới hạn số giờ (tối đa 4h/ngày và không vượt hạn mức Tuần/Tháng/Năm)
     let reqHours = parseFloat(hoursStr);
     if (isNaN(reqHours) || reqHours <= 0) return alert("Số giờ tăng ca không hợp lệ!");
     const maxSuggested = getMaxSuggestedOT(info, regDate);
@@ -2817,8 +2903,8 @@ function renderShiftSummaryUI(prefix, info, primaryShiftText) {
         subBox.style.display = 'none';
     }
 }
-
 window.openTempShiftHistoryModal = function(source) {
+    const uid = (source === 'user') ? currentUser?.uid : document.getElementById('editOldUid').value;
     const shifts = (source === 'user') ? (currentUser?.tempShifts || {}) : (originalMemberInfo?.tempShifts || {});
     const tbody = document.getElementById('tempShiftHistoryTableBody');
     tbody.innerHTML = '';
@@ -2839,9 +2925,24 @@ window.openTempShiftHistoryModal = function(source) {
                 </tr>`;
         });
     }
+
+    const pBody = document.getElementById('primaryShiftHistoryBody');
+    pBody.innerHTML = '<tr><td colspan="2" class="empty-row">Đang tải...</td></tr>';
+    if (uid) {
+        get(ref(db, `Members/${uid}/ShiftHistory`)).then(snap => {
+            const hist = snap.val();
+            pBody.innerHTML = '';
+            if (!hist) {
+                pBody.innerHTML = '<tr><td colspan="2" class="empty-row">Chưa có lịch sử thay đổi ca chính</td></tr>';
+            } else {
+                Object.values(hist).reverse().forEach(h => {
+                    pBody.innerHTML += `<tr><td style="white-space:nowrap;">${h.time}</td><td>${h.action}</td></tr>`;
+                });
+            }
+        });
+    }
     document.getElementById('tempShiftHistoryModal').style.display = 'block';
 };
-
 window.closeTempShiftHistoryModal = function() {
     document.getElementById('tempShiftHistoryModal').style.display = 'none';
 };
@@ -3331,27 +3432,41 @@ window.submitReviewChoice = function(dateKey) {
             </div>
         </div>
     </div>
-    <!-- Modal Lịch Sử Ca Phụ (Dùng chung cho User & Admin) -->
-    <div id="tempShiftHistoryModal" class="modal">
-        <div class="modal-content" style="max-width: 580px;">
-            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #ecf0f1; padding-bottom: 10px; margin-bottom: 15px;">
-                <h2 style="margin: 0; color: #d35400;">📋 Danh Sách & Lịch Sử Ca Phụ</h2>
-                <span class="close" onclick="closeTempShiftHistoryModal()">&times;</span>
-            </div>
-            <div style="max-height: 400px; overflow-y: auto;">
-                <table style="margin-top:0;">
-                    <thead style="position:sticky; top:0; background:#d35400;">
-                        <tr>
-                            <th style="background:#d35400; color:white;">Tên Ca (Giờ)</th>
-                            <th style="background:#d35400; color:white;">Thời Gian Áp Dụng</th>
-                            <th style="background:#d35400; color:white; width:100px;">Trạng Thái</th>
-                        </tr>
-                    </thead>
-                    <tbody id="tempShiftHistoryTableBody"></tbody>
-                </table>
-            </div>
+    <!-- Modal Lịch Sử Ca (Ca phụ + Lịch sử thay đổi ca chính) -->
+<div id="tempShiftHistoryModal" class="modal">
+    <div class="modal-content" style="max-width: 620px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #ecf0f1; padding-bottom: 10px; margin-bottom: 15px;">
+            <h2 style="margin: 0; color: #d35400;">📋 Lịch Sử Ca Làm Việc</h2>
+            <span class="close" onclick="closeTempShiftHistoryModal()">&times;</span>
+        </div>
+        <div style="max-height: 65vh; overflow-y: auto;">
+            <h4 style="margin: 0 0 8px 0; color: #d35400;">1. Danh sách & Lịch sử ca phụ</h4>
+            <table style="margin-top:0; margin-bottom: 18px;">
+                <thead style="position:sticky; top:0; background:#d35400;">
+                    <tr>
+                        <th style="background:#d35400; color:white;">Tên Ca (Giờ)</th>
+                        <th style="background:#d35400; color:white;">Thời Gian Áp Dụng</th>
+                        <th style="background:#d35400; color:white; width:100px;">Trạng Thái</th>
+                    </tr>
+                </thead>
+                <tbody id="tempShiftHistoryTableBody"></tbody>
+            </table>
+
+            <h4 style="margin: 0 0 8px 0; color: #2980b9;">2. Lịch sử thay đổi ca chính & phân ca</h4>
+            <table style="margin-top:0;">
+                <thead style="position:sticky; top:0; background:#2980b9;">
+                    <tr>
+                        <th style="background:#2980b9; color:white; width:160px;">Thời Gian</th>
+                        <th style="background:#2980b9; color:white;">Nội Dung Thay Đổi</th>
+                    </tr>
+                </thead>
+                <tbody id="primaryShiftHistoryBody">
+                    <tr><td colspan="2" class="empty-row">Đang tải...</td></tr>
+                </tbody>
+            </table>
         </div>
     </div>
+</div>
     <!-- Modal Đăng Ký Tăng Ca (Trước 2-3h tan ca; T7/CN hạn chót Thứ 6) -->
     <div id="otRegModal" class="modal">
         <div class="modal-content" style="max-width: 440px;">
@@ -3411,33 +3526,56 @@ window.submitReviewChoice = function(dateKey) {
         </div>
     </div>
     <!-- Modal Đăng Ký Tăng Ca Trực Tiếp (Dành cho HR) -->
-    <div id="hrOtModal" class="modal">
-        <div class="modal-content" style="max-width: 450px;">
-            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #ecf0f1; padding-bottom: 10px; margin-bottom: 15px;">
-                <h2 style="margin: 0; color: #e67e22;">⏰ HR Đăng Ký Tăng Ca</h2>
-                <span class="close" onclick="closeHROTModal()">&times;</span>
-            </div>
+<div id="hrOtModal" class="modal">
+    <div class="modal-content" style="max-width: 500px; padding: 0; overflow: hidden;">
+        <div style="background: linear-gradient(135deg, #d35400, #e67e22); color: white; padding: 15px 22px; display: flex; justify-content: space-between; align-items: center;">
+            <h2 style="margin: 0; color: white; border: none; padding: 0; font-size: 18px;">⏰ HR Đăng Ký Tăng Ca</h2>
+            <span class="close" onclick="closeHROTModal()" style="color: white; margin-top: 0;">&times;</span>
+        </div>
+        <div style="padding: 20px; overflow-y: auto; max-height: 78vh;">
             <p style="font-size:12px; background:#fef5e7; color:#d35400; padding:8px; border-radius:6px; margin-top:0;">
                 • Đăng ký trực tiếp cho thành viên trước giờ kết thúc ca hôm đó.<br>
                 • Được phép đăng ký cả Thứ 7, Chủ Nhật (không giới hạn Thứ 6).
             </p>
-            <label>Chọn Thành Viên:</label>
-            <select id="hrOtMemberSelect" onchange="updateHROTShift()" style="width:100%; padding:10px; border:1px solid #ccc; border-radius:4px; margin-top:5px;"></select>
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <label style="margin: 0;">1. Thành Viên Tăng Ca:</label>
+                <button type="button" class="btn" style="padding: 6px 12px; font-size: 13px; background: #e67e22; margin: 0;" onclick="toggleHROTSearch()">🔍 Chọn thành viên</button>
+            </div>
+            <div id="hrOtSearchWrapper" style="display: none; margin-top: 10px;">
+                <input type="text" id="hrOtSearchInput" placeholder="🔍 Nhập Tên, Mã số (ID) hoặc UID..." oninput="filterHROTMembers()" style="margin-bottom: 8px; border: 1px solid #e67e22;">
+                <div style="max-height: 150px; overflow-y: auto; border: 1px solid #ddd; border-radius: 6px; background: #fafafa;">
+                    <table style="margin-top: 0; font-size: 13px;">
+                        <thead style="position: sticky; top: 0; background: #34495e;">
+                            <tr>
+                                <th style="padding: 8px; background: #34495e;">Họ và Tên</th>
+                                <th style="padding: 8px; background: #34495e; width: 100px;">Mã Số</th>
+                                <th style="padding: 8px; background: #34495e; width: 65px; text-align:center;">Chọn</th>
+                            </tr>
+                        </thead>
+                        <tbody id="hrOtMemberTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+            <input type="hidden" id="hrOtSelectedUid">
+            <div id="hrOtSelectedDisplay" style="margin-top: 10px; padding: 10px 12px; background: #fef5e7; border: 1px dashed #e67e22; border-radius: 6px; font-size: 13px; color: #d35400; font-weight: bold;">
+                Chưa chọn thành viên nào
+            </div>
 
-            <label>Ngày tăng ca:</label>
+            <label>2. Ngày tăng ca:</label>
             <input type="date" id="hrOtDate" onchange="updateHROTShift()">
 
             <label>Ca làm việc ngày hôm đó:</label>
             <input type="text" id="hrOtShift" readonly style="background-color: #ecf0f1; font-weight: bold;">
 
-            <label>Số giờ tăng ca (Tối đa 4h/ngày):</label>
+            <label>3. Số giờ tăng ca (Tối đa 4h/ngày):</label>
             <input type="number" id="hrOtHours" min="0.5" max="4" step="0.5" placeholder="VD: 2, 2.5, 4...">
 
-            <label>Lý do / Công việc:</label>
+            <label>4. Lý do / Công việc:</label>
             <input type="text" id="hrOtReason" placeholder="Nhập lý do tăng ca...">
 
-            <button type="button" class="btn btn-active" style="width:100%; background:#e67e22; margin-top:15px;" onclick="submitHROTRegistration()">Xác Nhận Đăng Ký Cho Thành Viên</button>
+            <button type="button" class="btn btn-active" style="width:100%; background:#e67e22; margin-top:10px; padding:12px;" onclick="submitHROTRegistration()">Xác Nhận Đăng Ký Cho Thành Viên</button>
         </div>
     </div>
+</div>
 </body>
 </html>
