@@ -138,12 +138,11 @@
     --bg-main: #f1f5f9;
     --primary: #2563eb;
     --primary-dark: #1d4ed8;
-    --header-bg: linear-gradient(135deg, #0f172a, #1e3a8a);
     --card-bg: #ffffff;
     --text-main: #1e293b;
 }
 
-body { background: var(--bg-main); color: var(--text-main); transition: background 0.4s ease; }
+body { background: var(--bg-main); color: var(--text-main); transition: background 0.4s ease; position: relative; }
 h1 { color: var(--primary-dark); font-weight: 800; letter-spacing: 0.3px; }
 h2 { color: var(--primary); border-bottom: 2px solid var(--primary); }
 .box, .settings-card {
@@ -156,64 +155,128 @@ th { background: var(--primary) !important; }
 .member-card { border-radius: 14px; transition: transform 0.2s, box-shadow 0.2s; }
 .member-card:hover { transform: translateY(-3px); box-shadow: 0 10px 22px rgba(0,0,0,0.1); }
 
-/* Thanh công cụ Ngôn ngữ & Giao diện */
-.top-tools { display: inline-flex; align-items: center; gap: 8px; margin-right: 12px; }
+/* SỬA LỖI Ô CHỌN NGÀY BỊ PHÌNH TO TRONG MODAL ADMIN */
+.modal-content .filter-container { flex-wrap: nowrap; gap: 10px; }
+.modal-content .filter-container input[type="date"] {
+    width: auto !important; margin: 0 !important; padding: 6px 8px !important; font-size: 13px !important;
+}
+.modal-content .filter-container select { width: auto !important; margin: 0 !important; padding: 6px 8px !important; }
+
+/* NÚT GẠT NGÔN NGỮ VN / EN */
+.top-tools { display: inline-flex; align-items: center; gap: 10px; margin-right: 12px; vertical-align: middle; }
+.login-tools { position: absolute; top: 18px; right: 22px; display: flex; align-items: center; gap: 10px; z-index: 10; }
+.lang-toggle {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: #fff; border: 1px solid #cbd5e1; border-radius: 99px;
+    padding: 4px 10px; font-size: 12px; font-weight: 700; color: #334155;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.06); user-select: none;
+}
+.login-tools .lang-toggle { background: rgba(15,23,42,0.85); border-color: #334155; color: #e2e8f0; }
+.lang-switch { position: relative; display: inline-block; width: 38px; height: 20px; }
+.lang-switch input { opacity: 0; width: 0; height: 0; }
+.lang-slider {
+    position: absolute; cursor: pointer; inset: 0; background: #2563eb;
+    border-radius: 20px; transition: 0.3s;
+}
+.lang-slider:before {
+    position: absolute; content: ""; height: 14px; width: 14px; left: 3px; bottom: 3px;
+    background: #fff; border-radius: 50%; transition: 0.3s;
+}
+.lang-switch input:checked + .lang-slider { background: #0ea5e9; }
+.lang-switch input:checked + .lang-slider:before { transform: translateX(18px); }
+
 .tool-select {
     padding: 6px 10px; border-radius: 8px; border: 1px solid #cbd5e1;
     background: #fff; color: #1e293b; font-size: 13px; font-weight: 600; cursor: pointer; outline: none;
 }
-.login-tools {
-    position: absolute; top: 16px; right: 20px; display: flex; gap: 8px; z-index: 10;
-}
-.login-tools .tool-select { background: rgba(15,23,42,0.85); color: #f1f5f9; border-color: #334155; }
 
-/* Banner chúc mừng */
+/* BANNER & HIỆU ỨNG LỄ HỘI SINH ĐỘNG */
 #festiveBanner {
-    display: none; max-width: 1060px; margin: 0 auto 14px auto; padding: 12px 20px;
-    border-radius: 12px; text-align: center; font-weight: 700; font-size: 15px;
-    color: #fff; box-shadow: 0 4px 14px rgba(0,0,0,0.15); animation: fadeInBanner 0.4s ease;
+    display: none; max-width: 1060px; margin: 0 auto 16px auto; padding: 14px 22px;
+    border-radius: 14px; text-align: center; font-weight: 700; font-size: 16px;
+    color: #fff; box-shadow: 0 6px 20px rgba(0,0,0,0.18); position: relative; overflow: hidden;
+    animation: fadeInBanner 0.5s ease;
 }
-@keyframes fadeInBanner { from { opacity:0; transform:translateY(-6px); } to { opacity:1; transform:translateY(0); } }
+@keyframes fadeInBanner { from { opacity:0; transform:translateY(-8px); } to { opacity:1; transform:translateY(0); } }
 
-/* Chủ đề: Giáng Sinh */
+#festiveFX {
+    position: fixed; inset: 0; pointer-events: none; z-index: 9998; overflow: hidden;
+}
+.fx-particle {
+    position: absolute; top: -40px; user-select: none; will-change: transform, opacity;
+    animation: fxFall linear infinite;
+}
+@keyframes fxFall {
+    0% { transform: translateY(-40px) rotate(0deg) translateX(0px); opacity: 0.95; }
+    50% { transform: translateY(50vh) rotate(180deg) translateX(22px); opacity: 0.9; }
+    100% { transform: translateY(105vh) rotate(360deg) translateX(-18px); opacity: 0; }
+}
+
+/* Chủ đề: Giáng Sinh (Đỏ - Xanh thông - Tuyết rơi) */
 body.theme-christmas {
-    --bg-main: linear-gradient(180deg, #ecfdf5 0%, #fef2f2 100%);
+    --bg-main: radial-gradient(circle at top, #dcfce7 0%, #fee2e2 60%, #f8fafc 100%);
     --primary: #b91c1c; --primary-dark: #15803d;
 }
-body.theme-christmas #festiveBanner { background: linear-gradient(135deg, #b91c1c, #15803d); }
+body.theme-christmas #festiveBanner {
+    background: linear-gradient(135deg, #991b1b 0%, #dc2626 45%, #15803d 100%);
+    border: 2px solid #fde047;
+}
 
-/* Chủ đề: Sinh Nhật */
+/* Chủ đề: Sinh Nhật (Hồng - Tím - Bóng bay & Pháo giấy) */
 body.theme-birthday {
-    --bg-main: linear-gradient(135deg, #fdf2f8 0%, #eff6ff 100%);
+    --bg-main: linear-gradient(135deg, #fdf2f8 0%, #f3e8ff 50%, #e0f2fe 100%);
     --primary: #db2777; --primary-dark: #7c3aed;
 }
-body.theme-birthday #festiveBanner { background: linear-gradient(135deg, #ec4899, #8b5cf6); }
-
-/* Chủ đề: Tết Dương Lịch */
-body.theme-newyear {
-    --bg-main: linear-gradient(135deg, #eff6ff 0%, #fefce8 100%);
-    --primary: #1d4ed8; --primary-dark: #ca8a04;
+body.theme-birthday #festiveBanner {
+    background: linear-gradient(135deg, #ec4899 0%, #8b5cf6 50%, #06b6d4 100%);
+    border: 2px solid #fbcfe8;
 }
-body.theme-newyear #festiveBanner { background: linear-gradient(135deg, #1d4ed8, #eab308); }
 
-/* Chủ đề: Tết Âm Lịch */
+/* Chủ đề: Tết Dương Lịch (Xanh hoàng gia - Vàng kim - Pháo hoa) */
+body.theme-newyear {
+    --bg-main: linear-gradient(135deg, #dbeafe 0%, #fef9c3 60%, #f8fafc 100%);
+    --primary: #1d4ed8; --primary-dark: #b45309;
+}
+body.theme-newyear #festiveBanner {
+    background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 50%, #eab308 100%);
+    border: 2px solid #fef08a;
+}
+
+/* Chủ đề: Tết Âm Lịch (Đỏ may mắn - Vàng hoa mai - Lì xì) */
 body.theme-tet {
-    --bg-main: linear-gradient(180deg, #fef2f2 0%, #fef9c3 100%);
+    --bg-main: radial-gradient(circle at top, #fef08a 0%, #fee2e2 55%, #fff7ed 100%);
     --primary: #dc2626; --primary-dark: #b45309;
 }
-body.theme-tet #festiveBanner { background: linear-gradient(135deg, #dc2626, #f59e0b); }
+body.theme-tet #festiveBanner {
+    background: linear-gradient(135deg, #b91c1c 0%, #ef4444 50%, #f59e0b 100%);
+    border: 2px solid #fde047;
+}
 
-/* Chủ đề: Giỗ Tổ Hùng Vương */
+/* Chủ đề: Giỗ Tổ Hùng Vương (Đỏ trầm - Vàng đồng - Hoa sen) */
 body.theme-hungkings {
-    --bg-main: linear-gradient(180deg, #fffbeb 0%, #fef2f2 100%);
+    --bg-main: radial-gradient(circle at top, #fef3c7 0%, #fee2e2 65%, #fffbeb 100%);
     --primary: #991b1b; --primary-dark: #92400e;
 }
-body.theme-hungkings #festiveBanner { background: linear-gradient(135deg, #991b1b, #b45309); }
+body.theme-hungkings #festiveBanner {
+    background: linear-gradient(135deg, #7f1d1d 0%, #b91c1c 50%, #b45309 100%);
+    border: 2px solid #fcd34d;
+}
     </style>
 </head>
 <body>
+<div id="festiveFX"></div>
 <!-- MÀN HÌNH ĐĂNG NHẬP -->
 <div id="loginScreen">
+    <div class="login-tools">
+        <div class="lang-toggle" title="Ngôn ngữ / Language">
+            <span>VN</span>
+            <label class="lang-switch">
+                <input type="checkbox" id="loginLangToggle" onchange="toggleLanguage(this.checked)">
+                <span class="lang-slider"></span>
+            </label>
+            <span>EN</span>
+        </div>
+    </div>
     <div class="login-box">
         <div class="login-chip">RFID Smart Attendance</div>
         <h2>Hệ Thống Điểm Danh</h2>
@@ -234,11 +297,15 @@ body.theme-hungkings #festiveBanner { background: linear-gradient(135deg, #991b1
     <div id="mainApp" style="display: none;">
         <div class="header-top">
             <div class="top-tools">
-                <select id="appLangSelect" class="tool-select" onchange="setLanguage(this.value)">
-                    <option value="vi">🇻🇳 VN</option>
-                    <option value="en">🇬🇧 EN</option>
-                </select>
-                <select id="appThemeSelect" class="tool-select" onchange="setTheme(this.value, true)">
+                <div class="lang-toggle" title="Ngôn ngữ / Language">
+                    <span>VN</span>
+                    <label class="lang-switch">
+                        <input type="checkbox" id="appLangToggle" onchange="toggleLanguage(this.checked)">
+                        <span class="lang-slider"></span>
+                    </label>
+                    <span>EN</span>
+                </div>
+                <select id="appThemeSelect" class="tool-select" style="display:none;" onchange="setTheme(this.value, true)">
                     <option value="auto">✨ Tự động</option>
                     <option value="default">💻 Mặc định</option>
                     <option value="christmas">🎄 Giáng sinh</option>
@@ -1060,6 +1127,7 @@ body.theme-hungkings #festiveBanner { background: linear-gradient(135deg, #991b1
                 document.getElementById('adminControls').style.display = 'block';
                 document.getElementById('userControls').style.display = 'none';
                 document.getElementById('currentUserDisp').innerText = "Chào Admin";
+                document.getElementById('appThemeSelect').style.display = 'inline-block';
                 startAdminListeners();
                 
                 listenForApprovals(); // THÊM DÒNG NÀY ĐỂ KÍCH HOẠT QUÉT YÊU CẦU CHỜ DUYỆT
@@ -1081,6 +1149,7 @@ body.theme-hungkings #festiveBanner { background: linear-gradient(135deg, #991b1
                         document.getElementById('adminControls').style.display = 'none';
                         document.getElementById('userControls').style.display = 'block';
                         document.getElementById('currentUserDisp').innerText = "Chào " + foundUser.name;
+                        document.getElementById('appThemeSelect').style.display = 'none';
                         startUserListeners(foundUser.uid);
                     } else {
                         document.getElementById('loginError').style.display = 'block';
@@ -3375,86 +3444,215 @@ window.submitReviewChoice = function(dateKey) {
             closeReviewModal();
         });
     }
-};
-        // ================= HỆ THỐNG NGÔN NGỮ (VN / EN) =================
-const I18N = {
-    vi: {
-        appTitle: "Quản Lý Điểm Danh",
-        loginTitle: "Hệ Thống Điểm Danh",
-        loginSub: "Đăng nhập để truy cập cổng quản lý",
-        loginBtn: "ĐĂNG NHẬP",
-        logoutBtn: "Đăng xuất",
-        btnNoti: "🔔 Yêu Cầu Duyệt",
-        btnStatus: "👤 Trạng Thái Thành Viên",
-        btnMembers: "📋 Quản Lý Danh Sách",
-        btnHistory: "🕒 Lịch Sử Tổng",
-        btnDevices: "🛠️ Quản Lý Thiết Bị",
-        btnSettings: "⚙️ Thiết Lập",
-        btnEarlyExit: "🚪 Đăng Ký Ra Sớm",
-        btnEarlyEntry: "🕒 Đăng Ký Vào Sớm",
-        btnRegShift: "📅 Đăng Ký Ca Làm Việc",
-        btnRegOT: "⏰ Đăng Ký Tăng Ca",
-        btnSupportEntry: "⚡ Hỗ Trợ Vào Ca",
-        btnOpenHR: "👥 Quản Lý Nhân Sự",
-        uBtnHist: "📓 Nhật ký công việc",
-        uBtnReg: "📋 Lịch sử đăng ký",
-        aBtnHist: "📓 Nhật ký công việc",
-        aBtnReg: "📋 Lịch sử đăng ký"
-    },
-    en: {
-        appTitle: "Attendance Management",
-        loginTitle: "Attendance System",
-        loginSub: "Sign in to access the management portal",
-        loginBtn: "SIGN IN",
-        logoutBtn: "Logout",
-        btnNoti: "🔔 Pending Approvals",
-        btnStatus: "👤 Member Status",
-        btnMembers: "📋 Member List",
-        btnHistory: "🕒 Global History",
-        btnDevices: "🛠️ Devices",
-        btnSettings: "⚙️ Settings",
-        btnEarlyExit: "🚪 Early Exit",
-        btnEarlyEntry: "🕒 Early Entry",
-        btnRegShift: "📅 Shift Registration",
-        btnRegOT: "⏰ Overtime Registration",
-        btnSupportEntry: "⚡ Entry Support",
-        btnOpenHR: "👥 HR Management",
-        uBtnHist: "📓 Work Log",
-        uBtnReg: "📋 Request History",
-        aBtnHist: "📓 Work Log",
-        aBtnReg: "📋 Request History"
-    }
-};
+};// ================= HỆ THỐNG NGÔN NGỮ TOÀN DIỆN (VN <-> EN) =================
+const VI_TO_EN = [
+    ["Hệ Thống Điểm Danh RFID", "RFID Attendance System"],
+    ["Hệ Thống Điểm Danh", "Attendance System"],
+    ["Quản Lý Điểm Danh", "Attendance Management"],
+    ["Đăng nhập để truy cập cổng quản lý", "Sign in to access the management portal"],
+    ["Email đăng nhập...", "Login email..."],
+    ["Mật khẩu (Mã số)...", "Password (ID)..."],
+    ["ĐĂNG NHẬP", "SIGN IN"],
+    ["Sai email hoặc mật khẩu!", "Incorrect email or password!"],
+    ["Đăng xuất", "Logout"],
+    ["Chào Admin", "Hello Admin"],
+    ["Chào ", "Hello "],
+    ["Yêu Cầu Duyệt", "Pending Approvals"],
+    ["Trạng Thái Thành Viên", "Member Status"],
+    ["Quản Lý Danh Sách", "Member List"],
+    ["Lịch Sử Tổng", "Global History"],
+    ["Quản Lý Thiết Bị & Module", "Device & Module Management"],
+    ["Quản Lý Thiết Bị", "Devices"],
+    ["Thiết Lập Hệ Thống", "System Settings"],
+    ["Thiết Lập Dữ Liệu", "Data Settings"],
+    ["Thiết Lập Tính Lương", "Payroll Settings"],
+    ["Thiết Lập Điểm Danh (Ca Làm Việc)", "Shift Settings"],
+    ["Thiết Lập", "Settings"],
+    ["Trạng Thái Hiện Tại", "Current Status"],
+    ["Danh Sách Thành Viên", "Member List"],
+    ["Thêm Thành Viên Mới", "Add New Member"],
+    ["Thêm Thành Viên", "Add Member"],
+    ["Hủy thêm", "Cancel"],
+    ["Xóa thành viên", "Delete Member"],
+    ["Xác nhận xóa", "Confirm Delete"],
+    ["Lịch Sử Điểm Danh Toàn Hệ Thống", "System-wide Attendance History"],
+    ["Hiển thị:", "Show:"],
+    ["Từ:", "From:"],
+    ["Đến:", "To:"],
+    ["Xóa lọc", "Clear"],
+    ["Lọc", "Filter"],
+    ["Xóa", "Clear"],
+    ["Thời Gian", "Time"],
+    ["Thời gian", "Time"],
+    ["Họ và Tên", "Full Name"],
+    ["Mã Số (ID/MSSV):", "ID / Student Code:"],
+    ["Mã Số (ID)", "ID Code"],
+    ["Mã Số", "ID Code"],
+    ["UID Thẻ Tích Hợp:", "Card UID:"],
+    ["UID Thẻ", "Card UID"],
+    ["Vào/Ra", "In/Out"],
+    ["Tình Trạng", "Status"],
+    ["Tình trạng", "Status"],
+    ["Trạng Thái Mạng", "Network Status"],
+    ["Trạng Thái", "Status"],
+    ["Trạng thái", "Status"],
+    ["Cài Đặt", "Settings"],
+    ["Tên Thiết Bị", "Device Name"],
+    ["Cấu Hình Thiết Bị", "Device Configuration"],
+    ["Cấu Hình", "Configure"],
+    ["Cơ Bản", "Basic"],
+    ["Mạng", "Network"],
+    ["Thông Tin Cá Nhân", "Personal Information"],
+    ["Ngày Sinh", "Date of Birth"],
+    ["Email (Tài khoản Đăng nhập):", "Email (Login Account):"],
+    ["Lương Cơ Bản / Tháng (VNĐ):", "Base Salary / Month (VND):"],
+    ["Ngày Bắt Đầu Làm (Cố định):", "Start Date (Fixed):"],
+    ["Thao Tác Điểm Danh & Ca", "Attendance & Shift Actions"],
+    ["Đăng Ký Ra Sớm", "Early Exit"],
+    ["Đăng Ký Vào Sớm", "Early Entry"],
+    ["Đăng Ký Ca Làm Việc", "Shift Registration"],
+    ["Đăng Ký Tăng Ca (HR)", "HR Overtime Registration"],
+    ["Đăng Ký Tăng Ca", "Overtime Registration"],
+    ["Xem Xét Tăng Ca", "Overtime Review"],
+    ["Hỗ Trợ Vào Ca", "Entry Support"],
+    ["Quản Lý Nhân Sự", "HR Management"],
+    ["Ca Làm Việc", "Work Shift"],
+    ["Ca hiện tại:", "Current Shift:"],
+    ["Ca chính (Mặc định):", "Primary Shift (Default):"],
+    ["Ca chính:", "Primary Shift:"],
+    ["Lịch sử ca", "Shift History"],
+    ["Danh sách ca phụ (tạm thời):", "Temporary Shifts:"],
+    ["Thêm ca phụ (tạm thời)", "Add Temporary Shift"],
+    ["Bổ Nhiệm Chức Năng:", "Role Assignment:"],
+    ["Hỗ trợ vào (Vào sớm / Trễ >30p / Vào lại ca - 15 phút)", "Entry Support (Early / Late >30m / Re-entry - 15 mins)"],
+    ["Quản lý nhân sự (Thêm/Xóa/Đổi ca & Duyệt ca đột xuất)", "HR Manager (Add/Delete/Shift & Urgent Approvals)"],
+    ["Lưu Thông Tin", "Save Information"],
+    ["Đổi thẻ", "Change Card"],
+    ["Hồ Sơ (Trạng Thái)", "Profile (Status)"],
+    ["Hồ Sơ Thành Viên", "Member Profile"],
+    ["Sửa Hồ Sơ", "Edit Profile"],
+    ["Nhật ký công việc", "Work Log"],
+    ["Lịch sử đăng ký", "Request History"],
+    ["Đang ở trong", "Checked In"],
+    ["Đã ra ngoài", "Checked Out"],
+    ["Làm tháng này", "This Month"],
+    ["TC Tuần", "Week OT"],
+    ["TC Tháng", "Month OT"],
+    ["TC Năm", "Year OT"],
+    ["Lương kỳ này", "Cycle Salary"],
+    ["Ngày làm việc", "Work Date"],
+    ["Giờ vào", "Check In"],
+    ["Giờ ra", "Check Out"],
+    ["Tăng ca", "Overtime"],
+    ["Giờ đã làm", "Worked Hours"],
+    ["Không có dữ liệu", "No data"],
+    ["Chưa có dữ liệu", "No data"],
+    ["Chưa có lịch sử đăng ký", "No request history"],
+    ["Đang tải dữ liệu...", "Loading data..."],
+    ["Thời gian đăng ký", "Request Time"],
+    ["Lý do vào sớm", "Early Entry Reason"],
+    ["Đã duyệt", "Approved"],
+    ["Chờ duyệt", "Pending"],
+    ["Tự động xóa lịch sử cũ sau:", "Auto-delete old history after:"],
+    ["Không bao giờ xóa (Giữ vĩnh viễn)", "Never delete (Keep forever)"],
+    ["Giới Hạn Tăng Ca", "Overtime Limits"],
+    ["Theo Tuần (giờ):", "Weekly (hours):"],
+    ["Theo Tháng (giờ):", "Monthly (hours):"],
+    ["Theo Năm (giờ):", "Yearly (hours):"],
+    ["Ngày chốt lương hàng tháng (1 - 31):", "Monthly Payroll Closing Day (1 - 31):"],
+    ["Chế độ làm việc chuẩn:", "Standard Work Schedule:"],
+    ["Danh Sách Ca Làm Việc:", "Shift List:"],
+    ["Thêm Ca Mới", "Add New Shift"],
+    ["Danh Sách Yêu Cầu Chờ Duyệt", "Pending Approval Requests"],
+    ["Yêu Cầu Vào Sớm", "Early Entry"],
+    ["Xác Nhận Tăng Ca", "Overtime"],
+    ["Yêu Cầu Đổi Ca", "Shift Change"],
+    ["Không có yêu cầu nào", "No pending requests"],
+    ["Không có yêu cầu tăng ca nào", "No overtime requests"],
+    ["Không có yêu cầu ca đột xuất", "No shift change requests"],
+    ["Bảng Quản Lý Nhân Sự (HR)", "HR Management Dashboard"],
+    ["Quay lại hồ sơ", "Back to Profile"],
+    ["Ca Đang Áp Dụng", "Active Shift"],
+    ["Thao Tác", "Actions"],
+    ["Hoạt động", "Activity"],
+    ["Đúng giờ", "On time"],
+    ["Đi trễ", "Late"],
+    ["Về sớm", "Early exit"],
+    ["Vào sớm", "Early entry"],
+    ["Vào", "In"],
+    ["Ra", "Out"],
+    ["Tự động", "Auto"],
+    ["Mặc định", "Default"],
+    ["Giáng sinh", "Christmas"],
+    ["Sinh nhật", "Birthday"],
+    ["Tết Dương lịch", "New Year"],
+    ["Tết Âm lịch", "Lunar New Year"],
+    ["Giỗ Tổ Hùng Vương", "Hung Kings Day"],
+    ["Bản quyền thuộc về Thiên Trường Software", "All copyrights belong to Thien Truong Software"]
+];
 
 let currentLang = localStorage.getItem('app_lang') || 'vi';
+const originalTextMap = new WeakMap();
+const originalAttrMap = new WeakMap();
+
+function translateString(str, lang) {
+    if (lang !== 'en' || !str) return str;
+    let out = str;
+    for (const [vi, en] of VI_TO_EN) {
+        if (out.includes(vi)) out = out.split(vi).join(en);
+    }
+    return out;
+}
+
+function applyTranslationToNode(root) {
+    if (!root) return;
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+    let node;
+    while ((node = walker.nextNode())) {
+        const parentTag = node.parentElement?.tagName;
+        if (parentTag === 'SCRIPT' || parentTag === 'STYLE') continue;
+        if (!originalTextMap.has(node)) originalTextMap.set(node, node.nodeValue);
+        const orig = originalTextMap.get(node);
+        const target = (currentLang === 'en') ? translateString(orig, 'en') : orig;
+        if (node.nodeValue !== target) node.nodeValue = target;
+    }
+    if (root.querySelectorAll) {
+        root.querySelectorAll('input[placeholder], option').forEach(el => {
+            if (el.tagName === 'INPUT' && el.hasAttribute('placeholder')) {
+                if (!originalAttrMap.has(el)) originalAttrMap.set(el, el.getAttribute('placeholder'));
+                const orig = originalAttrMap.get(el);
+                el.setAttribute('placeholder', currentLang === 'en' ? translateString(orig, 'en') : orig);
+            }
+        });
+    }
+}
+
+window.toggleLanguage = function(isEnglish) {
+    setLanguage(isEnglish ? 'en' : 'vi');
+};
 
 window.setLanguage = function(lang) {
     currentLang = (lang === 'en') ? 'en' : 'vi';
     localStorage.setItem('app_lang', currentLang);
-    ['loginLangSelect', 'appLangSelect'].forEach(id => {
+    ['loginLangToggle', 'appLangToggle'].forEach(id => {
         const el = document.getElementById(id);
-        if (el) el.value = currentLang;
+        if (el) el.checked = (currentLang === 'en');
     });
-    const t = I18N[currentLang];
-    const h1 = document.querySelector('#mainApp h1');
-    if (h1) h1.innerText = t.appTitle;
-    const lh2 = document.querySelector('#loginScreen h2');
-    if (lh2) lh2.innerText = t.loginTitle;
-    const lp = document.querySelector('#loginScreen p');
-    if (lp) lp.innerText = t.loginSub;
-    const lbtn = document.querySelector('#loginScreen button');
-    if (lbtn) lbtn.innerText = t.loginBtn;
-    const logoutBtn = document.querySelector('.header-top .btn-cancel');
-    if (logoutBtn) logoutBtn.innerText = t.logoutBtn;
-
-    const mapIds = ['btnStatus','btnMembers','btnHistory','btnDevices','btnSettings','btnEarlyExit','btnEarlyEntry','btnRegShift','btnRegOT','btnSupportEntry','btnOpenHR','uBtnHist','uBtnReg','aBtnHist','aBtnReg'];
-    mapIds.forEach(id => {
-        const el = document.getElementById(id);
-        if (el && t[id] && !el.disabled) el.innerText = t[id];
-    });
+    document.title = (currentLang === 'en') ? "RFID Attendance System" : "Hệ Thống Điểm Danh RFID";
+    applyTranslationToNode(document.body);
+    setTheme(localStorage.getItem('app_theme') || 'auto', false);
 };
 
-// ================= HỆ THỐNG GIAO DIỆN TỰ ĐỘNG (DƯƠNG LỊCH / ÂM LỊCH / SINH NHẬT) =================
+// Tự động dịch các bảng/nội dung được sinh động từ Firebase
+let i18nTimer = null;
+const i18nObserver = new MutationObserver(() => {
+    if (currentLang !== 'en') return;
+    clearTimeout(i18nTimer);
+    i18nTimer = setTimeout(() => applyTranslationToNode(document.body), 60);
+});
+i18nObserver.observe(document.body, { childList: true, subtree: true });
+
+// ================= GIAO DIỆN LỄ HỘI SINH ĐỘNG & TỰ ĐỘNG =================
 function getLunarMonthDay(dateObj) {
     try {
         const parts = new Intl.DateTimeFormat('en-u-ca-chinese', { month: 'numeric', day: 'numeric' }).formatToParts(dateObj);
@@ -3471,43 +3669,73 @@ function detectAutoTheme(userDob = '') {
     const sMonth = now.getMonth() + 1;
     const sDay = now.getDate();
 
-    // 1. Ưu tiên sinh nhật cá nhân hôm nay (MM-DD)
+    // 1. Ưu tiên sinh nhật cá nhân hôm nay
     if (userDob && userDob.length >= 10) {
         const dobMM = parseInt(userDob.substring(5, 7), 10);
         const dobDD = parseInt(userDob.substring(8, 10), 10);
         if (dobMM === sMonth && dobDD === sDay) return 'birthday';
     }
 
-    // 2. Kiểm tra Âm lịch: Tết Nguyên Đán (1/1 - 5/1 ÂL) & Giỗ Tổ Hùng Vương (10/3 ÂL)
+    // 2. Âm lịch: Tết Nguyên Đán (1/1 - 5/1 ÂL) & Giỗ Tổ Hùng Vương (10/3 ÂL)
     const lunar = getLunarMonthDay(now);
     if (lunar.month === 1 && lunar.day >= 1 && lunar.day <= 5) return 'tet';
     if (lunar.month === 3 && lunar.day === 10) return 'hungkings';
 
-    // 3. Kiểm tra Dương lịch: Tết Dương lịch (1/1) & Giáng Sinh (24-25/12)
+    // 3. Dương lịch: Tết Dương lịch (1/1) & Giáng Sinh (từ 1/12 đến hết 25/12)
     if (sMonth === 1 && sDay === 1) return 'newyear';
-    if (sMonth === 12 && (sDay === 24 || sDay === 25)) return 'christmas';
+    if (sMonth === 12 && sDay >= 1 && sDay <= 25) return 'christmas';
 
     return 'default';
 }
 
-window.setTheme = function(themeChoice, isManual = false) {
-    if (isManual) localStorage.setItem('app_theme', themeChoice);
-    ['loginThemeSelect', 'appThemeSelect'].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) el.value = themeChoice;
-    });
+function renderFestiveFX(theme) {
+    const fx = document.getElementById('festiveFX');
+    if (!fx) return;
+    fx.innerHTML = '';
+    const iconsMap = {
+        christmas: ['❄️', '❅', '🎄', '⭐', '🎅'],
+        birthday:  ['🎈', '🎉', '🎊', '🎂', '✨'],
+        newyear:   ['🎆', '🎇', '✨', '🥂', '⭐'],
+        tet:       ['🌸', '🌼', '🧧', '🏮', '✨'],
+        hungkings: ['🪷', '✨', '🏛️', '🌼']
+    };
+    const icons = iconsMap[theme];
+    if (!icons) return;
 
-    const effective = (themeChoice === 'auto') ? detectAutoTheme(currentUser?.rawInfo?.dob || currentUser?.dob || '') : themeChoice;
+    for (let i = 0; i < 22; i++) {
+        const el = document.createElement('div');
+        el.className = 'fx-particle';
+        el.innerText = icons[i % icons.length];
+        el.style.left = (Math.random() * 98) + 'vw';
+        el.style.fontSize = (14 + Math.random() * 14) + 'px';
+        el.style.animationDuration = (6 + Math.random() * 7) + 's';
+        el.style.animationDelay = (-Math.random() * 10) + 's';
+        fx.appendChild(el);
+    }
+}
+
+window.setTheme = function(themeChoice, isManual = false) {
+    // Thành viên luôn chạy chế độ tự động (không bị ảnh hưởng bởi tùy chọn thủ công của Admin)
+    const isAdmin = (currentUser && currentUser.role === 'admin');
+    const finalChoice = isAdmin ? themeChoice : 'auto';
+    if (isManual && isAdmin) localStorage.setItem('app_theme', finalChoice);
+
+    const sel = document.getElementById('appThemeSelect');
+    if (sel) sel.value = finalChoice;
+
+    const effective = (finalChoice === 'auto') ? detectAutoTheme(currentUser?.rawInfo?.dob || currentUser?.dob || '') : finalChoice;
     document.body.classList.remove('theme-christmas', 'theme-birthday', 'theme-newyear', 'theme-tet', 'theme-hungkings');
     if (effective !== 'default') document.body.classList.add('theme-' + effective);
+
+    renderFestiveFX(effective);
 
     const banner = document.getElementById('festiveBanner');
     if (!banner) return;
     const messages = {
-        christmas: currentLang === 'en' ? '🎄 Merry Christmas! Wishing you warmth and joy!' : '🎄 Chúc Mừng Giáng Sinh An Lành & Ấm Áp!',
-        birthday: currentLang === 'en' ? `🎂 Happy Birthday, ${currentUser?.name || 'Friend'}! Wishing you a wonderful day!` : `🎂 Chúc Mừng Sinh Nhật ${currentUser?.name || ''}! Chúc bạn một ngày thật nhiều niềm vui!`,
-        newyear: currentLang === 'en' ? '🎆 Happy New Year! Wishing you success and prosperity!' : '🎆 Chúc Mừng Năm Mới! An Khang - Thịnh Vượng!',
-        tet: currentLang === 'en' ? '🧧 Happy Lunar New Year! Wishing you health and fortune!' : '🧧 Chúc Mừng Năm Mới - Tết Nguyên Đán An Khang Thịnh Vượng!',
+        christmas: currentLang === 'en' ? '🎄 Merry Christmas! Wishing you warmth, peace, and joy!' : '🎄 Chúc Mừng Mùa Giáng Sinh An Lành & Ấm Áp!',
+        birthday:  currentLang === 'en' ? `🎂 Happy Birthday, ${currentUser?.name || 'Friend'}! Wishing you a wonderful day!` : `🎂 Chúc Mừng Sinh Nhật ${currentUser?.name || ''}! Chúc bạn một ngày thật nhiều niềm vui!`,
+        newyear:   currentLang === 'en' ? '🎆 Happy New Year! Wishing you success and prosperity!' : '🎆 Chúc Mừng Năm Mới! An Khang - Thịnh Vượng!',
+        tet:       currentLang === 'en' ? '🧧 Happy Lunar New Year! Wishing you health and fortune!' : '🧧 Chúc Mừng Năm Mới - Tết Nguyên Đán An Khang Thịnh Vượng!',
         hungkings: currentLang === 'en' ? '🏛️ Hung Kings’ Commemoration Day (10th day of the 3rd Lunar month)' : '🏛️ Giỗ Tổ Hùng Vương (Mùng 10 Tháng 3 Âm Lịch) - Uống Nước Nhớ Nguồn!'
     };
 
@@ -3521,8 +3749,6 @@ window.setTheme = function(themeChoice, isManual = false) {
 
 // Khởi tạo ngôn ngữ & giao diện khi vừa mở web
 setLanguage(currentLang);
-setTheme(localStorage.getItem('app_theme') || 'auto', false);
-    </script>
 <!-- Modal Chờ Duyệt (Dành cho Admin) -->
     <!-- Modal Chờ Duyệt (Dạng Tab có cảnh báo số lượng) -->
     <div id="approvalModal" class="modal">
