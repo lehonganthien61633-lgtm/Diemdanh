@@ -294,7 +294,7 @@ body.theme-hungkings #festiveBanner {
             <span class="lang-pill-thumb"></span>
             <span class="lang-pill-opt lang-vn">VN</span>
             <span class="lang-pill-opt lang-en">EN</span>
-        </label>>
+        </label>
     </div>
     <div class="login-box">
         <div class="login-chip">RFID Smart Attendance</div>
@@ -3692,7 +3692,48 @@ const VI_TO_EN = [
     ["Giỗ Tổ Hùng Vương", "Hung Kings Day"],
     ["Bản quyền thuộc về Thiên Trường Software", "All copyrights belong to Thien Truong Software"]
 ];
-
+VI_TO_EN.push(
+    ["Hôm nay là Chủ Nhật: Bạn có thể đăng ký trực tiếp ca cho tuần tới (Không cần duyệt).", "Today is Sunday: You can register shifts for next week directly (No approval needed)."],
+    ["Hôm nay không phải Chủ Nhật: Đăng ký ca đột xuất sẽ gửi yêu cầu chờ Admin / Quản lý nhân sự duyệt.", "Not Sunday: Urgent shift requests will be sent to Admin / HR for approval."],
+    ["Đang chờ quét thẻ trên thiết bị (Đèn RGB đang nháy xanh)...", "Waiting for RFID card scan on device (RGB LED blinking green)..."],
+    ["Đang chờ quét thẻ mới trên thiết bị...", "Waiting for new RFID card scan on device..."],
+    ["Xác nhận duyệt vào sớm? (Nhân viên sẽ có 15 phút để quét thẻ 1 lần)", "Approve early entry? (Member will have 15 minutes to scan once)"],
+    ["Đã duyệt! Bắt đầu đếm ngược 15 phút để nhân viên quét thẻ.", "Approved! 15-minute countdown started for card scan."],
+    ["Nhập lý do ra sớm...", "Enter early exit reason..."],
+    ["Nhập lý do vào sớm...", "Enter early entry reason..."],
+    ["Nhập lý do tăng ca...", "Enter overtime reason..."],
+    ["Nhập lý do cụ thể...", "Enter specific reason..."],
+    ["Nhập lý do...", "Enter reason..."],
+    ["Tìm theo Tên, Mã số (ID) hoặc UID...", "Search by Name, ID, or UID..."],
+    ["Nhập Tên, Mã số (ID) hoặc UID...", "Enter Name, ID, or UID..."],
+    ["Nhập Tên hoặc Mã số (ID) để lọc nhanh...", "Enter Name or ID to filter..."],
+    ["VD: 2, 2.5, 3...", "e.g. 2, 2.5, 3..."],
+    ["VD: 2, 2.5, 4...", "e.g. 2, 2.5, 4..."],
+    ["VD: 10.000.000", "e.g. 10,000,000"],
+    ["Nhập họ và tên...", "Enter full name..."],
+    ["Mã này cũng là Mật Khẩu", "This ID is also the Password"],
+    ["Đang chọn:", "Selected:"],
+    ["Đổi ca chính thành ", "Changed primary shift to "],
+    ["Cấp ca tạm: ", "Assigned temp shift: "],
+    ["Hủy ca phụ: ", "Cancelled temp shift: "],
+    ["Kết thúc sớm ca phụ: ", "Ended temp shift early: "],
+    ["2 tiếng", "2 hours"],
+    ["Thứ 6", "Friday"],
+    ["Đã lưu thông tin cơ bản!", "Basic information saved!"],
+    ["Đã gửi yêu cầu", "Request submitted"],
+    ["Vui lòng chọn thành viên và điền đầy đủ thông tin!", "Please select a member and fill in all fields!"],
+    ["Vui lòng nhập đầy đủ Ngày, Số giờ và Lý do!", "Please enter Date, Hours, and Reason!"],
+    ["Vui lòng nhập lý do vào sớm!", "Please enter early entry reason!"],
+    ["Vui lòng nhập lý do ra sớm!", "Please enter early exit reason!"],
+    ["Từ chối yêu cầu vào sớm này?", "Reject this early entry request?"],
+    ["Đã từ chối yêu cầu vào sớm!", "Early entry request rejected!"],
+    ["Đã duyệt ca đột xuất!", "Urgent shift request approved!"],
+    ["Đã từ chối yêu cầu ca!", "Shift request rejected!"],
+    ["Từ chối tính tăng ca cho lượt ra này?", "Reject overtime for this check-out?"],
+    ["Đã từ chối yêu cầu tăng ca.", "Overtime request rejected."]
+);
+// Tự động sắp xếp cụm từ dài lên trước để không bị dịch đè sai nghĩa
+VI_TO_EN.sort((a, b) => b[0].length - a[0].length);
 let currentLang = localStorage.getItem('app_lang') || 'vi';
 const originalTextMap = new WeakMap();
 const originalAttrMap = new WeakMap();
@@ -3705,7 +3746,6 @@ function translateString(str, lang) {
     }
     return out;
 }
-
 function applyTranslationToNode(root) {
     if (!root) return;
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
@@ -3719,12 +3759,19 @@ function applyTranslationToNode(root) {
         if (node.nodeValue !== target) node.nodeValue = target;
     }
     if (root.querySelectorAll) {
-        root.querySelectorAll('input[placeholder], option').forEach(el => {
+        root.querySelectorAll('input[placeholder], input[readonly], option').forEach(el => {
             if (el.tagName === 'INPUT' && el.hasAttribute('placeholder')) {
                 if (!originalAttrMap.has(el)) originalAttrMap.set(el, el.getAttribute('placeholder'));
                 const orig = originalAttrMap.get(el);
                 el.setAttribute('placeholder', currentLang === 'en' ? translateString(orig, 'en') : orig);
-            } else if (el.tagName === 'OPTION') {
+            }
+            if (el.tagName === 'INPUT' && el.readOnly && el.value && el.type === 'text') {
+                if (el.value.includes('Giờ hành chính') || el.value.includes('Ca chính') || el.value.includes('Office Hours')) {
+                    if (!el.dataset.origVal) el.dataset.origVal = el.value;
+                    el.value = (currentLang === 'en') ? translateString(el.dataset.origVal, 'en') : el.dataset.origVal;
+                }
+            }
+            if (el.tagName === 'OPTION') {
                 if (!originalAttrMap.has(el)) originalAttrMap.set(el, el.textContent);
                 const orig = originalAttrMap.get(el);
                 el.textContent = (currentLang === 'en') ? translateString(orig, 'en') : orig;
@@ -3733,6 +3780,13 @@ function applyTranslationToNode(root) {
     }
 }
 
+// Tự động dịch các hộp thoại alert / confirm / prompt khi ở chế độ Tiếng Anh
+const _nativeAlert = window.alert.bind(window);
+const _nativeConfirm = window.confirm.bind(window);
+const _nativePrompt = window.prompt.bind(window);
+window.alert = (msg) => _nativeAlert(currentLang === 'en' ? translateString(String(msg), 'en') : msg);
+window.confirm = (msg) => _nativeConfirm(currentLang === 'en' ? translateString(String(msg), 'en') : msg);
+window.prompt = (msg, def) => _nativePrompt(currentLang === 'en' ? translateString(String(msg), 'en') : msg, def);
 window.toggleLanguage = function(isEnglish) {
     setLanguage(isEnglish ? 'en' : 'vi');
 };
