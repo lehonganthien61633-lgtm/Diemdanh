@@ -2290,8 +2290,7 @@ function updateAdminBadge() {
         notiBtn.style.display = 'none';
     }
 }
-
-
+        function listenForApprovals() {
     if (approvalListenersStarted) {
         updateAdminBadge();
         return;
@@ -2750,26 +2749,6 @@ window.submitSupportOverride = function() {
         closeSupportModal();
     });
 };
-
-// === LẮNG NGHE & DUYỆT YÊU CẦU CA ĐỘT XUẤT (ADMIN + HR) ===
-let pendingShiftReqs = {};
-onValue(ref(db, 'ShiftRequests'), (snapshot) => {
-    pendingShiftReqs = {};
-    snapshot.forEach((childSnap) => {
-        const info = childSnap.val();
-        if (info && info.status === "pending") pendingShiftReqs[childSnap.key] = info;
-    });
-    if (currentUser && (currentUser.role === 'admin' || currentUser.perms?.hr)) {
-        const notiBtn = document.getElementById('btnAdminNoti');
-        const badge = document.getElementById('notiBadge');
-        const total = Object.keys(pendingApprovals).length + Object.keys(pendingOvertimes).length + Object.keys(pendingShiftReqs).length;
-        notiBtn.style.display = 'inline-block';
-        badge.innerText = total;
-        badge.style.display = total > 0 ? 'inline-block' : 'none';
-        if (document.getElementById('approvalModal').style.display === 'block') renderShiftReqTable();
-    }
-});
-
 function renderShiftReqTable() {
     const tbody = document.getElementById('shiftReqTableBody');
     if (!tbody) return;
