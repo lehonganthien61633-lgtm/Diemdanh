@@ -132,8 +132,19 @@
     margin-top: 22px; text-align: center; font-size: 11.5px; line-height: 1.6; color: #94a3b8;
 }
 .login-footer a { color: #38bdf8; text-decoration: none; }
-.header-top { position: absolute; top: 15px; right: 20px; }
-    /* === NÂNG CẤP GIAO DIỆN HIỆN ĐẠI & CHỦ ĐỀ LỄ HỘI === */
+/* THANH HEADER MỚI KHÔNG BỊ ĐÈ CHỮ */
+#mainApp { position: relative; z-index: 1; }
+.header-top {
+    position: sticky; top: 0; z-index: 100;
+    display: flex; justify-content: flex-end; align-items: center; flex-wrap: wrap; gap: 10px;
+    padding: 10px 24px;
+    background: rgba(255, 255, 255, 0.88);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid rgba(203, 213, 225, 0.7);
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+}
+
+/* === NÂNG CẤP GIAO DIỆN HIỆN ĐẠI & CHỦ ĐỀ LỄ HỘI === */
 :root {
     --bg-main: #f1f5f9;
     --primary: #2563eb;
@@ -142,8 +153,8 @@
     --text-main: #1e293b;
 }
 
-body { background: var(--bg-main); color: var(--text-main); transition: background 0.4s ease; position: relative; }
-h1 { color: var(--primary-dark); font-weight: 800; letter-spacing: 0.3px; }
+body { background: var(--bg-main); color: var(--text-main); transition: background 0.4s ease; position: relative; min-height: 100vh; }
+h1 { color: var(--primary-dark); font-weight: 800; letter-spacing: 0.3px; margin: 16px 0 12px 0; padding-top: 0; }
 h2 { color: var(--primary); border-bottom: 2px solid var(--primary); }
 .box, .settings-card {
     background: var(--card-bg); border: 1px solid #e2e8f0;
@@ -162,35 +173,45 @@ th { background: var(--primary) !important; }
 }
 .modal-content .filter-container select { width: auto !important; margin: 0 !important; padding: 6px 8px !important; }
 
-/* NÚT GẠT NGÔN NGỮ VN / EN */
-.top-tools { display: inline-flex; align-items: center; gap: 10px; margin-right: 12px; vertical-align: middle; }
+/* NÚT GẠT NGÔN NGỮ VN / EN BÊN TRONG, SÁNG BÊN ĐƯỢC CHỌN */
+.top-tools { display: inline-flex; align-items: center; gap: 10px; margin-right: auto; }
 .login-tools { position: absolute; top: 18px; right: 22px; display: flex; align-items: center; gap: 10px; z-index: 10; }
-.lang-toggle {
-    display: inline-flex; align-items: center; gap: 6px;
-    background: #fff; border: 1px solid #cbd5e1; border-radius: 99px;
-    padding: 4px 10px; font-size: 12px; font-weight: 700; color: #334155;
-    box-shadow: 0 2px 6px rgba(0,0,0,0.06); user-select: none;
+
+.lang-pill {
+    position: relative; display: inline-flex; align-items: center;
+    width: 82px; height: 32px; padding: 3px; border-radius: 99px;
+    background: #e2e8f0; border: 1px solid #cbd5e1;
+    cursor: pointer; user-select: none; box-sizing: border-box;
+    box-shadow: inset 0 1px 3px rgba(0,0,0,0.12);
 }
-.login-tools .lang-toggle { background: rgba(15,23,42,0.85); border-color: #334155; color: #e2e8f0; }
-.lang-switch { position: relative; display: inline-block; width: 38px; height: 20px; }
-.lang-switch input { opacity: 0; width: 0; height: 0; }
-.lang-slider {
-    position: absolute; cursor: pointer; inset: 0; background: #2563eb;
-    border-radius: 20px; transition: 0.3s;
+.login-tools .lang-pill { background: #1e293b; border-color: #334155; }
+.lang-pill input { display: none; }
+.lang-pill-thumb {
+    position: absolute; top: 3px; left: 3px; width: 37px; height: 24px;
+    border-radius: 99px;
+    background: linear-gradient(135deg, #2563eb, #06b6d4);
+    box-shadow: 0 0 10px rgba(6, 182, 212, 0.55);
+    transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1);
 }
-.lang-slider:before {
-    position: absolute; content: ""; height: 14px; width: 14px; left: 3px; bottom: 3px;
-    background: #fff; border-radius: 50%; transition: 0.3s;
+.lang-pill input:checked ~ .lang-pill-thumb { transform: translateX(37px); }
+.lang-pill-opt {
+    position: relative; z-index: 1; flex: 1; text-align: center;
+    font-size: 12px; font-weight: 800; letter-spacing: 0.5px;
+    color: #64748b; transition: color 0.25s, text-shadow 0.25s;
 }
-.lang-switch input:checked + .lang-slider { background: #0ea5e9; }
-.lang-switch input:checked + .lang-slider:before { transform: translateX(18px); }
+.login-tools .lang-pill-opt { color: #94a3b8; }
+.lang-pill input:not(:checked) ~ .lang-vn,
+.lang-pill input:checked ~ .lang-en {
+    color: #ffffff !important;
+    text-shadow: 0 0 8px rgba(255,255,255,0.65);
+}
 
 .tool-select {
     padding: 6px 10px; border-radius: 8px; border: 1px solid #cbd5e1;
     background: #fff; color: #1e293b; font-size: 13px; font-weight: 600; cursor: pointer; outline: none;
 }
 
-/* BANNER & HIỆU ỨNG LỄ HỘI SINH ĐỘNG */
+/* BANNER & HIỆU ỨNG LỄ HỘI RƠI Ở PHÍA SAU DỮ LIỆU */
 #festiveBanner {
     display: none; max-width: 1060px; margin: 0 auto 16px auto; padding: 14px 22px;
     border-radius: 14px; text-align: center; font-weight: 700; font-size: 16px;
@@ -200,15 +221,15 @@ th { background: var(--primary) !important; }
 @keyframes fadeInBanner { from { opacity:0; transform:translateY(-8px); } to { opacity:1; transform:translateY(0); } }
 
 #festiveFX {
-    position: fixed; inset: 0; pointer-events: none; z-index: 9998; overflow: hidden;
+    position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden;
 }
 .fx-particle {
     position: absolute; top: -40px; user-select: none; will-change: transform, opacity;
     animation: fxFall linear infinite;
 }
 @keyframes fxFall {
-    0% { transform: translateY(-40px) rotate(0deg) translateX(0px); opacity: 0.95; }
-    50% { transform: translateY(50vh) rotate(180deg) translateX(22px); opacity: 0.9; }
+    0% { transform: translateY(-40px) rotate(0deg) translateX(0px); opacity: 0.9; }
+    50% { transform: translateY(50vh) rotate(180deg) translateX(22px); opacity: 0.85; }
     100% { transform: translateY(105vh) rotate(360deg) translateX(-18px); opacity: 0; }
 }
 
@@ -268,14 +289,12 @@ body.theme-hungkings #festiveBanner {
 <!-- MÀN HÌNH ĐĂNG NHẬP -->
 <div id="loginScreen">
     <div class="login-tools">
-        <div class="lang-toggle" title="Ngôn ngữ / Language">
-            <span>VN</span>
-            <label class="lang-switch">
-                <input type="checkbox" id="loginLangToggle" onchange="toggleLanguage(this.checked)">
-                <span class="lang-slider"></span>
-            </label>
-            <span>EN</span>
-        </div>
+        <label class="lang-pill" title="Ngôn ngữ / Language">
+            <input type="checkbox" id="loginLangToggle" onchange="toggleLanguage(this.checked)">
+            <span class="lang-pill-thumb"></span>
+            <span class="lang-pill-opt lang-vn">VN</span>
+            <span class="lang-pill-opt lang-en">EN</span>
+        </label>>
     </div>
     <div class="login-box">
         <div class="login-chip">RFID Smart Attendance</div>
@@ -297,14 +316,12 @@ body.theme-hungkings #festiveBanner {
     <div id="mainApp" style="display: none;">
         <div class="header-top">
             <div class="top-tools">
-                <div class="lang-toggle" title="Ngôn ngữ / Language">
-                    <span>VN</span>
-                    <label class="lang-switch">
-                        <input type="checkbox" id="appLangToggle" onchange="toggleLanguage(this.checked)">
-                        <span class="lang-slider"></span>
-                    </label>
-                    <span>EN</span>
-                </div>
+                <label class="lang-pill" title="Ngôn ngữ / Language">
+                    <input type="checkbox" id="appLangToggle" onchange="toggleLanguage(this.checked)">
+                    <span class="lang-pill-thumb"></span>
+                    <span class="lang-pill-opt lang-vn">VN</span>
+                    <span class="lang-pill-opt lang-en">EN</span>
+                </label>
                 <select id="appThemeSelect" class="tool-select" style="display:none;" onchange="setTheme(this.value, true)">
                     <option value="auto">✨ Tự động</option>
                     <option value="default">💻 Mặc định</option>
@@ -3448,6 +3465,40 @@ window.submitReviewChoice = function(dateKey) {
     }
 };// ================= HỆ THỐNG NGÔN NGỮ TOÀN DIỆN (VN <-> EN) =================
 const VI_TO_EN = [
+    ["Hỗ trợ vào (Vào sớm / Trễ >30p / Vào lại ca - 15 phút)", "Entry Support (Early / Late >30m / Re-entry - 15 mins)"],
+    ["Quản lý nhân sự (Thêm/Xóa/Đổi ca & Duyệt ca đột xuất)", "HR Manager (Add/Delete/Shift & Urgent Approvals)"],
+    ["Thêm/Xóa thành viên & Hỗ trợ điều chỉnh ca làm việc trong tuần", "Add/Delete members & manage weekly shift adjustments"],
+    ["Nếu tích chọn, bạn có thể quét thẻ vào lại (ghi nhận \"Trở lại\"). Nếu không chọn, hệ thống sẽ khóa quét vào lại trong ca hôm đó.", "If checked, you can scan to return to the shift. Otherwise, re-entry is locked for that shift."],
+    ["Đăng ký trực tiếp cho thành viên trước giờ kết thúc ca hôm đó.", "Register directly for members before their shift ends today."],
+    ["Được phép đăng ký cả Thứ 7, Chủ Nhật (không giới hạn Thứ 6).", "Allowed for Saturday & Sunday (no Friday deadline)."],
+    ["Ngày thường: Đăng ký trước giờ tan ca ít nhất", "Weekdays: Register before shift end by at least"],
+    ["Thứ 7 / Chủ Nhật: Hạn chót đăng ký là", "Saturday / Sunday: Registration deadline is"],
+    ["Ngày cần vào sớm (Phải trước ít nhất 1 ngày):", "Early Entry Date (At least 1 day in advance):"],
+    ["Lý do (Bắt buộc nếu đăng ký đột xuất trong tuần):", "Reason (Required for urgent mid-week requests):"],
+    ["Xác Nhận Đăng Ký (Không Cần Duyệt)", "Confirm Registration (No Approval Needed)"],
+    ["Xác Nhận Đăng Ký Cho Thành Viên", "Confirm Member Registration"],
+    ["Hỗ Trợ Vào Ca (Hiệu Lực 15 Phút)", "Entry Support (Valid 15 Mins)"],
+    ["Vào sớm (Không cần đăng ký trước 1 ngày)", "Early entry (No 1-day advance request needed)"],
+    ["Vào lại ca (Quên tích quay lại khi ra sớm)", "Re-entry (Forgot to check return on early exit)"],
+    ["Vào trễ quá 30 phút", "Late entry over 30 mins"],
+    ["Cấp Quyền Quét Ngay (15 Phút)", "Grant Immediate Scan Access (15 Mins)"],
+    ["Có quay lại ca làm việc hôm đó", "Will return to the shift today"],
+    ["Lịch sử thay đổi ca chính & phân ca", "Primary Shift & Assignment History"],
+    ["Danh sách & Lịch sử ca phụ", "Temporary Shifts List & History"],
+    ["Chưa có lịch sử thay đổi ca chính", "No primary shift change history"],
+    ["Chưa có lịch sử thay đổi ca", "No shift change history"],
+    ["Chưa có thiết bị nào kết nối", "No devices connected"],
+    ["Không tìm thấy thành viên nào", "No members found"],
+    ["Không tìm thấy thành viên", "No members found"],
+    ["Chưa chọn thành viên nào", "No member selected"],
+    ["Chưa có thành viên nào.", "No members yet."],
+    ["Chưa có lịch sử đăng ký", "No request history"],
+    ["Chưa có ca phụ nào.", "No temporary shifts yet."],
+    ["Chưa có ca phụ nào", "No temporary shifts yet"],
+    ["Không có yêu cầu ca đột xuất", "No urgent shift requests"],
+    ["Không có yêu cầu tăng ca nào", "No overtime requests"],
+    ["Không có yêu cầu nào", "No pending requests"],
+    ["Không thể tự duyệt", "Cannot self-approve"],
     ["Hệ Thống Điểm Danh RFID", "RFID Attendance System"],
     ["Hệ Thống Điểm Danh", "Attendance System"],
     ["Quản Lý Điểm Danh", "Attendance Management"],
@@ -3478,12 +3529,75 @@ const VI_TO_EN = [
     ["Xóa thành viên", "Delete Member"],
     ["Xác nhận xóa", "Confirm Delete"],
     ["Lịch Sử Điểm Danh Toàn Hệ Thống", "System-wide Attendance History"],
+    ["Lịch Sử Ca Làm Việc", "Work Shift History"],
+    ["Lịch Sử Cá Nhân", "Personal History"],
+    ["Lịch Sử Phân Ca", "Shift Assignment History"],
+    ["Xem Xét Ca Làm Việc (Hạn 3 Ngày)", "Shift Review (3-Day Limit)"],
+    ["HR Đăng Ký Tăng Ca", "HR Overtime Registration"],
+    ["Đăng Ký Tăng Ca (HR)", "HR Overtime Registration"],
+    ["Đăng Ký Tăng Ca", "Overtime Registration"],
+    ["Đăng Ký Ca Làm Việc", "Shift Registration"],
+    ["Đăng Ký Vào Sớm", "Early Entry"],
+    ["Đăng Ký Ra Sớm", "Early Exit"],
+    ["Xem Xét Tăng Ca", "Overtime Review"],
+    ["Hỗ Trợ Vào Ca", "Entry Support"],
+    ["Quản Lý Nhân Sự", "HR Management"],
+    ["Bảng Quản Lý Nhân Sự (HR)", "HR Management Dashboard"],
+    ["Quay lại hồ sơ", "Back to Profile"],
+    ["Thành Viên Cần Hỗ Trợ:", "Member to Support:"],
+    ["Thành Viên Tăng Ca:", "Member for Overtime:"],
+    ["Tìm thành viên", "Find Member"],
+    ["Chọn thành viên", "Select Member"],
+    ["Loại Hỗ Trợ:", "Support Type:"],
+    ["Lý Do Hỗ Trợ:", "Support Reason:"],
+    ["Ca làm việc ngày hôm đó:", "Shift on that day:"],
+    ["Chọn Ca Làm Việc:", "Select Work Shift:"],
+    ["Ngày cần ra sớm:", "Early Exit Date:"],
+    ["Lý do ra sớm:", "Early Exit Reason:"],
+    ["Lý do vào sớm:", "Early Entry Reason:"],
+    ["Lý do vào sớm", "Early Entry Reason"],
+    ["Ngày tăng ca:", "Overtime Date:"],
+    ["Số giờ tăng ca (Tối đa 4h/ngày):", "Overtime Hours (Max 4h/day):"],
+    ["Số giờ dự kiến tăng ca:", "Expected Overtime Hours:"],
+    ["Lý do / Công việc:", "Reason / Task:"],
+    ["Gửi Yêu Cầu Duyệt", "Submit for Approval"],
+    ["Xác Nhận Đăng Ký", "Confirm Registration"],
+    ["Thời Gian Áp Dụng", "Effective Period"],
+    ["Nội Dung Thay Đổi", "Change Details"],
+    ["Tên Ca (Giờ)", "Shift Name (Hours)"],
+    ["Giờ ra / Đề xuất", "Check-out / Proposal"],
+    ["Ca & Thời gian", "Shift & Period"],
+    ["Họ Tên (UID)", "Full Name (UID)"],
+    ["Đang áp dụng", "Active"],
+    ["Sắp tới", "Upcoming"],
+    ["Đã qua", "Ended"],
+    ["Chấp nhận", "Approve"],
+    ["Tùy chỉnh", "Custom"],
+    ["Từ chối", "Reject"],
+    ["Duyệt", "Approve"],
+    ["Kết thúc", "End"],
+    ["Giờ hành chính", "Office Hours"],
+    ["Ca chính (Mặc định):", "Primary Shift (Default):"],
+    ["Ca chính:", "Primary Shift:"],
+    ["Ca chính", "Primary Shift"],
+    ["[Ca phụ]", "[Temp Shift]"],
+    ["Ca phụ", "Temp Shift"],
+    ["Ca hiện tại:", "Current Shift:"],
+    ["Ca Đang Áp Dụng", "Active Shift"],
+    ["Ca Làm Việc", "Work Shift"],
+    ["Lịch sử ca", "Shift History"],
+    ["Danh sách ca phụ (tạm thời):", "Temporary Shifts:"],
+    ["Thêm ca phụ (tạm thời)", "Add Temporary Shift"],
+    ["Chọn ca phụ (Khác ca chính):", "Select Temp Shift (Different from Primary):"],
+    ["Từ ngày:", "From:"],
+    ["Đến ngày:", "To:"],
     ["Hiển thị:", "Show:"],
     ["Từ:", "From:"],
     ["Đến:", "To:"],
     ["Xóa lọc", "Clear"],
     ["Lọc", "Filter"],
-    ["Xóa", "Clear"],
+    ["Xác nhận", "Confirm"],
+    ["Thời gian đăng ký", "Request Time"],
     ["Thời Gian", "Time"],
     ["Thời gian", "Time"],
     ["Họ và Tên", "Full Name"],
@@ -3510,24 +3624,7 @@ const VI_TO_EN = [
     ["Lương Cơ Bản / Tháng (VNĐ):", "Base Salary / Month (VND):"],
     ["Ngày Bắt Đầu Làm (Cố định):", "Start Date (Fixed):"],
     ["Thao Tác Điểm Danh & Ca", "Attendance & Shift Actions"],
-    ["Đăng Ký Ra Sớm", "Early Exit"],
-    ["Đăng Ký Vào Sớm", "Early Entry"],
-    ["Đăng Ký Ca Làm Việc", "Shift Registration"],
-    ["Đăng Ký Tăng Ca (HR)", "HR Overtime Registration"],
-    ["Đăng Ký Tăng Ca", "Overtime Registration"],
-    ["Xem Xét Tăng Ca", "Overtime Review"],
-    ["Hỗ Trợ Vào Ca", "Entry Support"],
-    ["Quản Lý Nhân Sự", "HR Management"],
-    ["Ca Làm Việc", "Work Shift"],
-    ["Ca hiện tại:", "Current Shift:"],
-    ["Ca chính (Mặc định):", "Primary Shift (Default):"],
-    ["Ca chính:", "Primary Shift:"],
-    ["Lịch sử ca", "Shift History"],
-    ["Danh sách ca phụ (tạm thời):", "Temporary Shifts:"],
-    ["Thêm ca phụ (tạm thời)", "Add Temporary Shift"],
     ["Bổ Nhiệm Chức Năng:", "Role Assignment:"],
-    ["Hỗ trợ vào (Vào sớm / Trễ >30p / Vào lại ca - 15 phút)", "Entry Support (Early / Late >30m / Re-entry - 15 mins)"],
-    ["Quản lý nhân sự (Thêm/Xóa/Đổi ca & Duyệt ca đột xuất)", "HR Manager (Add/Delete/Shift & Urgent Approvals)"],
     ["Lưu Thông Tin", "Save Information"],
     ["Đổi thẻ", "Change Card"],
     ["Hồ Sơ (Trạng Thái)", "Profile (Status)"],
@@ -3549,10 +3646,8 @@ const VI_TO_EN = [
     ["Giờ đã làm", "Worked Hours"],
     ["Không có dữ liệu", "No data"],
     ["Chưa có dữ liệu", "No data"],
-    ["Chưa có lịch sử đăng ký", "No request history"],
     ["Đang tải dữ liệu...", "Loading data..."],
-    ["Thời gian đăng ký", "Request Time"],
-    ["Lý do vào sớm", "Early Entry Reason"],
+    ["Đang tải...", "Loading..."],
     ["Đã duyệt", "Approved"],
     ["Chờ duyệt", "Pending"],
     ["Tự động xóa lịch sử cũ sau:", "Auto-delete old history after:"],
@@ -3565,22 +3660,27 @@ const VI_TO_EN = [
     ["Chế độ làm việc chuẩn:", "Standard Work Schedule:"],
     ["Danh Sách Ca Làm Việc:", "Shift List:"],
     ["Thêm Ca Mới", "Add New Shift"],
+    ["Thêm Ca Làm Việc", "Add Work Shift"],
+    ["Sửa Ca Làm Việc", "Edit Work Shift"],
+    ["Lưu Ca Làm Việc", "Save Work Shift"],
     ["Danh Sách Yêu Cầu Chờ Duyệt", "Pending Approval Requests"],
     ["Yêu Cầu Vào Sớm", "Early Entry"],
     ["Xác Nhận Tăng Ca", "Overtime"],
     ["Yêu Cầu Đổi Ca", "Shift Change"],
-    ["Không có yêu cầu nào", "No pending requests"],
-    ["Không có yêu cầu tăng ca nào", "No overtime requests"],
-    ["Không có yêu cầu ca đột xuất", "No shift change requests"],
-    ["Bảng Quản Lý Nhân Sự (HR)", "HR Management Dashboard"],
-    ["Quay lại hồ sơ", "Back to Profile"],
-    ["Ca Đang Áp Dụng", "Active Shift"],
     ["Thao Tác", "Actions"],
+    ["Thao tác", "Actions"],
     ["Hoạt động", "Activity"],
     ["Đúng giờ", "On time"],
     ["Đi trễ", "Late"],
     ["Về sớm", "Early exit"],
     ["Vào sớm", "Early entry"],
+    ["Sửa / Ca", "Edit / Shift"],
+    ["Lý do", "Reason"],
+    ["Chọn", "Select"],
+    ["Sửa", "Edit"],
+    ["Xóa", "Clear"],
+    ["Hủy", "Cancel"],
+    ["Lưu", "Save"],
     ["Vào", "In"],
     ["Ra", "Out"],
     ["Tự động", "Auto"],
@@ -3624,6 +3724,10 @@ function applyTranslationToNode(root) {
                 if (!originalAttrMap.has(el)) originalAttrMap.set(el, el.getAttribute('placeholder'));
                 const orig = originalAttrMap.get(el);
                 el.setAttribute('placeholder', currentLang === 'en' ? translateString(orig, 'en') : orig);
+            } else if (el.tagName === 'OPTION') {
+                if (!originalAttrMap.has(el)) originalAttrMap.set(el, el.textContent);
+                const orig = originalAttrMap.get(el);
+                el.textContent = (currentLang === 'en') ? translateString(orig, 'en') : orig;
             }
         });
     }
