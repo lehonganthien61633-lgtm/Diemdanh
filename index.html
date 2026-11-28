@@ -133,6 +133,82 @@
 }
 .login-footer a { color: #38bdf8; text-decoration: none; }
 .header-top { position: absolute; top: 15px; right: 20px; }
+    /* === NÂNG CẤP GIAO DIỆN HIỆN ĐẠI & CHỦ ĐỀ LỄ HỘI === */
+:root {
+    --bg-main: #f1f5f9;
+    --primary: #2563eb;
+    --primary-dark: #1d4ed8;
+    --header-bg: linear-gradient(135deg, #0f172a, #1e3a8a);
+    --card-bg: #ffffff;
+    --text-main: #1e293b;
+}
+
+body { background: var(--bg-main); color: var(--text-main); transition: background 0.4s ease; }
+h1 { color: var(--primary-dark); font-weight: 800; letter-spacing: 0.3px; }
+h2 { color: var(--primary); border-bottom: 2px solid var(--primary); }
+.box, .settings-card {
+    background: var(--card-bg); border: 1px solid #e2e8f0;
+    border-radius: 14px; box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+}
+th { background: var(--primary) !important; }
+.btn { border-radius: 8px; font-weight: 600; box-shadow: 0 2px 6px rgba(0,0,0,0.08); }
+.btn-active { background: var(--primary-dark); }
+.member-card { border-radius: 14px; transition: transform 0.2s, box-shadow 0.2s; }
+.member-card:hover { transform: translateY(-3px); box-shadow: 0 10px 22px rgba(0,0,0,0.1); }
+
+/* Thanh công cụ Ngôn ngữ & Giao diện */
+.top-tools { display: inline-flex; align-items: center; gap: 8px; margin-right: 12px; }
+.tool-select {
+    padding: 6px 10px; border-radius: 8px; border: 1px solid #cbd5e1;
+    background: #fff; color: #1e293b; font-size: 13px; font-weight: 600; cursor: pointer; outline: none;
+}
+.login-tools {
+    position: absolute; top: 16px; right: 20px; display: flex; gap: 8px; z-index: 10;
+}
+.login-tools .tool-select { background: rgba(15,23,42,0.85); color: #f1f5f9; border-color: #334155; }
+
+/* Banner chúc mừng */
+#festiveBanner {
+    display: none; max-width: 1060px; margin: 0 auto 14px auto; padding: 12px 20px;
+    border-radius: 12px; text-align: center; font-weight: 700; font-size: 15px;
+    color: #fff; box-shadow: 0 4px 14px rgba(0,0,0,0.15); animation: fadeInBanner 0.4s ease;
+}
+@keyframes fadeInBanner { from { opacity:0; transform:translateY(-6px); } to { opacity:1; transform:translateY(0); } }
+
+/* Chủ đề: Giáng Sinh */
+body.theme-christmas {
+    --bg-main: linear-gradient(180deg, #ecfdf5 0%, #fef2f2 100%);
+    --primary: #b91c1c; --primary-dark: #15803d;
+}
+body.theme-christmas #festiveBanner { background: linear-gradient(135deg, #b91c1c, #15803d); }
+
+/* Chủ đề: Sinh Nhật */
+body.theme-birthday {
+    --bg-main: linear-gradient(135deg, #fdf2f8 0%, #eff6ff 100%);
+    --primary: #db2777; --primary-dark: #7c3aed;
+}
+body.theme-birthday #festiveBanner { background: linear-gradient(135deg, #ec4899, #8b5cf6); }
+
+/* Chủ đề: Tết Dương Lịch */
+body.theme-newyear {
+    --bg-main: linear-gradient(135deg, #eff6ff 0%, #fefce8 100%);
+    --primary: #1d4ed8; --primary-dark: #ca8a04;
+}
+body.theme-newyear #festiveBanner { background: linear-gradient(135deg, #1d4ed8, #eab308); }
+
+/* Chủ đề: Tết Âm Lịch */
+body.theme-tet {
+    --bg-main: linear-gradient(180deg, #fef2f2 0%, #fef9c3 100%);
+    --primary: #dc2626; --primary-dark: #b45309;
+}
+body.theme-tet #festiveBanner { background: linear-gradient(135deg, #dc2626, #f59e0b); }
+
+/* Chủ đề: Giỗ Tổ Hùng Vương */
+body.theme-hungkings {
+    --bg-main: linear-gradient(180deg, #fffbeb 0%, #fef2f2 100%);
+    --primary: #991b1b; --primary-dark: #92400e;
+}
+body.theme-hungkings #festiveBanner { background: linear-gradient(135deg, #991b1b, #b45309); }
     </style>
 </head>
 <body>
@@ -157,6 +233,21 @@
     <!-- MAIN APP (Ẩn cho đến khi đăng nhập) -->
     <div id="mainApp" style="display: none;">
         <div class="header-top">
+            <div class="top-tools">
+                <select id="appLangSelect" class="tool-select" onchange="setLanguage(this.value)">
+                    <option value="vi">🇻🇳 VN</option>
+                    <option value="en">🇬🇧 EN</option>
+                </select>
+                <select id="appThemeSelect" class="tool-select" onchange="setTheme(this.value, true)">
+                    <option value="auto">✨ Tự động</option>
+                    <option value="default">💻 Mặc định</option>
+                    <option value="christmas">🎄 Giáng sinh</option>
+                    <option value="birthday">🎂 Sinh nhật</option>
+                    <option value="newyear">🎆 Tết Dương lịch</option>
+                    <option value="tet">🧧 Tết Âm lịch</option>
+                    <option value="hungkings">🏛️ Giỗ Tổ Hùng Vương</option>
+                </select>
+            </div>
             <!-- NÚT THÔNG BÁO CHO ADMIN -->
             <button id="btnAdminNoti" class="btn btn-add" style="display: none; padding: 5px 10px; margin-right: 15px; position: relative;" onclick="openApprovalModal()">
                 🔔 Yêu Cầu Duyệt <span id="notiBadge" style="background: red; color: white; border-radius: 50%; padding: 2px 6px; font-size: 12px; position: absolute; top: -5px; right: -5px; display: none;">0</span>
@@ -166,7 +257,7 @@
             <button class="btn btn-cancel" style="display: inline-block; padding: 5px 10px;" onclick="performLogout()">Đăng xuất</button>
         </div>
         <h1>Quản Lý Điểm Danh</h1>
-        
+        <div id="festiveBanner"></div>
         <!-- ADMIN VIEW (Toàn quyền) -->
         <div id="adminControls">
             <div class="menu-bar">
@@ -1030,6 +1121,7 @@
                     document.getElementById('uViewName').value = info.name || 'N/A';
                     document.getElementById('uViewId').value = info.id || 'N/A';
                     document.getElementById('uViewDob').value = info.dob || '';
+                    if ((localStorage.getItem('app_theme') || 'auto') === 'auto') setTheme('auto', false);
                     document.getElementById('uViewEmail').value = info.email || 'N/A';
                     
                     const pShiftObj = sData[info.p_id] || { name: "Giờ hành chính", start: info.p_start || "07:00", end: info.p_end || "17:00" };
@@ -3284,6 +3376,152 @@ window.submitReviewChoice = function(dateKey) {
         });
     }
 };
+        // ================= HỆ THỐNG NGÔN NGỮ (VN / EN) =================
+const I18N = {
+    vi: {
+        appTitle: "Quản Lý Điểm Danh",
+        loginTitle: "Hệ Thống Điểm Danh",
+        loginSub: "Đăng nhập để truy cập cổng quản lý",
+        loginBtn: "ĐĂNG NHẬP",
+        logoutBtn: "Đăng xuất",
+        btnNoti: "🔔 Yêu Cầu Duyệt",
+        btnStatus: "👤 Trạng Thái Thành Viên",
+        btnMembers: "📋 Quản Lý Danh Sách",
+        btnHistory: "🕒 Lịch Sử Tổng",
+        btnDevices: "🛠️ Quản Lý Thiết Bị",
+        btnSettings: "⚙️ Thiết Lập",
+        btnEarlyExit: "🚪 Đăng Ký Ra Sớm",
+        btnEarlyEntry: "🕒 Đăng Ký Vào Sớm",
+        btnRegShift: "📅 Đăng Ký Ca Làm Việc",
+        btnRegOT: "⏰ Đăng Ký Tăng Ca",
+        btnSupportEntry: "⚡ Hỗ Trợ Vào Ca",
+        btnOpenHR: "👥 Quản Lý Nhân Sự",
+        uBtnHist: "📓 Nhật ký công việc",
+        uBtnReg: "📋 Lịch sử đăng ký",
+        aBtnHist: "📓 Nhật ký công việc",
+        aBtnReg: "📋 Lịch sử đăng ký"
+    },
+    en: {
+        appTitle: "Attendance Management",
+        loginTitle: "Attendance System",
+        loginSub: "Sign in to access the management portal",
+        loginBtn: "SIGN IN",
+        logoutBtn: "Logout",
+        btnNoti: "🔔 Pending Approvals",
+        btnStatus: "👤 Member Status",
+        btnMembers: "📋 Member List",
+        btnHistory: "🕒 Global History",
+        btnDevices: "🛠️ Devices",
+        btnSettings: "⚙️ Settings",
+        btnEarlyExit: "🚪 Early Exit",
+        btnEarlyEntry: "🕒 Early Entry",
+        btnRegShift: "📅 Shift Registration",
+        btnRegOT: "⏰ Overtime Registration",
+        btnSupportEntry: "⚡ Entry Support",
+        btnOpenHR: "👥 HR Management",
+        uBtnHist: "📓 Work Log",
+        uBtnReg: "📋 Request History",
+        aBtnHist: "📓 Work Log",
+        aBtnReg: "📋 Request History"
+    }
+};
+
+let currentLang = localStorage.getItem('app_lang') || 'vi';
+
+window.setLanguage = function(lang) {
+    currentLang = (lang === 'en') ? 'en' : 'vi';
+    localStorage.setItem('app_lang', currentLang);
+    ['loginLangSelect', 'appLangSelect'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = currentLang;
+    });
+    const t = I18N[currentLang];
+    const h1 = document.querySelector('#mainApp h1');
+    if (h1) h1.innerText = t.appTitle;
+    const lh2 = document.querySelector('#loginScreen h2');
+    if (lh2) lh2.innerText = t.loginTitle;
+    const lp = document.querySelector('#loginScreen p');
+    if (lp) lp.innerText = t.loginSub;
+    const lbtn = document.querySelector('#loginScreen button');
+    if (lbtn) lbtn.innerText = t.loginBtn;
+    const logoutBtn = document.querySelector('.header-top .btn-cancel');
+    if (logoutBtn) logoutBtn.innerText = t.logoutBtn;
+
+    const mapIds = ['btnStatus','btnMembers','btnHistory','btnDevices','btnSettings','btnEarlyExit','btnEarlyEntry','btnRegShift','btnRegOT','btnSupportEntry','btnOpenHR','uBtnHist','uBtnReg','aBtnHist','aBtnReg'];
+    mapIds.forEach(id => {
+        const el = document.getElementById(id);
+        if (el && t[id] && !el.disabled) el.innerText = t[id];
+    });
+};
+
+// ================= HỆ THỐNG GIAO DIỆN TỰ ĐỘNG (DƯƠNG LỊCH / ÂM LỊCH / SINH NHẬT) =================
+function getLunarMonthDay(dateObj) {
+    try {
+        const parts = new Intl.DateTimeFormat('en-u-ca-chinese', { month: 'numeric', day: 'numeric' }).formatToParts(dateObj);
+        const mPart = parts.find(p => p.type === 'month')?.value || '';
+        const dPart = parts.find(p => p.type === 'day')?.value || '';
+        return { month: parseInt(mPart, 10) || 0, day: parseInt(dPart, 10) || 0 };
+    } catch (e) {
+        return { month: 0, day: 0 };
+    }
+}
+
+function detectAutoTheme(userDob = '') {
+    const now = new Date();
+    const sMonth = now.getMonth() + 1;
+    const sDay = now.getDate();
+
+    // 1. Ưu tiên sinh nhật cá nhân hôm nay (MM-DD)
+    if (userDob && userDob.length >= 10) {
+        const dobMM = parseInt(userDob.substring(5, 7), 10);
+        const dobDD = parseInt(userDob.substring(8, 10), 10);
+        if (dobMM === sMonth && dobDD === sDay) return 'birthday';
+    }
+
+    // 2. Kiểm tra Âm lịch: Tết Nguyên Đán (1/1 - 5/1 ÂL) & Giỗ Tổ Hùng Vương (10/3 ÂL)
+    const lunar = getLunarMonthDay(now);
+    if (lunar.month === 1 && lunar.day >= 1 && lunar.day <= 5) return 'tet';
+    if (lunar.month === 3 && lunar.day === 10) return 'hungkings';
+
+    // 3. Kiểm tra Dương lịch: Tết Dương lịch (1/1) & Giáng Sinh (24-25/12)
+    if (sMonth === 1 && sDay === 1) return 'newyear';
+    if (sMonth === 12 && (sDay === 24 || sDay === 25)) return 'christmas';
+
+    return 'default';
+}
+
+window.setTheme = function(themeChoice, isManual = false) {
+    if (isManual) localStorage.setItem('app_theme', themeChoice);
+    ['loginThemeSelect', 'appThemeSelect'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = themeChoice;
+    });
+
+    const effective = (themeChoice === 'auto') ? detectAutoTheme(currentUser?.rawInfo?.dob || currentUser?.dob || '') : themeChoice;
+    document.body.classList.remove('theme-christmas', 'theme-birthday', 'theme-newyear', 'theme-tet', 'theme-hungkings');
+    if (effective !== 'default') document.body.classList.add('theme-' + effective);
+
+    const banner = document.getElementById('festiveBanner');
+    if (!banner) return;
+    const messages = {
+        christmas: currentLang === 'en' ? '🎄 Merry Christmas! Wishing you warmth and joy!' : '🎄 Chúc Mừng Giáng Sinh An Lành & Ấm Áp!',
+        birthday: currentLang === 'en' ? `🎂 Happy Birthday, ${currentUser?.name || 'Friend'}! Wishing you a wonderful day!` : `🎂 Chúc Mừng Sinh Nhật ${currentUser?.name || ''}! Chúc bạn một ngày thật nhiều niềm vui!`,
+        newyear: currentLang === 'en' ? '🎆 Happy New Year! Wishing you success and prosperity!' : '🎆 Chúc Mừng Năm Mới! An Khang - Thịnh Vượng!',
+        tet: currentLang === 'en' ? '🧧 Happy Lunar New Year! Wishing you health and fortune!' : '🧧 Chúc Mừng Năm Mới - Tết Nguyên Đán An Khang Thịnh Vượng!',
+        hungkings: currentLang === 'en' ? '🏛️ Hung Kings’ Commemoration Day (10th day of the 3rd Lunar month)' : '🏛️ Giỗ Tổ Hùng Vương (Mùng 10 Tháng 3 Âm Lịch) - Uống Nước Nhớ Nguồn!'
+    };
+
+    if (messages[effective]) {
+        banner.innerText = messages[effective];
+        banner.style.display = 'block';
+    } else {
+        banner.style.display = 'none';
+    }
+};
+
+// Khởi tạo ngôn ngữ & giao diện khi vừa mở web
+setLanguage(currentLang);
+setTheme(localStorage.getItem('app_theme') || 'auto', false);
     </script>
 <!-- Modal Chờ Duyệt (Dành cho Admin) -->
     <!-- Modal Chờ Duyệt (Dạng Tab có cảnh báo số lượng) -->
