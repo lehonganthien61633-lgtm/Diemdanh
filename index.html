@@ -15,7 +15,6 @@
         th { background-color: #3498db; color: white; }
         tr:nth-child(even) { background-color: #f9f9f9; }
         .empty-row { text-align: center; color: #7f8c8d; font-style: italic; }
-        
         .menu-bar { display: flex; justify-content: center; gap: 15px; margin-bottom: 20px; flex-wrap: wrap; padding: 0 20px;}
         .btn { padding: 10px 20px; background-color: #3498db; color: white; border: none; border-radius: 5px; cursor: pointer; font-size: 16px; transition: 0.3s; }
         .btn:hover { background-color: #2980b9; }
@@ -25,17 +24,14 @@
         .btn-delete { background-color: #f39c12; margin-bottom: 15px; margin-left: 10px; }
         .checkbox-del { transform: scale(1.5); cursor: pointer; }
         .hide-col { display: none; }
-        
         .switch { position: relative; display: inline-block; width: 44px; height: 24px; }
         .switch input { opacity: 0; width: 0; height: 0; }
         .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #ccc; transition: .4s; border-radius: 24px; }
         .slider:before { position: absolute; content: ""; height: 18px; width: 18px; left: 3px; bottom: 3px; background-color: white; transition: .4s; border-radius: 50%; }
         input:checked + .slider { background-color: #27ae60; }
         input:checked + .slider:before { transform: translateX(20px); }
-
         .tab-content { display: none; }
         .tab-active { display: block; }
-
         .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 20px; margin-top: 15px; }
         .member-card { background: white; padding: 20px; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); cursor: pointer; border: 4px solid #ccc; }
         .status-in { border-color: #27ae60; }
@@ -43,18 +39,14 @@
         .card-title { font-size: 20px; font-weight: bold; color: #2c3e50; margin-bottom: 8px; }
         .card-id { color: #7f8c8d; margin: 5px 0; font-size: 15px; }
         .card-status { font-weight: bold; font-size: 16px; margin-top: 15px; text-align: right;}
-
         .filter-container { display: flex; flex-wrap: wrap; gap: 15px; align-items: center; margin-bottom: 15px; background: #ecf0f1; padding: 15px; border-radius: 8px; justify-content: space-between; }
         .filter-container input, .filter-container select { padding: 8px; border: 1px solid #bdc3c7; border-radius: 4px; outline: none; }
         .pagination { display: flex; justify-content: center; gap: 5px; margin-top: 15px; }
         .page-btn { padding: 5px 12px; border: 1px solid #3498db; background: white; color: #3498db; border-radius: 4px; cursor: pointer; }
         .page-btn.active { background: #3498db; color: white; font-weight: bold; }
         .page-btn:disabled { border-color: #bdc3c7; color: #bdc3c7; cursor: not-allowed; }
-        
         .settings-card { background: white; border: 1px solid #e0e6ed; padding: 30px; border-radius: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); text-align: center; }
         .settings-card select { width: 100%; padding: 12px; font-size: 15px; margin-bottom: 25px; border-radius: 6px; border: 1px solid #ccc; }
-
-        /* BỐ CỤC MODAL CHỐNG TRÀN */
         .modal { display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; overflow: hidden; background-color: rgba(0,0,0,0.5); }
         .modal-content { background-color: #fefefe; margin: 5vh auto; padding: 20px 25px; border: 1px solid #888; width: 90%; max-width: 600px; max-height: 90vh; border-radius: 12px; display: flex; flex-direction: column; box-sizing: border-box; }
         .close { color: #aaa; font-size: 28px; font-weight: bold; cursor: pointer; line-height: 1; margin-top: -5px; }
@@ -62,7 +54,6 @@
         .modal-content label { font-weight: bold; margin-top: 10px; display: block; font-size: 14px; color: #34495e; }
         .modal-content input { width: 100%; padding: 10px; margin-top: 5px; margin-bottom: 10px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; font-size: 15px;}
         .link-name { color: #2980b9; cursor: pointer; text-decoration: underline; font-weight: bold; }
-
         #modalBodyLayout { flex: 1; overflow-y: auto; overflow-x: hidden; padding-right: 5px; display: flex; flex-direction: column; min-height: 0; }
         .modal-fullscreen { margin: 0 !important; width: 100% !important; max-width: 100% !important; height: 100% !important; max-height: 100% !important; border-radius: 0 !important; }
         .split-container { flex-direction: row !important; gap: 20px; overflow: hidden !important; padding-right: 0 !important; }
@@ -70,9 +61,7 @@
         .right-panel { flex: 1.5; display: flex; flex-direction: column; border-left: 2px solid #ecf0f1; padding-left: 20px; overflow: hidden; min-height: 0; }
         .right-panel > div { min-height: 0; }
         .history-container { flex: 1; overflow-y: auto; border: 1px solid #bdc3c7; border-top: none; min-height: 0; }
-        
         .no-scroll { overflow: hidden; }
-        
         .dev-tabs { display: flex; border-bottom: 2px solid #ecf0f1; background: white; padding: 0 20px; }
         .dev-tab-btn { background: none; border: none; padding: 12px 15px; cursor: pointer; font-weight: bold; color: #7f8c8d; border-bottom: 3px solid transparent; flex: 1; text-align: center;}
         .dev-tab-btn.active { color: #3498db; border-bottom-color: #3498db; }
@@ -85,7 +74,6 @@
         .wifi-icon { font-size: 20px; margin-right: 10px; }
         .wifi-info { flex: 1; }
         .wifi-name { font-size: 15px; font-weight: 500; color: #2c3e50; }
-/* Giao diện Đăng Nhập Dark-Tech */
 #loginScreen {
     position: fixed; top:0; left:0; width: 100vw; height: 100vh;
     background: radial-gradient(circle at top, #162447 0%, #0b1120 70%);
@@ -132,7 +120,6 @@
     margin-top: 22px; text-align: center; font-size: 11.5px; line-height: 1.6; color: #94a3b8;
 }
 .login-footer a { color: #38bdf8; text-decoration: none; }
-/* THANH HEADER MỚI KHÔNG BỊ ĐÈ CHỮ */
 #mainApp { position: relative; z-index: 1; }
 .header-top {
     position: sticky; top: 0; z-index: 100;
@@ -143,8 +130,6 @@
     border-bottom: 1px solid rgba(203, 213, 225, 0.7);
     box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
 }
-
-/* === NÂNG CẤP GIAO DIỆN HIỆN ĐẠI & CHỦ ĐỀ LỄ HỘI === */
 :root {
     --bg-main: #f1f5f9;
     --primary: #2563eb;
@@ -152,7 +137,6 @@
     --card-bg: #ffffff;
     --text-main: #1e293b;
 }
-
 body { background: var(--bg-main); color: var(--text-main); transition: background 0.4s ease; position: relative; min-height: 100vh; }
 h1 { color: var(--primary-dark); font-weight: 800; letter-spacing: 0.3px; margin: 16px 0 12px 0; padding-top: 0; }
 h2 { color: var(--primary); border-bottom: 2px solid var(--primary); }
@@ -165,18 +149,13 @@ th { background: var(--primary) !important; }
 .btn-active { background: var(--primary-dark); }
 .member-card { border-radius: 14px; transition: transform 0.2s, box-shadow 0.2s; }
 .member-card:hover { transform: translateY(-3px); box-shadow: 0 10px 22px rgba(0,0,0,0.1); }
-
-/* SỬA LỖI Ô CHỌN NGÀY BỊ PHÌNH TO TRONG MODAL ADMIN */
 .modal-content .filter-container { flex-wrap: nowrap; gap: 10px; }
 .modal-content .filter-container input[type="date"] {
     width: auto !important; margin: 0 !important; padding: 6px 8px !important; font-size: 13px !important;
 }
 .modal-content .filter-container select { width: auto !important; margin: 0 !important; padding: 6px 8px !important; }
-
-/* NÚT GẠT NGÔN NGỮ VN / EN BÊN TRONG, SÁNG BÊN ĐƯỢC CHỌN */
 .top-tools { display: inline-flex; align-items: center; gap: 10px; margin-right: auto; }
 .login-tools { position: absolute; top: 18px; right: 22px; display: flex; align-items: center; gap: 10px; z-index: 10; }
-
 .lang-pill {
     position: relative; display: inline-flex; align-items: center;
     width: 82px; height: 32px; padding: 3px; border-radius: 99px;
@@ -205,13 +184,10 @@ th { background: var(--primary) !important; }
     color: #ffffff !important;
     text-shadow: 0 0 8px rgba(255,255,255,0.65);
 }
-
 .tool-select {
     padding: 6px 10px; border-radius: 8px; border: 1px solid #cbd5e1;
     background: #fff; color: #1e293b; font-size: 13px; font-weight: 600; cursor: pointer; outline: none;
 }
-
-/* BANNER & HIỆU ỨNG LỄ HỘI RƠI Ở PHÍA SAU DỮ LIỆU */
 #festiveBanner {
     display: none; max-width: 1060px; margin: 0 auto 16px auto; padding: 14px 22px;
     border-radius: 14px; text-align: center; font-weight: 700; font-size: 16px;
@@ -219,7 +195,6 @@ th { background: var(--primary) !important; }
     animation: fadeInBanner 0.5s ease;
 }
 @keyframes fadeInBanner { from { opacity:0; transform:translateY(-8px); } to { opacity:1; transform:translateY(0); } }
-
 #festiveFX {
     position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden;
 }
@@ -232,8 +207,6 @@ th { background: var(--primary) !important; }
     50% { transform: translateY(50vh) rotate(180deg) translateX(22px); opacity: 0.85; }
     100% { transform: translateY(105vh) rotate(360deg) translateX(-18px); opacity: 0; }
 }
-
-/* Chủ đề: Giáng Sinh (Đỏ - Xanh thông - Tuyết rơi) */
 body.theme-christmas {
     --bg-main: radial-gradient(circle at top, #dcfce7 0%, #fee2e2 60%, #f8fafc 100%);
     --primary: #b91c1c; --primary-dark: #15803d;
@@ -242,8 +215,6 @@ body.theme-christmas #festiveBanner {
     background: linear-gradient(135deg, #991b1b 0%, #dc2626 45%, #15803d 100%);
     border: 2px solid #fde047;
 }
-
-/* Chủ đề: Sinh Nhật (Hồng - Tím - Bóng bay & Pháo giấy) */
 body.theme-birthday {
     --bg-main: linear-gradient(135deg, #fdf2f8 0%, #f3e8ff 50%, #e0f2fe 100%);
     --primary: #db2777; --primary-dark: #7c3aed;
@@ -252,8 +223,6 @@ body.theme-birthday #festiveBanner {
     background: linear-gradient(135deg, #ec4899 0%, #8b5cf6 50%, #06b6d4 100%);
     border: 2px solid #fbcfe8;
 }
-
-/* Chủ đề: Tết Dương Lịch (Xanh hoàng gia - Vàng kim - Pháo hoa) */
 body.theme-newyear {
     --bg-main: linear-gradient(135deg, #dbeafe 0%, #fef9c3 60%, #f8fafc 100%);
     --primary: #1d4ed8; --primary-dark: #b45309;
@@ -262,8 +231,6 @@ body.theme-newyear #festiveBanner {
     background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 50%, #eab308 100%);
     border: 2px solid #fef08a;
 }
-
-/* Chủ đề: Tết Âm Lịch (Đỏ may mắn - Vàng hoa mai - Lì xì) */
 body.theme-tet {
     --bg-main: radial-gradient(circle at top, #fef08a 0%, #fee2e2 55%, #fff7ed 100%);
     --primary: #dc2626; --primary-dark: #b45309;
@@ -272,8 +239,6 @@ body.theme-tet #festiveBanner {
     background: linear-gradient(135deg, #b91c1c 0%, #ef4444 50%, #f59e0b 100%);
     border: 2px solid #fde047;
 }
-
-/* Chủ đề: Giỗ Tổ Hùng Vương (Đỏ trầm - Vàng đồng - Hoa sen) */
 body.theme-hungkings {
     --bg-main: radial-gradient(circle at top, #fef3c7 0%, #fee2e2 65%, #fffbeb 100%);
     --primary: #991b1b; --primary-dark: #92400e;
@@ -286,7 +251,6 @@ body.theme-hungkings #festiveBanner {
 </head>
 <body>
 <div id="festiveFX"></div>
-<!-- MÀN HÌNH ĐĂNG NHẬP -->
 <div id="loginScreen">
     <div class="login-tools">
         <label class="lang-pill" title="Ngôn ngữ / Language">
@@ -312,7 +276,6 @@ body.theme-hungkings #festiveBanner {
         <div>Bản quyền thuộc về Thiên Trường Software</div>
     </div>
 </div>
-    <!-- MAIN APP (Ẩn cho đến khi đăng nhập) -->
     <div id="mainApp" style="display: none;">
         <div class="header-top">
             <div class="top-tools">
@@ -332,17 +295,14 @@ body.theme-hungkings #festiveBanner {
                     <option value="hungkings">🏛️ Giỗ Tổ Hùng Vương</option>
                 </select>
             </div>
-            <!-- NÚT THÔNG BÁO CHO ADMIN -->
             <button id="btnAdminNoti" class="btn btn-add" style="display: none; padding: 5px 10px; margin-right: 15px; position: relative;" onclick="openApprovalModal()">
                 🔔 Yêu Cầu Duyệt <span id="notiBadge" style="background: red; color: white; border-radius: 50%; padding: 2px 6px; font-size: 12px; position: absolute; top: -5px; right: -5px; display: none;">0</span>
             </button>
-            
             <span id="currentUserDisp" style="font-weight: bold; margin-right: 15px; color: #2c3e50;"></span>
             <button class="btn btn-cancel" style="display: inline-block; padding: 5px 10px;" onclick="performLogout()">Đăng xuất</button>
         </div>
         <h1>Quản Lý Điểm Danh</h1>
         <div id="festiveBanner"></div>
-        <!-- ADMIN VIEW (Toàn quyền) -->
         <div id="adminControls">
             <div class="menu-bar">
                 <button id="btnStatus" class="btn btn-active" onclick="switchTab('status')">👤 Trạng Thái Thành Viên</button>
@@ -351,15 +311,11 @@ body.theme-hungkings #festiveBanner {
                 <button id="btnDevices" class="btn" onclick="switchTab('devices')">🛠️ Quản Lý Thiết Bị</button>
                 <button id="btnSettings" class="btn" onclick="switchTab('settings')">⚙️ Thiết Lập</button>
             </div>
-            
             <div class="container">
-                <!-- Bảng Trạng Thái Thành Viên -->
                 <div id="tab-status" class="box tab-content tab-active">
                     <h2>Trạng Thái Hiện Tại</h2>
                     <div id="statusGrid" class="card-grid"></div>
                 </div>
-
-                <!-- Bảng Thành Viên -->
                 <div id="tab-members" class="box tab-content">
                     <h2>Danh Sách Thành Viên</h2>
                     <div style="margin-bottom: 15px;">
@@ -369,7 +325,6 @@ body.theme-hungkings #festiveBanner {
                         <button id="btnConfirmDelete" class="btn btn-confirm">⚠️ Xác nhận xóa</button>
                     </div>
                     <p id="addStatus" style="color: #e67e22; font-weight: bold; display: none;">⏳ Đang chờ quét thẻ trên thiết bị (Đèn RGB đang nháy xanh)...</p>
-                    
                     <table>
                         <thead>
                             <tr>
@@ -384,8 +339,6 @@ body.theme-hungkings #festiveBanner {
                         </tbody>
                     </table>
                 </div>
-
-                <!-- Bảng Lịch Sử Tổng -->
                 <div id="tab-history" class="box tab-content">
                     <h2>Lịch Sử Điểm Danh Toàn Hệ Thống</h2>
                     <div class="filter-container">
@@ -411,8 +364,6 @@ body.theme-hungkings #festiveBanner {
                     </table>
                     <div id="globalPagination" class="pagination"></div>
                 </div>
-
-                <!-- Bảng Quản Lý Thiết Bị -->
                 <div id="tab-devices" class="box tab-content">
                     <h2>Quản Lý Thiết Bị & Module</h2>
                     <table>
@@ -424,8 +375,6 @@ body.theme-hungkings #festiveBanner {
                         </tbody>
                     </table>
                 </div>
-
-                <!-- Bảng Thiết Lập Hệ Thống -->
                 <div id="tab-settings" class="box tab-content">
                     <h2>⚙️ Thiết Lập Hệ Thống</h2>
                     <div style="display: flex; gap: 20px; flex-wrap: wrap; align-items: flex-start;">
@@ -440,8 +389,6 @@ body.theme-hungkings #festiveBanner {
                             </select>
                             <div id="autoDelStatus" style="font-size:12px; color:#27ae60; font-weight:bold; min-height:18px;"></div>
                         </div>
-
-                        <!-- 2. Thiết lập thời gian tăng ca (Tự động lưu) -->
                         <div class="settings-card" style="flex: 1; min-width: 280px; text-align:left;">
                             <h3 style="color:#8e44ad; margin-top:0; border-bottom:1px solid #eee; padding-bottom:10px; text-align:center;">⏰ Giới Hạn Tăng Ca</h3>
                             <p style="font-size:12px; color:#7f8c8d; margin-top:0;">• Tối đa <b>4 giờ / ngày</b> (Cố định). Nhập <b>0</b> nếu không giới hạn.</p>
@@ -453,18 +400,15 @@ body.theme-hungkings #festiveBanner {
                             <input type="number" id="otLimitYear" min="0" step="0.5" placeholder="VD: 200" onchange="saveOTLimits()" style="width:100%; padding:9px; margin:5px 0 8px 0; border:1px solid #ccc; border-radius:6px; box-sizing:border-box;">
                             <div id="otLimitStatus" style="font-size:12px; color:#27ae60; font-weight:bold; text-align:center; min-height:18px;"></div>
                         </div>
-                        <!-- 4. Thiết lập tính lương (Tự động lưu) -->
                         <div class="settings-card" style="flex: 1; min-width: 280px; text-align:left;">
                             <h3 style="color:#16a085; margin-top:0; border-bottom:1px solid #eee; padding-bottom:10px; text-align:center;">💰 Thiết Lập Tính Lương</h3>
                             <label style="font-weight:bold; font-size:13px; color:#2c3e50;">Ngày chốt lương hàng tháng (1 - 31):</label>
                             <input type="number" id="payrollClosingDay" min="1" max="31" value="25" onchange="savePayrollSettings()" style="width:100%; padding:9px; margin:5px 0 10px 0; border:1px solid #ccc; border-radius:6px; box-sizing:border-box;">
-                            
                             <label style="font-weight:bold; font-size:13px; color:#2c3e50;">Chế độ làm việc chuẩn:</label>
                             <select id="payrollWorkDays" onchange="savePayrollSettings()" style="margin-bottom:10px; padding:9px;">
                                 <option value="6">6 ngày/tuần (T2 - T7, 48h/tuần, nghỉ CN)</option>
                                 <option value="5">5 ngày/tuần (T2 - T6, 40h/tuần, nghỉ T7 & CN)</option>
                             </select>
-
                             <label style="font-weight:bold; font-size:13px; color:#2c3e50;">Ngày lễ/Tết (cách nhau dấu phẩy, VD: 01-01, 30-04, 01-05, 02-09):</label>
                             <input type="text" id="payrollHolidays" placeholder="01-01, 30-04, 01-05, 02-09" onchange="savePayrollSettings()" style="width:100%; padding:9px; margin:5px 0 8px 0; border:1px solid #ccc; border-radius:6px; box-sizing:border-box;">
                             <div style="font-size:11px; color:#7f8c8d; line-height:1.4;">
@@ -473,7 +417,6 @@ body.theme-hungkings #festiveBanner {
                             </div>
                             <div id="payrollStatus" style="font-size:12px; color:#27ae60; font-weight:bold; text-align:center; min-height:18px; margin-top:4px;"></div>
                         </div>
-                        <!-- 3. Thiết lập ca làm việc (Nút Lưu HC tự ẩn nếu không đổi) -->
                         <div class="settings-card" style="flex: 1.2; min-width: 320px;">
                             <h3 style="color:#27ae60; margin-top:0; border-bottom:1px solid #eee; padding-bottom:10px;">⏱️ Thiết Lập Điểm Danh (Ca Làm Việc)</h3>
                             <label style="font-weight: bold; display: block; margin-bottom: 6px; color: #2c3e50; text-align:left;">Giờ hành chính (Tối đa 8h làm + 1h nghỉ = 9h):</label>
@@ -490,23 +433,18 @@ body.theme-hungkings #festiveBanner {
                                 <button type="button" id="btnSaveHC" class="btn btn-active" style="margin:0; padding:8px 14px; display:none;" onclick="saveHC()">Lưu</button>
                             </div>
                             <div id="hcErrorMsg" style="display:none; color:#e74c3c; background:#fdecea; border:1px solid #e74c3c; padding:8px; border-radius:6px; font-size:12px; margin-bottom:12px; text-align:left; font-weight:bold;"></div>
-
                             <label style="font-weight: bold; display: block; margin-bottom: 10px; color: #2c3e50; border-top:1px dashed #ccc; padding-top:15px; text-align:left;">Danh Sách Ca Làm Việc:</label>
                             <div id="shiftList" style="text-align:left; background:#f4f7f6; padding:10px; border-radius:6px; max-height: 180px; overflow-y:auto; margin-bottom:15px; border: 1px solid #ddd;"></div>
                             <button type="button" class="btn btn-add" style="width: 100%; margin:0;" onclick="openShiftModal()">➕ Thêm Ca Mới</button>
                         </div>
                     </div>
                 </div>
-            </div> <!-- Đóng container của ADMIN VIEW -->
-        </div> <!-- Đóng adminControls -->
-
-        <!-- USER VIEW (Chỉ xem lịch sử cá nhân) -->
+            </div> 
+        </div> 
         <div id="userControls" style="display: none; padding: 20px; height: calc(100vh - 80px); box-sizing: border-box;">
             <div class="box split-container" style="display: flex; flex-direction: row; gap: 20px; height: 100%; max-width: 1100px; margin: 0 auto; padding: 0;">
                 <!-- Cột trái: Thông tin & Thao tác (Bố cục gọn gàng) -->
                 <div class="left-panel" style="flex: 1; display: flex; flex-direction: column; overflow-y: auto; padding: 18px 20px; gap: 14px;">
-                    
-                    <!-- Khối 1: Thông tin cá nhân -->
                     <div style="background: #f8f9fa; padding: 14px; border-radius: 8px; border: 1px solid #e0e6ed;">
                         <h3 style="margin: 0 0 10px 0; color: #2c3e50; font-size: 16px; border-bottom: 1px solid #ddd; padding-bottom: 6px;">👤 Thông Tin Cá Nhân</h3>
                         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px;">
@@ -532,8 +470,6 @@ body.theme-hungkings #festiveBanner {
                             </div>
                         </div>
                     </div>
-
-                    <!-- Khối 2: Thao tác cá nhân (Lưới 2 cột gọn gàng) -->
                     <div style="background: #fff; padding: 14px; border-radius: 8px; border: 1px solid #e0e6ed;">
                         <h3 style="margin: 0 0 10px 0; color: #2980b9; font-size: 15px;">⚡ Thao Tác Điểm Danh & Ca</h3>
                         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
@@ -544,31 +480,23 @@ body.theme-hungkings #festiveBanner {
                             <div id="userOTWarningBox" style="grid-column: span 2; display:none; padding:8px 10px; border-radius:6px; font-size:12px; font-weight:bold; line-height:1.4;"></div>
                             <button type="button" id="btnReviewOT" class="btn btn-active" style="grid-column: span 2; margin:0; padding:9px; font-size:13px; background-color:#c0392b; display:none;" onclick="openReviewModal()">⚠️ Xem Xét Tăng Ca (<span id="reviewCountBadge">0</span>)</button>
                         </div>
-
-                        <!-- Nút chức năng bổ nhiệm (Tự hiện khi có quyền) -->
                         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px;">
                             <button type="button" id="btnSupportEntry" class="btn btn-active" style="margin:0; padding:9px; font-size:13px; background-color:#d35400; display:none;" onclick="openSupportModal()">⚡ Hỗ Trợ Vào Ca</button>
                             <button type="button" id="btnOpenHR" class="btn btn-active" style="margin:0; padding:9px; font-size:13px; background-color:#16a085; display:none;" onclick="switchToHRView()">👥 Quản Lý Nhân Sự</button>
                         </div>
                     </div>
-
-                    <!-- Khối 3: Ca làm việc -->
                     <div style="background: #f8f9fa; padding: 14px; border-radius: 8px; border: 1px solid #e0e6ed;">
                         <button type="button" class="btn btn-active" style="width:100%; margin:0; background:#2980b9; font-size:14px; padding:9px;" onclick="toggleUserShiftBox()">⏱️ Ca Làm Việc ▼</button>
                         <div id="userShiftBox" style="display:none; margin-top:12px; background:#fff; padding:12px; border-radius:6px; border:1px solid #ddd;">
                             <div style="font-size:12px; color:#7f8c8d; font-weight:bold;">Ca hiện tại:</div>
                             <div id="uCurrentShiftDisp" style="font-size:14px; font-weight:bold; color:#2c3e50; margin:4px 0 8px 0;"></div>
-                            
                             <div id="uPrimaryShiftSubBox" style="display:none; font-size:12px; color:#34495e; background:#f4f7f6; padding:6px 8px; border-radius:4px; margin-bottom:10px;">
                                 <strong>Ca chính:</strong> <span id="uPrimaryShiftSubText"></span>
                             </div>
-
                             <button type="button" class="btn" style="width:100%; margin:0; padding:8px; font-size:13px; background:#d35400;" onclick="openTempShiftHistoryModal('user')">📋 Lịch sử ca</button>
                         </div>
                     </div>
                 </div>
-
-                <!-- Cột phải: Lịch sử & Đăng ký -->
                 <div class="right-panel" style="flex: 1.5; display: flex; flex-direction: column; border-left: 2px solid #ecf0f1; padding: 20px; overflow: hidden; min-height: 0;">
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; flex-shrink: 0; border-bottom: 2px solid #ecf0f1; padding-bottom: 10px;">
                         <div style="display:flex; gap:10px;">
@@ -577,8 +505,6 @@ body.theme-hungkings #festiveBanner {
                         </div>
                         <div id="uViewStatusTag" style="padding: 6px 12px; border-radius: 20px; font-weight: bold; font-size: 14px; border: 1px solid #ddd;"></div>
                     </div>
-                    
-                    <!-- TAB LỊCH SỬ ĐIỂM DANH -->
                     <div id="uTabHistory" style="display: flex; flex-direction: column; flex: 1; overflow: hidden;">
     <div style="display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:8px; margin-bottom:10px; flex-shrink:0;">
         <div style="background:#f0f8ff; border:1px solid #3498db; border-radius:8px; padding:10px 6px; text-align:center; box-shadow:0 1px 3px rgba(0,0,0,0.05);">
@@ -630,8 +556,6 @@ body.theme-hungkings #festiveBanner {
                         </div>
                         <div id="uViewPagination" class="pagination" style="flex-shrink: 0; margin-top: 10px; margin-bottom: 10px;"></div>
                     </div>
-
-                    <!-- TAB LỊCH SỬ ĐĂNG KÝ VÀO SỚM -->
                     <div id="uTabRegister" style="display: none; flex-direction: column; flex: 1; overflow: hidden;">
                         <div class="history-container" style="flex: 1; overflow-y: auto; border: 1px solid #bdc3c7; min-height: 0; border-radius: 4px;">
                             <table style="margin-top: 0; border-top: none;">
@@ -645,9 +569,8 @@ body.theme-hungkings #festiveBanner {
                         </div>
                     </div>
                 </div>
-            </div> <!-- Đóng split-container của USER VIEW -->
-        </div> <!-- Đóng userControls -->
-        <!-- HR VIEW (Giao diện riêng cho Quản lý nhân sự) -->
+            </div>
+        </div> 
         <div id="hrControls" style="display: none; padding: 20px; max-width: 1100px; margin: 0 auto;">
             <div style="background: linear-gradient(135deg, #16a085, #1abc9c); color: white; padding: 18px 25px; border-radius: 10px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; box-shadow: 0 4px 10px rgba(22,160,133,0.2);">
                 <div>
@@ -656,7 +579,6 @@ body.theme-hungkings #festiveBanner {
                 </div>
                 <button type="button" class="btn" style="background: rgba(255,255,255,0.2); border: 1px solid white; font-weight: bold;" onclick="exitHRView()">⬅️ Quay lại hồ sơ</button>
             </div>
-
             <div class="box">
                 <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 15px;">
                     <div style="display: flex; gap: 10px; flex-wrap: wrap;">
@@ -667,7 +589,6 @@ body.theme-hungkings #festiveBanner {
                     <input type="text" id="hrSearchInput" placeholder="🔍 Tìm theo Tên, Mã số (ID) hoặc UID..." oninput="renderHRTable()" style="padding: 10px 14px; border: 1px solid #bdc3c7; border-radius: 6px; width: 280px; font-size: 14px;">
                 </div>
                 <p id="hrAddStatus" style="color: #e67e22; font-weight: bold; display: none; margin-top: 0;">⏳ Đang chờ quét thẻ mới trên thiết bị...</p>
-
                 <table>
                     <thead>
                         <tr style="background-color: #16a085;">
@@ -688,18 +609,13 @@ body.theme-hungkings #festiveBanner {
     <div>Established October 22, 2026 | Saigon, Vietnam | <a href="https://lehonganthien61633-lgtm.github.io/Diemdanh/" target="_blank">https://lehonganthien61633-lgtm.github.io/Diemdanh/</a></div>
     <div>Bản quyền thuộc về Thiên Trường Software</div>
 </footer>
-    </div> <!-- Đóng mainApp -->
-
-    <!-- CÁC MODAL ĐƯỢC CHUYỂN RA NGOÀI ĐỂ KHÔNG BỊ CHẶN BỞI TABS -->
-
-    <!-- Modal Admin Form -->
+    </div>
     <div id="memberModal" class="modal">
         <div id="modalContent" class="modal-content">
             <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #ecf0f1; padding-bottom: 10px; margin-bottom: 15px; flex-shrink: 0;">
                 <h2 id="modalTitle" style="margin: 0; color: #2c3e50;">Hồ Sơ Thành Viên</h2>
                 <span class="close" onclick="closeModal()" title="Đóng bảng">&times;</span>
             </div>
-            
             <div id="modalBodyLayout">
                 <div id="infoPanel" class="left-panel">
                     <input type="hidden" id="editOldUid">
@@ -709,10 +625,8 @@ body.theme-hungkings #festiveBanner {
                         <button type="button" class="btn btn-delete" style="margin: 5px 0 10px 0; display: none;" onclick="startChangeCard()" id="btnChangeCard">🔄 Đổi thẻ</button>
                         <button type="button" class="btn btn-cancel" style="margin: 5px 0 10px 0; display: none;" onclick="cancelChangeCard()" id="btnCancelChange">❌ Hủy</button>
                     </div>
-                    
                     <label>Họ và Tên:</label>
                     <input type="text" id="editName" placeholder="Nhập họ và tên..." oninput="checkChanges()">
-                    
                     <div style="display:flex; gap:15px;">
                         <div style="flex:1;">
                             <label>Mã Số (ID/MSSV):</label>
@@ -723,7 +637,6 @@ body.theme-hungkings #festiveBanner {
                             <input type="date" id="editDob" oninput="checkChanges()">
                         </div>
                     </div>
-                    
                     <label>Email (Tài khoản Đăng nhập):</label>
                     <input type="email" id="editEmail" placeholder="example@email.com" oninput="checkChanges()">
                     <div style="display:flex; gap:15px;">
@@ -736,13 +649,10 @@ body.theme-hungkings #festiveBanner {
         <input type="date" id="editJoinDate" readonly style="background-color:#ecf0f1; color:#555; cursor:not-allowed;">
     </div>
 </div>
-                    <!-- QUẢN LÝ CA LÀM VIỆC -->
                     <div style="border-top: 1px dashed #ccc; margin-top: 15px; padding-top: 15px;">
                         <div style="display: flex; justify-content: space-between; align-items: center;">
                             <label style="color:#2980b9; cursor:pointer; margin:0;" onclick="toggleShiftPanel()">▼ Ca Làm Việc</label>
-                            
                         </div>
-                        
                         <div id="shiftPanelWrapper" style="display:none; margin-top:10px; background:#f9f9f9; padding:10px; border-radius:6px; border:1px solid #eee;">
                             <!-- Khối Ca hiện tại & Lịch sử ca phụ (Sẽ tự ẩn khi Thêm mới) -->
                             <div id="aShiftSummaryBox" style="background:#fff; padding:10px; border-radius:6px; border:1px solid #dcdde1; margin-bottom:12px;">
@@ -753,15 +663,12 @@ body.theme-hungkings #festiveBanner {
                                 </div>
                                 <button type="button" class="btn" style="width:100%; margin:0; padding:7px; font-size:12px; background:#d35400;" onclick="openTempShiftHistoryModal('admin')">📋 Lịch sử ca</button>
                             </div>
-
                             <label style="font-size: 13px; font-weight:bold;">Ca chính (Mặc định):</label>
                             <select id="editPrimaryShift" style="width:100%; padding:8px; border-radius:4px; border:1px solid #ccc; margin-bottom:10px;" onchange="checkChanges()"></select>
-                            
                             <div id="aTempShiftSection" style="margin-top:15px; border-top:1px dashed #ccc; padding-top:15px;">
                                 <label style="font-size: 13px; font-weight:bold; color:#d35400;">Danh sách ca phụ (tạm thời):</label>
                                 <div id="tempShiftsListUI" style="margin-bottom: 10px;"></div>
                                 <button type="button" id="btnShowTempShift" class="btn btn-add" style="width:100%; padding:8px; font-size:13px; margin:0;" onclick="showTempShiftForm()">➕ Thêm ca phụ (tạm thời)</button>
-                                
                                 <div id="tempShiftFormContainer" style="display:none; background:#fff; padding:10px; border:1px solid #f39c12; border-radius:6px; margin-top:10px;">
                                     <label style="font-size: 13px; font-weight:bold; color:#d35400;">Chọn ca phụ (Khác ca chính):</label>
                                     <select id="editSecondaryShift" style="width:100%; padding:8px; border-radius:4px; border:1px solid #ccc; margin-bottom:10px;"></select>
@@ -777,7 +684,6 @@ body.theme-hungkings #festiveBanner {
                             </div>
                         </div>
                     </div>
-                    <!-- BỔ NHIỆM QUYỀN (CHỈ ADMIN THẤY) -->
                     <div id="adminPermBox" style="border-top: 1px dashed #ccc; margin-top: 15px; padding-top: 12px;">
                         <label style="color:#8e44ad; margin:0 0 8px 0;">🛡️ Bổ Nhiệm Chức Năng:</label>
                         <div style="display:flex; flex-direction:column; gap:8px; background:#f8f9fa; padding:10px; border-radius:6px; border:1px solid #ddd;">
@@ -793,7 +699,6 @@ body.theme-hungkings #festiveBanner {
                     </div>
                     <button type="button" id="btnSaveInfo" class="btn btn-active" style="width:100%; margin-top: 25px; margin-bottom: 10px; display: none; flex-shrink: 0;" onclick="saveMemberInfo()">💾 Lưu Thông Tin</button>
                 </div>
-
                 <div id="historyPanel" class="right-panel">
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; flex-shrink: 0; border-bottom: 2px solid #ecf0f1; padding-bottom: 10px;">
                         <div style="display:flex; gap:10px;">
@@ -801,8 +706,6 @@ body.theme-hungkings #festiveBanner {
                             <button id="aBtnReg" class="btn" style="padding: 8px 12px; font-size: 14px; margin: 0; background-color: #7f8c8d;" onclick="switchAdminRightTab('register')">📋 Lịch sử đăng ký</button>
                         </div>
                     </div>
-
-                    <!-- TAB LỊCH SỬ ĐIỂM DANH -->
                     <div id="aTabHistory" style="display: flex; flex-direction: column; flex: 1; overflow: hidden;">
     <div style="display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:8px; margin-bottom:10px; flex-shrink:0;">
         <div style="background:#f0f8ff; border:1px solid #3498db; border-radius:8px; padding:10px 6px; text-align:center; box-shadow:0 1px 3px rgba(0,0,0,0.05);">
@@ -854,8 +757,6 @@ body.theme-hungkings #festiveBanner {
                         </div>
                         <div id="personalPagination" class="pagination" style="flex-shrink: 0; margin-top: 10px; margin-bottom: 10px;"></div>
                     </div>
-
-                    <!-- TAB LỊCH SỬ ĐĂNG KÝ VÀO SỚM -->
                     <div id="aTabRegister" style="display: none; flex-direction: column; flex: 1; overflow: hidden;">
                         <div class="history-container" style="flex: 1; overflow-y: auto; border: 1px solid #bdc3c7; min-height: 0; border-radius: 4px;">
                             <table style="margin-top: 0; border-top: none;">
@@ -869,11 +770,9 @@ body.theme-hungkings #festiveBanner {
                         </div>
                     </div>
                 </div>
-            </div> <!-- Đóng modalBodyLayout -->
-        </div> <!-- Đóng modalContent -->
-    </div> <!-- Đóng memberModal -->
-
-    <!-- Shift Modal (Thêm/Sửa Ca Làm Việc) -->
+            </div>
+        </div> 
+    </div> 
     <div id="shiftModal" class="modal">
         <div class="modal-content" style="max-width: 430px;">
             <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #ecf0f1; padding-bottom: 10px; margin-bottom: 15px;">
@@ -895,27 +794,22 @@ body.theme-hungkings #festiveBanner {
             <button type="button" id="btnSaveShift" class="btn btn-primary" style="margin-top:15px; background-color:#3498db; width: 100%; border:none; padding:12px; color:white; border-radius:5px; font-weight:bold; cursor:pointer;" onclick="saveNewShift()">Lưu Ca Làm Việc</button>
         </div>
     </div>
-
-    <!-- Modal Chi Tiết Thiết Bị -->
     <div id="deviceModal" class="modal">
         <div class="modal-content" style="max-width: 500px; padding: 0; overflow: hidden; background-color: #f8f9fa;">
             <div style="background: #3498db; color: white; padding: 15px 25px; display: flex; justify-content: space-between; align-items: center;">
                 <h2 style="margin: 0; font-size: 20px;">⚙️ Cấu Hình Thiết Bị</h2>
                 <span class="close" onclick="closeDeviceModal()" style="color: white; opacity: 0.8; margin-top: 0;">&times;</span>
             </div>
-
             <div class="dev-tabs">
                 <button class="dev-tab-btn active" onclick="switchDevTab('dev-basic')">Cơ Bản</button>
                 <button class="dev-tab-btn" onclick="switchDevTab('dev-network')">Mạng</button>
                 <button class="dev-tab-btn" onclick="switchDevTab('dev-module')">Module</button>
             </div>
-            
             <div style="overflow-y: auto; max-height: 70vh;">
                 <div id="dev-basic" class="dev-tab-content active">
                     <input type="hidden" id="devOldId">
                     <label style="color: #7f8c8d; font-size: 13px;">Mã Thiết Bị (Cố định theo phần cứng):</label>
                     <input type="text" id="devEditId" readonly style="border: 1px solid #ddd; background: #ecf0f1; font-weight: bold; color: #7f8c8d; cursor: not-allowed;">
-                    
                     <label style="color: #7f8c8d; font-size: 13px; margin-top: 10px;">Tên Hiển Thị (Có thể thay đổi):</label>
                     <input type="text" id="devEditName" placeholder="Tên gợi nhớ..." style="border: 1px solid #ddd; background: white;">
                     
@@ -925,17 +819,13 @@ body.theme-hungkings #festiveBanner {
                     </div>
                     <button type="button" class="btn btn-active" style="width:100%; margin-top: 20px;" onclick="saveDeviceConfig()">💾 Cập Nhật Tên Thiết Bị</button>
                 </div>
-
                 <div id="dev-network" class="dev-tab-content">
                     <label style="color: #7f8c8d; font-size: 13px;">Mạng hiện tại đang dùng:</label>
                     <input type="text" id="devEditSsid" readonly style="background-color: #eafaf1; color: #27ae60; font-weight: bold; text-align: center; border: 1px dashed #2ecc71;">
-                    
                     <div style="display: flex; gap: 10px; margin-top: 15px;">
                         <button type="button" class="btn btn-active" style="flex: 1; margin: 0; background-color: #e67e22;" onclick="toggleNewWifiForm()">🔄 Đổi Wi-Fi Mới</button>
                         <button type="button" class="btn btn-active" style="flex: 1; margin: 0; background-color: #27ae60;" onclick="toggleSavedWifiList()">📋 Đã Kết Nối</button>
                     </div>
-
-                    <!-- Form nhập Wi-Fi mới (Mặc định ẩn) -->
                     <div id="newWifiFormUI" style="display: none; background: white; padding: 15px; border-radius: 6px; border: 1px solid #f5b041; margin-top: 15px;">
                         <label style="margin-top:0; color:#d35400; font-size: 14px; margin-bottom: 10px; font-weight:bold; display:block;">🌐 Nhập Wi-Fi Mới:</label>
                         <div style="display:flex; flex-direction:column; gap:10px;">
@@ -944,8 +834,6 @@ body.theme-hungkings #festiveBanner {
                         </div>
                         <button type="button" class="btn" style="width:100%; margin: 15px 0 0 0; background-color: #e67e22;" onclick="connectDeviceWifi()">🚀 Gửi Lệnh Đổi Wi-Fi</button>
                     </div>
-
-                    <!-- Danh sách Wi-Fi đã lưu (Mặc định ẩn) -->
                     <div id="savedWifiListContainer" style="display: none; background: white; padding: 15px; border-radius: 6px; border: 1px solid #2ecc71; margin-top: 15px;">
                         <label style="margin-top:0; color:#27ae60; font-size: 14px; margin-bottom: 10px; font-weight:bold; display:block;">📋 Chọn từ Wi-Fi đã kết nối:</label>
                         <div id="savedWifiListUI" class="net-list" style="margin-bottom: 0;">
@@ -954,7 +842,6 @@ body.theme-hungkings #festiveBanner {
                         <p style="font-size: 12px; color: #7f8c8d; margin-top: 8px; text-align:center;">Bấm vào một mạng để tự động gửi lệnh đổi.</p>
                     </div>
                 </div>
-
                 <div id="dev-module" class="dev-tab-content">
                     <div style="background: white; padding: 15px 20px; border-radius: 8px; border: 1px solid #e0e6ed;">
                         <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px dashed #eee;">
@@ -970,8 +857,6 @@ body.theme-hungkings #festiveBanner {
             </div>
         </div>
     </div>
-
-    <!-- Modal Đăng Ký Vào Sớm -->
     <div id="earlyEntryModal" class="modal">
         <div class="modal-content" style="max-width: 420px;">
             <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #ecf0f1; padding-bottom: 10px; margin-bottom: 15px;">
@@ -980,18 +865,14 @@ body.theme-hungkings #festiveBanner {
             </div>
             <label>Ngày cần vào sớm (Phải trước ít nhất 1 ngày):</label>
             <input type="date" id="eeDate" onchange="updateShiftDisplay('eeDate', 'eeShift')">
-
             <label>Ca làm việc ngày hôm đó:</label>
             <input type="text" id="eeShift" readonly style="background-color: #ecf0f1; font-weight: bold;">
-
             <label>Lý do vào sớm:</label>
             <input type="text" id="eeReason" placeholder="Nhập lý do vào sớm...">
 
             <button type="button" class="btn btn-active" style="width: 100%; background-color: #8e44ad; margin-top: 15px;" onclick="submitEarlyEntry()">Gửi Yêu Cầu Duyệt</button>
         </div>
     </div>
-
-    <!-- Modal Đăng Ký Ra Sớm -->
     <div id="earlyExitModal" class="modal">
         <div class="modal-content" style="max-width: 420px;">
             <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #ecf0f1; padding-bottom: 10px; margin-bottom: 15px;">
@@ -1000,13 +881,10 @@ body.theme-hungkings #festiveBanner {
             </div>
             <label>Ngày cần ra sớm:</label>
             <input type="date" id="exDate" onchange="updateShiftDisplay('exDate', 'exShift')">
-
             <label>Ca làm việc ngày hôm đó:</label>
             <input type="text" id="exShift" readonly style="background-color: #ecf0f1; font-weight: bold;">
-
             <label>Lý do ra sớm:</label>
             <input type="text" id="exReason" placeholder="Nhập lý do ra sớm...">
-
             <div style="display: flex; align-items: center; gap: 10px; margin: 12px 0; background: #f8f9fa; padding: 10px; border-radius: 6px; border: 1px solid #ddd;">
                 <input type="checkbox" id="exWillReturn" style="width: auto; margin: 0; transform: scale(1.3); cursor: pointer;">
                 <label for="exWillReturn" style="margin: 0; cursor: pointer; color: #2c3e50;">Có quay lại ca làm việc hôm đó</label>
@@ -1014,11 +892,9 @@ body.theme-hungkings #festiveBanner {
             <p style="font-size: 12px; color: #7f8c8d; margin: 0 0 15px 0;">
                 * Nếu tích chọn, bạn có thể quét thẻ vào lại (ghi nhận "Trở lại"). Nếu không chọn, hệ thống sẽ khóa quét vào lại trong ca hôm đó.
             </p>
-
             <button type="button" class="btn btn-add" style="width: 100%; margin: 0;" onclick="submitEarlyExit()">Xác Nhận Đăng Ký (Không Cần Duyệt)</button>
         </div>
     </div>
-
     <div id="reasonModal" class="modal">
         <div class="modal-content" style="max-width: 400px; text-align: center;">
             <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #ecf0f1; padding-bottom: 10px; margin-bottom: 15px;">
@@ -1028,8 +904,6 @@ body.theme-hungkings #festiveBanner {
             <p id="reasonText" style="font-size: 16px; color: #2c3e50; font-weight: bold; padding: 20px; background: #f9f9f9; border-radius: 8px; border: 1px dashed #ccc;"></p>
         </div>
     </div>
-
-    <!-- Modal Lịch Sử Thay Đổi Ca -->
     <div id="shiftHistoryModal" class="modal">
         <div class="modal-content" style="max-width: 600px;">
             <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #ecf0f1; padding-bottom: 10px; margin-bottom: 15px;">
@@ -1046,8 +920,6 @@ body.theme-hungkings #festiveBanner {
             </div>
         </div>
     </div>
-
-    <!-- Camera Modal -->
     <div id="adminCameraModal" class="modal">
         <div class="modal-content" style="max-width: 600px; text-align: center; background: #2c3e50; border:none;">
             <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #34495e; padding-bottom: 10px; margin-bottom: 15px;">
@@ -1063,12 +935,9 @@ body.theme-hungkings #festiveBanner {
             </p>
         </div>
     </div>
-
-    <!-- Tải Firebase SDK (Modular v9+) -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
         import { getDatabase, ref, onValue, set, remove, update, get } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
-
         const firebaseConfig = {
             apiKey: "AIzaSyD8UhkdBIf2WF9EWXGaXRAgjLORrT3E450",
             databaseURL: "https://rfid-project-c315c-default-rtdb.asia-southeast1.firebasedatabase.app/",
@@ -1076,8 +945,6 @@ body.theme-hungkings #festiveBanner {
         };
         const app = initializeApp(firebaseConfig);
         const db = getDatabase(app);
-
-        // Biến toàn cục
         let currentUser = null; 
         let membersData = {};
         let devicesData = {};
@@ -1099,7 +966,6 @@ body.theme-hungkings #festiveBanner {
                 updateUserOTLimitUI(currentUser.rawInfo);
             }
         });
-
         window.saveOTLimits = function() {
             const w = parseFloat(document.getElementById('otLimitWeek').value) || 0;
             const m = parseFloat(document.getElementById('otLimitMonth').value) || 0;
@@ -1118,7 +984,6 @@ body.theme-hungkings #festiveBanner {
                 document.getElementById('payrollHolidays').value = payrollSettings.holidays || "";
             }
         });
-
         window.savePayrollSettings = function() {
             const cDay = Math.min(31, Math.max(1, parseInt(document.getElementById('payrollClosingDay').value) || 25));
             const wDays = parseInt(document.getElementById('payrollWorkDays').value) || 6;
@@ -1133,7 +998,6 @@ body.theme-hungkings #festiveBanner {
     w.style.display = (w.style.display === 'none') ? 'block' : 'none';
     if (w.style.display === 'block') document.getElementById('supSearchInput').focus();
 };
-        // === HỆ THỐNG ĐĂNG NHẬP ===
         window.performLogin = function() {
             const email = document.getElementById('loginEmail').value.trim();
             const pass = document.getElementById('loginPass').value.trim();
@@ -1147,8 +1011,7 @@ body.theme-hungkings #festiveBanner {
                 document.getElementById('appThemeSelect').style.display = 'inline-block';
                 get(ref(db, 'Settings/AdminLang')).then(s => { if (s.val()) setLanguage(s.val(), false); });
                 startAdminListeners();
-                
-                listenForApprovals(); // THÊM DÒNG NÀY ĐỂ KÍCH HOẠT QUÉT YÊU CẦU CHỜ DUYỆT
+                listenForApprovals();
             }
             else {
                 get(ref(db, 'Members')).then((snapshot) => {
@@ -1159,7 +1022,6 @@ body.theme-hungkings #festiveBanner {
                             foundUser = { uid: child.key, ...info };
                         }
                     });
-
                     if (foundUser) {
                         currentUser = { role: 'user', ...foundUser };
                         document.getElementById('loginScreen').style.display = 'none';
@@ -1176,7 +1038,6 @@ body.theme-hungkings #festiveBanner {
                 });
             }
         };
-
         window.performLogout = function() {
             currentUser = null;
             document.getElementById('loginEmail').value = '';
@@ -1186,15 +1047,11 @@ body.theme-hungkings #festiveBanner {
             document.getElementById('loginScreen').style.display = 'flex';
             setTimeout(() => { location.reload(); }, 500);
         };
-
-        // ================= CÁC CHỨC NĂNG DÀNH CHO USER =================
         let userAttData = []; let filteredUserAtt = []; let uViewPage = 1; let uViewRows = 10;
-
         function startUserListeners(uid) {
             get(ref(db, 'Settings/Shifts')).then((shiftSnap) => {
                 const sData = shiftSnap.val() || {};
                 if (!sData['HC']) sData['HC'] = { name: "Giờ hành chính", start: "07:00", end: "17:00" };
-
                 onValue(ref(db, 'Members/' + uid), (snapshot) => {
                     const info = snapshot.val();
                     if(!info) return;
@@ -1211,7 +1068,6 @@ body.theme-hungkings #festiveBanner {
                     document.getElementById('uViewDob').value = info.dob || '';
                     if ((localStorage.getItem('app_theme') || 'auto') === 'auto') setTheme('auto', false);
                     document.getElementById('uViewEmail').value = info.email || 'N/A';
-                    
                     const pShiftObj = sData[info.p_id] || { name: "Giờ hành chính", start: info.p_start || "07:00", end: info.p_end || "17:00" };
                     const pShiftText = `${pShiftObj.name} (${pShiftObj.start} - ${pShiftObj.end})`;
                     currentUser.primaryShiftText = pShiftText;
@@ -1221,19 +1077,13 @@ body.theme-hungkings #festiveBanner {
                     const tag = document.getElementById('uViewStatusTag');
                     if(isInside) { tag.innerText = "🟢 Đang ở trong"; tag.style.backgroundColor = "#eafaf1"; tag.style.color = "#27ae60"; tag.style.borderColor = "#2ecc71"; }
                     else { tag.innerText = "🔴 Đã ra ngoài"; tag.style.backgroundColor = "#fceceb"; tag.style.color = "#e74c3c"; tag.style.borderColor = "#e74c3c"; }
-
-                    // Render lịch sử điểm danh
                     userAttData = [];
                     if(info.Attendance) {
                         const arr = Object.entries(info.Attendance).sort((a,b) => b[0] - a[0]);
                         arr.forEach(([ts, att]) => { userAttData.push({ time: att.time, status: att.status || 'Vào', reason: att.reason || '' }); });
                     }
                     applyUViewFilter();
-
-                    // Mặc định luôn hiện tab lịch sử điểm danh
                     switchUserRightTab('history');
-                    
-                    // Vẽ lịch sử đăng ký vào sớm cho User
                     const regTbody = document.getElementById('uViewRegisterTable');
                     regTbody.innerHTML = '';
                     if (!info.earlyEntryHistory || Object.keys(info.earlyEntryHistory).length === 0) {
@@ -1248,15 +1098,12 @@ body.theme-hungkings #festiveBanner {
                 });
             });
         }
-
         window.changeUViewRows = function() { uViewRows = parseInt(document.getElementById('uViewRows').value); uViewPage = 1; renderUViewTable(); };
         window.applyUViewFilter = function() { filteredUserAtt = filterByDate(userAttData, document.getElementById('uViewStartDate').value, document.getElementById('uViewEndDate').value); uViewPage = 1; renderUViewTable(); };
         window.clearUViewFilter = function() { document.getElementById('uViewStartDate').value = ''; document.getElementById('uViewEndDate').value = ''; filteredUserAtt = [...userAttData]; uViewPage = 1; renderUViewTable(); };
         window.goToUViewPage = function(p) { uViewPage = p; renderUViewTable(); };
-        
         let groupedUserDays = [];
         let groupedAdminDays = [];
-
         function groupAttendanceByDay(attList, memberInfo = null) {
             const map = {};
             attList.forEach(att => {
@@ -1266,16 +1113,13 @@ body.theme-hungkings #festiveBanner {
                 if (!map[dKey]) map[dKey] = { date: dKey, logs: [] };
                 map[dKey].logs.push({ time: tStr, status: att.status || 'Vào', reason: att.reason || '' });
             });
-
             const now = new Date();
             const todayStr = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().split('T')[0];
             const nowMin = now.getHours() * 60 + now.getMinutes() + now.getSeconds() / 60;
-
             return Object.values(map).sort((a, b) => b.date.localeCompare(a.date)).map(day => {
                 day.logs.sort((a, b) => b.time.localeCompare(a.time)); // Mới nhất lên trên
                 const latestLog = day.logs[0];
                 const isStillInToday = (day.date === todayStr && latestLog && latestLog.status.startsWith("Vào"));
-
                 let firstIn = null, lastOut = null, otHours = 0;
                 [...day.logs].reverse().forEach(l => {
                     const hhmmss = l.time.substring(11, 19);
@@ -1284,16 +1128,13 @@ body.theme-hungkings #festiveBanner {
                     const m = l.status.match(/Tăng ca:\s*([\d.]+)h/i);
                     if (m) otHours += parseFloat(m[1]) || 0;
                 });
-
                 let workedHours = 0;
                 if (isStillInToday && firstIn) {
-                    // Đang ở trong công ty -> Không hiện giờ ra, tính giờ làm & tăng ca theo thời gian thực
                     lastOut = null;
                     const [h1, m1, s1] = firstIn.split(':').map(Number);
                     let diffMin = nowMin - (h1 * 60 + m1 + (s1 || 0) / 60);
                     if (diffMin < 0) diffMin += 1440;
                     workedHours = diffMin / 60;
-
                     if (memberInfo) {
                         const endHHMM = getShiftEndForDate(memberInfo, day.date, shiftsData);
                         const [eh, em] = endHHMM.split(':').map(Number);
@@ -1309,7 +1150,6 @@ body.theme-hungkings #festiveBanner {
                     if (diffMin < 0) diffMin += 1440;
                     workedHours = diffMin / 60;
                 }
-
                 return {
                     date: day.date,
                     firstIn: firstIn || "-",
@@ -1334,11 +1174,9 @@ body.theme-hungkings #festiveBanner {
             const nightMin = overlap(s, e, 0, 360) + overlap(s, e, 1320, 1800);
             return nightMin / 60;
         }
-
         function calcCycleSalary(daysList, memberInfo) {
             const baseSalary = parseFloat(memberInfo?.baseSalary) || 0;
             if (baseSalary <= 0) return 0;
-
             const closingDay = parseInt(payrollSettings.closingDay) || 25;
             const workDaysPerWeek = parseInt(payrollSettings.workDaysPerWeek) || 6;
             const holidayList = (payrollSettings.holidays || "").split(',').map(s => s.trim()).filter(Boolean);
