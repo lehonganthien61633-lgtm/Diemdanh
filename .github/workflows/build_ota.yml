@@ -4,18 +4,29 @@ on:
   workflow_dispatch:
     inputs:
       target:
-        description: 'Thiet bi dich (esp32 hoac es3)'
+        description: 'Thiet bi dich (esp32, es3 hoac both)'
         required: true
         type: choice
         options:
           - esp32
           - es3
+          - both
       version:
-        description: 'Phien ban (VD: 1.0.2)'
+        description: 'Phien ban (esp32 hoac thiet bi don)'
         required: true
         type: string
+      version_es3:
+        description: 'Phien ban ES3 (khi chon both)'
+        required: false
+        default: ''
+        type: string
       fqbn:
-        description: 'Cau hinh Board tu menu Tools'
+        description: 'Cau hinh Board (esp32 hoac thiet bi don)'
+        required: false
+        default: 'esp32:esp32:esp32s3:CDCOnBoot=cdc,CPUFreq=240,DebugLevel=none,EventsCore=1,FlashMode=qio,FlashSize=16M,LoopCore=1,PartitionScheme=app3M_fat9M_16MB,PSRAM=opi,USBMode=hwcdc'
+        type: string
+      fqbn_es3:
+        description: 'Cau hinh Board ES3 (khi chon both)'
         required: false
         default: 'esp32:esp32:esp32s3:CDCOnBoot=cdc,CPUFreq=240,DebugLevel=none,EventsCore=1,FlashMode=qio,FlashSize=16M,LoopCore=1,PartitionScheme=app3M_fat9M_16MB,PSRAM=opi,USBMode=hwcdc'
         type: string
@@ -36,7 +47,7 @@ jobs:
           path: |
             ~/.arduino15
             ~/Arduino/libraries
-          key: esp32-ota-v3-${{ inputs.target }}
+          key: esp32-ota-v4-all
 
       - name: Cai dat Arduino CLI va Python Serial
         run: |
@@ -49,42 +60,77 @@ jobs:
       - name: Cai dat Core ESP32 va thu vien can thiet
         run: |
           arduino-cli core install esp32:esp32
-          if [ "${{ inputs.target }}" = "esp32" ]; then
+          if [ "${{ inputs.target }}" = "esp32" ] || [ "${{ inputs.target }}" = "both" ]; then
             arduino-cli lib install "Firebase Arduino Client Library for ESP8266 and ESP32" "MFRC522" "Rtc by Makuna"
-          else
+          fi
+          if [ "${{ inputs.target }}" = "es3" ] || [ "${{ inputs.target }}" = "both" ]; then
             arduino-cli lib install "LovyanGFX"
           fi
 
       - name: Bien dich Firmware (.bin)
         run: |
-          FQBN="${{ inputs.fqbn }}"
-          if [ -z "$FQBN" ]; then
-            FQBN="esp32:esp32:esp32s3:CDCOnBoot=cdc,FlashSize=16M,PartitionScheme=app3M_fat9M_16MB,PSRAM=opi"
+          DEFAULT_FQBN="esp32:esp32:esp32s3:CDCOnBoot=cdc,CPUFreq=240,DebugLevel=none,EventsCore=1,FlashMode=qio,FlashSize=16M,LoopCore=1,PartitionScheme=app3M_fat9M_16MB,PSRAM=opi,USBMode=hwcdc"
+          FQBN_MAIN="${{ inputs.fqbn }}"
+          FQBN_ES3="${{ inputs.fqbn_es3 }}"
+          [ -z "$FQBN_MAIN" ] && FQBN_MAIN="$DEFAULT_FQBN"
+          [ -z "$FQBN_ES3" ] && FQBN_ES3="$FQBN_MAIN"
+
+          if [ "${{ inputs.target }}" = "esp32" ] || [ "${{ inputs.target }}" = "both" ]; then
+            echo "Bien dich esp32 voi FQBN: $FQBN_MAIN"
+            arduino-cli compile --fqbn "$FQBN_MAIN" --output-dir build_out/esp32 "src/esp32"
           fi
-          echo "Bien dich voi FQBN: $FQBN"
-          arduino-cli compile --fqbn "$FQBN" --output-dir build_out "src/${{ inputs.target }}"
+          if [ "${{ inputs.target }}" = "es3" ]; then
+            echo "Bien dich es3 voi FQBN: $FQBN_MAIN"
+            arduino-cli compile --fqbn "$FQBN_MAIN" --output-dir build_out/es3 "src/es3"
+          elif [ "${{ inputs.target }}" = "both" ]; then
+            echo "Bien dich es3 voi FQBN: $FQBN_ES3"
+            arduino-cli compile --fqbn "$FQBN_ES3" --output-dir build_out/es3 "src/es3"
+          fi
 
       - name: Luu file .bin vao repo va bao Firebase OTA
         run: |
           TARGET="${{ inputs.target }}"
-          RAW_VER="${{ inputs.version }}"
-          SAFE_VER=$(echo "$RAW_VER" | tr -cd 'a-zA-Z0-9._-')
+          VER_MAIN=$(echo "${{ inputs.version }}" | tr -cd 'a-zA-Z0-9._-')
+          VER_ES3_IN=$(echo "${{ inputs.version_es3 }}" | tr -cd 'a-zA-Z0-9._-')
+          [ -z "$VER_ES3_IN" ] && VER_ES3_IN="$VER_MAIN"
+
           mkdir -p firmware
-          cp "build_out/${TARGET}.ino.bin" "firmware/${TARGET}_v${SAFE_VER}.bin"
+          FB_BASE="https://rfid-project-c315c-default-rtdb.asia-southeast1.firebasedatabase.app/OTA"
+
+          if [ "$TARGET" = "esp32" ] || [ "$TARGET" = "both" ]; then
+            cp "build_out/esp32/esp32.ino.bin" "firmware/esp32_v${VER_MAIN}.bin"
+          fi
+          if [ "$TARGET" = "es3" ]; then
+            cp "build_out/es3/es3.ino.bin" "firmware/es3_v${VER_MAIN}.bin"
+          elif [ "$TARGET" = "both" ]; then
+            cp "build_out/es3/es3.ino.bin" "firmware/es3_v${VER_ES3_IN}.bin"
+          fi
 
           git config user.name "OTA Builder Bot"
           git config user.email "ota-bot@users.noreply.github.com"
-          git add "firmware/${TARGET}_v${SAFE_VER}.bin"
-          git commit -m "OTA build ${TARGET} v${SAFE_VER}" || echo "File khong thay doi"
+          git add firmware/
+          git commit -m "OTA build ${TARGET} ${VER_MAIN}" || echo "File khong thay doi"
           git pull --rebase origin main
           git push
 
-          BIN_URL="https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/main/firmware/${TARGET}_v${SAFE_VER}.bin"
-          BIN_SIZE=$(stat -c%s "firmware/${TARGET}_v${SAFE_VER}.bin")
-          BIN_URL="https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/main/firmware/${TARGET}_v${SAFE_VER}.bin"
-          curl -fsS -X PUT -H "Content-Type: application/json" \
-            -d "{\"target\":\"${TARGET}\",\"version\":\"${SAFE_VER}\",\"url\":\"${BIN_URL}\",\"size\":${BIN_SIZE},\"notify\":true}" \
-            "https://rfid-project-c315c-default-rtdb.asia-southeast1.firebasedatabase.app/OTA.json"
-          curl -fsS -X PUT -H "Content-Type: application/json" \
-            -d "{\"target\":\"${TARGET}\",\"version\":\"${SAFE_VER}\",\"url\":\"${BIN_URL}\",\"notify\":true}" \
-            "https://rfid-project-c315c-default-rtdb.asia-southeast1.firebasedatabase.app/OTA.json"
+          if [ "$TARGET" = "esp32" ] || [ "$TARGET" = "both" ]; then
+            SZ=$(stat -c%s "firmware/esp32_v${VER_MAIN}.bin")
+            URL="https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/main/firmware/esp32_v${VER_MAIN}.bin"
+            curl -fsS -X PUT -H "Content-Type: application/json" \
+              -d "{\"target\":\"esp32\",\"version\":\"${VER_MAIN}\",\"url\":\"${URL}\",\"size\":${SZ},\"notify\":true}" \
+              "${FB_BASE}/esp32.json"
+          fi
+
+          if [ "$TARGET" = "es3" ]; then
+            SZ=$(stat -c%s "firmware/es3_v${VER_MAIN}.bin")
+            URL="https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/main/firmware/es3_v${VER_MAIN}.bin"
+            curl -fsS -X PUT -H "Content-Type: application/json" \
+              -d "{\"target\":\"es3\",\"version\":\"${VER_MAIN}\",\"url\":\"${URL}\",\"size\":${SZ},\"notify\":true}" \
+              "${FB_BASE}/es3.json"
+          elif [ "$TARGET" = "both" ]; then
+            SZ=$(stat -c%s "firmware/es3_v${VER_ES3_IN}.bin")
+            URL="https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/main/firmware/es3_v${VER_ES3_IN}.bin"
+            curl -fsS -X PUT -H "Content-Type: application/json" \
+              -d "{\"target\":\"es3\",\"version\":\"${VER_ES3_IN}\",\"url\":\"${URL}\",\"size\":${SZ},\"notify\":true}" \
+              "${FB_BASE}/es3.json"
+          fi
