@@ -6,8 +6,9 @@
 #include <FFat.h>
 #include <Update.h>
 #include <Preferences.h>
+#include "Audio.h" // Thư viện schreibfaul1/ESP32-audioI2S
 
-#define ES3_FW_VERSION "1.0.0.6" // Tự động cập nhật khi build trên ota.html
+#define ES3_FW_VERSION "1.0.0.7" // Tự động cập nhật khi build trên ota.html
 
 // ===== CẤU HÌNH MÀN HÌNH & CẢM ỨNG ES3C28P (ILI9341 + FT6336U) =====
 class LGFX : public lgfx::LGFX_Device {
@@ -83,6 +84,23 @@ LGFX tft;
 // ===== CẤU HÌNH CHÂN UART =====
 #define RX_PIN 44
 #define TX_PIN 43
+
+// ===== CẤU HÌNH ÂM THANH ES3C28P (ES8311 + NS4150B) =====
+#define ES8311_ADDR  0x18
+#define AUDIO_PA_PIN 1
+#define I2S_MCLK     4
+#define I2S_BCLK     5
+#define I2S_LRCK     7
+#define I2S_DOUT     8
+
+Audio audio;
+bool isSpeaking = false;
+unsigned long speakStartMs = 0;
+unsigned long speakEndAt = 0;
+
+String ttsWifiSsid = "";
+String ttsWifiPass = "";
+unsigned long lastTtsWifiRetry = 0;
 
 // ===== BẢNG MÀU DARK-TECH (RGB565) =====
 #define COL_BG          0x0884
@@ -165,6 +183,79 @@ String otaSizeStr   = "Chua ro";
 const char* kbRow0[3] = { "qwertyuiop", "QWERTYUIOP", "1234567890" };
 const char* kbRow1[3] = { "asdfghjkl",  "ASDFGHJKL",  "@#$%&*-_+"  };
 const char* kbRow2[3] = { "zxcvbnm",    "ZXCVBNM",    "!?.,/:="    };
+
+// ===== KHỞI TẠO CODEC ES8311 & ĐỌC GIỌNG NÓI TTS =====
+void es8311WriteReg(uint8_t reg, uint8_t val) {
+  uint8_t buf[2] = { reg, val };
+  lgfx::i2c::transactionWrite(0, ES8311_ADDR, buf, 2, 400000);
+}
+
+void initES8311() {
+  pinMode(AUDIO_PA_PIN, OUTPUT);
+  digitalWrite(AUDIO_PA_PIN, LOW);
+
+  es8311WriteReg(0x00, 0x1F); // Soft reset
+  delay(20);
+  es8311WriteReg(0x00, 0x80); // Power up, Slave mode
+  es8311WriteReg(0x01, 0x3F); // Bật MCLK, BCLK, DAC clock
+  es8311WriteReg(0x02, 0x00); // MCLK pre-div = 1
+  es8311WriteReg(0x03, 0x10); // Single-speed mode
+  es8311WriteReg(0x04, 0x10); // DAC OSR
+  es8311WriteReg(0x05, 0x00); // Clock divider = 1
+  es8311WriteReg(0x06, 0x03); // BCLK divider
+  es8311WriteReg(0x07, 0x00);
+  es8311WriteReg(0x08, 0xFF);
+  es8311WriteReg(0x09, 0x0C); // DAC I2S 16-bit
+  es8311WriteReg(0x0A, 0x0C); // ADC I2S 16-bit
+  es8311WriteReg(0x0D, 0x01); // Bật khối analog
+  es8311WriteReg(0x0E, 0x02); // Bật bias/DAC analog
+  es8311WriteReg(0x12, 0x00); // Bật DAC
+  es8311WriteReg(0x13, 0x10); // Bật ngõ ra loa
+  es8311WriteReg(0x14, 0x1A); // Cấu hình analog
+  es8311WriteReg(0x31, 0x00); // Bỏ tắt tiếng DAC
+  es8311WriteReg(0x32, 0xC8); // Mức âm lượng DAC (0xBF = 0dB, tăng lên 0xD5 nếu muốn to hơn)
+  es8311WriteReg(0x37, 0x08); // DAC ramp
+}
+
+void stopSpeakingNow() {
+  if (isSpeaking || audio.isRunning()) {
+    audio.stopSong();
+  }
+  isSpeaking = false;
+  speakEndAt = 0;
+  digitalWrite(AUDIO_PA_PIN, LOW);
+}
+
+void startTtsWiFiNonBlocking() {
+  if (ttsWifiSsid == "" || uiState == UI_WAITING) return;
+  if (WiFi.status() == WL_CONNECTED && WiFi.SSID() == ttsWifiSsid) return;
+  WiFi.mode(WIFI_STA);
+  WiFi.setAutoReconnect(true);
+  WiFi.setSleep(false);
+  WiFi.begin(ttsWifiSsid.c_str(), ttsWifiPass.c_str());
+  lastTtsWifiRetry = millis();
+}
+
+void speakVietnamese(String text) {
+  text.trim();
+  if (text.length() == 0 || uiState == UI_WAITING) return;
+  if (WiFi.status() != WL_CONNECTED) {
+    startTtsWiFiNonBlocking();
+    return;
+  }
+
+  audio.stopSong();
+  digitalWrite(AUDIO_PA_PIN, HIGH);
+  delay(15); // Chờ ampli NS4150B ổn định
+
+  if (audio.connecttospeech(text.c_str(), "vi")) {
+    isSpeaking = true;
+    speakStartMs = millis();
+    speakEndAt = 0;
+  } else {
+    digitalWrite(AUDIO_PA_PIN, LOW);
+  }
+}
 
 // ===== TIỆN ÍCH ĐỊNH DẠNG =====
 String formatByteSize(String raw) {
@@ -515,9 +606,8 @@ void drawSoftwareUpdateScreen() {
 }
 
 // ===== OTA TRỰC TIẾP & LƯU FLASH NỘI CHO ES3C28P =====
-void performSelfOTA(String ssid, String pass, String url) {
-  uiState = UI_WAITING;
-  drawMessageScreen("Dang ket noi Wi-Fi", ssid, 15000, true);
+void ensureWifiForOTA(String ssid, String pass) {
+  if (WiFi.status() == WL_CONNECTED && WiFi.SSID() == ssid) return;
   WiFi.mode(WIFI_STA);
   WiFi.setSleep(false);
   WiFi.begin(ssid.c_str(), pass.c_str());
@@ -525,9 +615,14 @@ void performSelfOTA(String ssid, String pass, String url) {
   while (WiFi.status() != WL_CONNECTED && millis() - t0 < 15000) {
     delay(200);
   }
+}
+
+void performSelfOTA(String ssid, String pass, String url) {
+  stopSpeakingNow();
+  uiState = UI_WAITING;
+  drawMessageScreen("Dang ket noi Wi-Fi", ssid, 15000, true);
+  ensureWifiForOTA(ssid, pass);
   if (WiFi.status() != WL_CONNECTED) {
-    WiFi.disconnect(true);
-    WiFi.mode(WIFI_OFF);
     uiState = UI_CLOCK;
     drawMessageScreen("Loi ket noi Wi-Fi", "Khong the nap OTA", 3500);
     return;
@@ -541,7 +636,6 @@ void performSelfOTA(String ssid, String pass, String url) {
   http.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
 
   if (!http.begin(client, url)) {
-    WiFi.disconnect(true); WiFi.mode(WIFI_OFF);
     uiState = UI_CLOCK;
     drawMessageScreen("Nap OTA That bai", "Loi URL HTTPS", 4000);
     return;
@@ -550,7 +644,6 @@ void performSelfOTA(String ssid, String pass, String url) {
   int httpCode = http.GET();
   if (httpCode != HTTP_CODE_OK) {
     http.end();
-    WiFi.disconnect(true); WiFi.mode(WIFI_OFF);
     uiState = UI_CLOCK;
     drawMessageScreen("Nap OTA That bai", "HTTP Loi: " + String(httpCode), 4000);
     return;
@@ -560,7 +653,6 @@ void performSelfOTA(String ssid, String pass, String url) {
   if (!Update.begin(total > 0 ? total : UPDATE_SIZE_UNKNOWN)) {
     String err = clipText(String(Update.errorString()), 20);
     http.end();
-    WiFi.disconnect(true); WiFi.mode(WIFI_OFF);
     uiState = UI_CLOCK;
     drawMessageScreen("Nap OTA That bai", err, 4000);
     return;
@@ -597,13 +689,13 @@ void performSelfOTA(String ssid, String pass, String url) {
   } else {
     String err = sizeMatch ? clipText(String(Update.errorString()), 20) : "Mat mang/Thieu byte";
     Update.abort();
-    WiFi.disconnect(true); WiFi.mode(WIFI_OFF);
     uiState = UI_CLOCK;
     drawMessageScreen("Nap OTA That bai", err, 4000);
   }
 }
 
 void downloadSelfOtaToFlash(String ssid, String pass, String url, String ver) {
+  stopSpeakingNow();
   if (!es3FfatReady) {
     uiState = UI_CLOCK;
     drawMessageScreen("Loi bo nho Flash", "Sai Partition FFat", 3500);
@@ -611,16 +703,8 @@ void downloadSelfOtaToFlash(String ssid, String pass, String url, String ver) {
   }
   uiState = UI_WAITING;
   drawMessageScreen("Dang ket noi Wi-Fi", ssid, 15000, true);
-  WiFi.mode(WIFI_STA);
-  WiFi.setSleep(false);
-  WiFi.begin(ssid.c_str(), pass.c_str());
-  unsigned long t0 = millis();
-  while (WiFi.status() != WL_CONNECTED && millis() - t0 < 15000) {
-    delay(200);
-  }
+  ensureWifiForOTA(ssid, pass);
   if (WiFi.status() != WL_CONNECTED) {
-    WiFi.disconnect(true);
-    WiFi.mode(WIFI_OFF);
     uiState = UI_CLOCK;
     drawMessageScreen("Loi ket noi Wi-Fi", "Khong tai duoc FW", 3500);
     return;
@@ -682,8 +766,6 @@ void downloadSelfOtaToFlash(String ssid, String pass, String url, String ver) {
     }
     http.end();
   }
-  WiFi.disconnect(true);
-  WiFi.mode(WIFI_OFF);
 
   uiState = UI_CLOCK;
   drawMessageScreen(ok ? "Da luu bo nho ES3" : "Tai Flash That bai",
@@ -691,6 +773,7 @@ void downloadSelfOtaToFlash(String ssid, String pass, String url, String ver) {
 }
 
 void installSelfFromFlash() {
+  stopSpeakingNow();
   if (!es3FfatReady || !FFat.exists(ES3_OTA_FILE)) {
     uiState = UI_CLOCK;
     drawMessageScreen("Khong co file!", "Chua tai FW", 2500);
@@ -718,6 +801,7 @@ void installSelfFromFlash() {
   uiState = UI_CLOCK;
   drawMessageScreen("Nap Flash Loi!", err, 4000);
 }
+
 // ===== GIAO DIỆN DANH SÁCH WI-FI =====
 void drawWifiListScreen(bool scanning = false) {
   uiState = UI_WIFI_LIST;
@@ -865,6 +949,24 @@ void handleLine(String line) {
       if (dur > 60000) dur = 60000;
       drawMessageScreen(l1, l2, dur);
     }
+  } else if (line.startsWith("SAY|")) {
+    // Đọc thông tin tình trạng quét + họ tên tiếng Việt có dấu
+    speakVietnamese(line.substring(4));
+  } else if (line.startsWith("WIFISTA|")) {
+    int p = line.indexOf('|', 8);
+    if (p > 8) {
+      String s = line.substring(8, p);
+      String pw = line.substring(p + 1);
+      if (s != "" && (s != ttsWifiSsid || pw != ttsWifiPass)) {
+        ttsWifiSsid = s;
+        ttsWifiPass = pw;
+        es3Prefs.putString("wifi_ssid", ttsWifiSsid);
+        es3Prefs.putString("wifi_pass", ttsWifiPass);
+        startTtsWiFiNonBlocking();
+      } else if (WiFi.status() != WL_CONNECTED) {
+        startTtsWiFiNonBlocking();
+      }
+    }
   } else if (line == "SETUP|START") {
     if (uiState == UI_CLOCK) {
       wifiCount = 0;
@@ -873,7 +975,7 @@ void handleLine(String line) {
     } else if (uiState == UI_WIFI_LIST && wifiCount == 0) {
       Serial1.println("CMD|SCAN");
     }
-    } else if (line == "WIFI|CLEAR") {
+  } else if (line == "WIFI|CLEAR") {
     wifiCount = 0;
   } else if (line.startsWith("WIFI|ITEM|")) {
     int p = line.lastIndexOf('|');
@@ -1153,6 +1255,11 @@ void setup() {
   tft.setRotation(1);
   tft.setBrightness(255);
 
+  // Khởi tạo ES8311 (dùng chung bus I2C 0 với cảm ứng) và I2S loa
+  initES8311();
+  audio.setPinout(I2S_BCLK, I2S_LRCK, I2S_DOUT, I2S_MCLK);
+  audio.setVolume(21); // 0..21
+
   es3FfatReady = FFat.begin(true);
   es3Prefs.begin("es3_cfg", false);
   if (es3Prefs.getString("last_fw", "") != String(ES3_FW_VERSION)) {
@@ -1164,11 +1271,41 @@ void setup() {
     es3SavedVer = es3Prefs.getString("saved_ver", "");
   }
 
+  ttsWifiSsid = es3Prefs.getString("wifi_ssid", "");
+  ttsWifiPass = es3Prefs.getString("wifi_pass", "");
+  if (ttsWifiSsid != "") {
+    startTtsWiFiNonBlocking();
+  } else {
+    Serial1.println("CMD|INFO"); // Yêu cầu ESP32-S3 gửi Wi-Fi sang ngay
+  }
+
   lastPacketAt = millis();
   drawMessageScreen("San sang", "Dang cho ket noi UART", 2500);
 }
 
 void loop() {
+  audio.loop();
+
+  if (isSpeaking && (millis() - speakStartMs > 400)) {
+    if (!audio.isRunning()) {
+      if (speakEndAt == 0) {
+        speakEndAt = millis() + 200;
+      } else if (millis() >= speakEndAt) {
+        isSpeaking = false;
+        speakEndAt = 0;
+        digitalWrite(AUDIO_PA_PIN, LOW); // Tắt ampli tránh nhiễu nền
+      }
+    } else {
+      speakEndAt = 0;
+    }
+  }
+
+  if (uiState != UI_WAITING && ttsWifiSsid != "" && WiFi.status() != WL_CONNECTED) {
+    if (millis() - lastTtsWifiRetry > 20000) {
+      startTtsWiFiNonBlocking();
+    }
+  }
+
   while (Serial1.available()) {
     char c = Serial1.read();
     if (c == '\n') {
