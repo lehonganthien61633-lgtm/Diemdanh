@@ -14,6 +14,11 @@ on:
         description: 'Phien ban (VD: 1.0.2)'
         required: true
         type: string
+      fqbn:
+        description: 'Cau hinh Board tu menu Tools'
+        required: false
+        default: 'esp32:esp32:esp32s3:CDCOnBoot=cdc,CPUFreq=240,DebugLevel=none,EventsCore=1,FlashMode=qio,FlashSize=16M,LoopCore=1,PartitionScheme=app3M_fat9M_16MB,PSRAM=opi,USBMode=hwcdc'
+        type: string
 
 permissions:
   contents: write
@@ -52,7 +57,11 @@ jobs:
 
       - name: Bien dich Firmware (.bin)
         run: |
-          FQBN="esp32:esp32:esp32s3:CDCOnBoot=cdc,FlashSize=16M,PartitionScheme=app3M_fat9M_16MB,PSRAM=opi"
+          FQBN="${{ inputs.fqbn }}"
+          if [ -z "$FQBN" ]; then
+            FQBN="esp32:esp32:esp32s3:CDCOnBoot=cdc,FlashSize=16M,PartitionScheme=app3M_fat9M_16MB,PSRAM=opi"
+          fi
+          echo "Bien dich voi FQBN: $FQBN"
           arduino-cli compile --fqbn "$FQBN" --output-dir build_out "src/${{ inputs.target }}"
 
       - name: Luu file .bin vao repo va bao Firebase OTA
