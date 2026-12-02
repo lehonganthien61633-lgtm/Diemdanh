@@ -688,6 +688,7 @@
     let cmEditor = null;
     let isBusy = false;
     let existingVersions = { esp32: [], es3: [] };
+    let verByTarget = { esp32: "", es3: "" };
     let boardOptionsByTarget = {
       esp32: { ...DEFAULT_BOARD_OPTS },
       es3: { ...DEFAULT_BOARD_OPTS }
@@ -845,12 +846,24 @@
       }
       return 0;
     }
+function suggestNextVersion(latest, list = []) {
+      let cand = "1.0.0";
+      if (latest) {
+        const m = latest.match(/^(.*?)(\d+)$/);
+        cand = m ? (m[1] + (parseInt(m[2], 10) + 1)) : (latest + ".1");
+      }
+      while (list.some(v => v.toLowerCase() === cand.toLowerCase())) {
+        const m = cand.match(/^(.*?)(\d+)$/);
+        cand = m ? (m[1] + (parseInt(m[2], 10) + 1)) : (cand + ".1");
+      }
+      return cand;
+    }
 
-    function suggestNextVersion(latest) {
-      if (!latest) return "1.0.0";
-      const m = latest.match(/^(.*?)(\d+)$/);
-      if (m) return m[1] + (parseInt(m[2], 10) + 1);
-      return latest + ".1";
+    function resolveTargetVersion(target) {
+      const raw = document.getElementById("ver").value.trim();
+      const list = existingVersions[target] || [];
+      const latest = list.length ? list[list.length - 1] : null;
+      return raw ? normalizeVersion(raw) : suggestNextVersion(latest, list);
     }
 
     async function fetchExistingVersions(logToIde = false) {
@@ -877,12 +890,13 @@
             existingVersions.esp32.sort(compareVersions);
             existingVersions.es3.sort(compareVersions);
           }
+          syncVersion("");
         }
-        updateVersionUI();
+        
         if (logToIde) {
           const t = document.getElementById("ideTarget").value;
           const list = existingVersions[t];
-          ideLog(`✓ Đã đồng bộ danh sách phiên bản (${t}): ${list.length ? list.map(v => "v" + v).join(", ") : "Chưa có bản nào"}`, "ok");
+          ideLog(`✓ Đồng bộ phiên bản (${t}): ${list.length ? list.map(v => "v" + v).join(", ") : "Chưa có bản nào"}`, "ok");
         }
       } catch (e) {
         document.getElementById("mainLatestVer").innerText = "Không tải được";
@@ -893,28 +907,22 @@
       const target = document.getElementById("target").value;
       const list = existingVersions[target] || [];
       const latest = list.length ? list[list.length - 1] : null;
-      const suggested = suggestNextVersion(latest);
+      const suggested = suggestNextVersion(latest, list);
 
-      // Giao diện chính
       document.getElementById("mainLatestVer").innerText = latest ? `v${latest}` : "Chưa có bản nào";
       const sBtn = document.getElementById("mainSuggestBtn");
       sBtn.style.display = "inline-block";
-      sBtn.innerText = `Gợi ý: v${suggested}`;
+      sBtn.innerText = `Tự động: v${suggested}`;
       sBtn.dataset.ver = suggested;
-      document.getElementById("ver").placeholder = suggested;
+      document.getElementById("ver").placeholder = `Để trống → ${suggested}`;
       document.getElementById("ideVer").placeholder = suggested;
 
-      // Giao diện IDE Sidebar
       document.getElementById("sideVerTarget").innerText = target;
       document.getElementById("sideLatestVer").innerText = latest ? `v${latest}` : "Chưa có";
       const sideListEl = document.getElementById("sideVerList");
-      if (list.length === 0) {
-        sideListEl.innerHTML = '<span style="color:#64748b;font-size:11px;">Chưa có file .bin nào</span>';
-      } else {
-        sideListEl.innerHTML = [...list].reverse().map((v, idx) =>
-          `<span class="ver-tag ${idx === 0 ? 'latest' : ''}">v${v}</span>`
-        ).join("");
-      }
+      sideListEl.innerHTML = list.length === 0
+        ? '<span style="color:#64748b;font-size:11px;">Chưa có file .bin nào</span>'
+        : [...list].reverse().map((v, idx) => `<span class="ver-tag ${idx === 0 ? 'latest' : ''}">v${v}</span>`).join("");
 
       validateVersionInput();
     }
@@ -926,30 +934,27 @@
 
     function validateVersionInput() {
       const target = document.getElementById("target").value;
-      const raw = document.getElementById("ver").value;
-      const norm = normalizeVersion(raw);
+      const raw = document.getElementById("ver").value.trim();
+      const norm = raw ? normalizeVersion(raw) : "";
       const list = existingVersions[target] || [];
       const latest = list.length ? list[list.length - 1] : null;
+      const nextV = suggestNextVersion(latest, list);
       const isDup = norm.length > 0 && list.some(v => v.toLowerCase() === norm.toLowerCase());
 
-      const mainIn = document.getElementById("ver");
-      const ideIn = document.getElementById("ideVer");
+      document.getElementById("ver").classList.toggle("input-invalid", isDup);
+      document.getElementById("ideVer").classList.toggle("input-invalid", isDup);
       const errBox = document.getElementById("mainVerErr");
       const idePill = document.getElementById("ideVerStatus");
 
-      mainIn.classList.toggle("input-invalid", isDup);
-      ideIn.classList.toggle("input-invalid", isDup);
-
       if (isDup) {
-        const nextV = suggestNextVersion(latest);
-        errBox.innerText = `✕ Phiên bản v${norm} đã tồn tại cho ${target.toUpperCase()}! Không thể ghi đè — hãy nhập phiên bản mới (VD: ${nextV}).`;
+        errBox.innerText = `✕ Phiên bản v${norm} đã tồn tại trên ${target.toUpperCase()}! Nhập số mới hoặc để trống để tự lên v${nextV}.`;
         errBox.classList.add("show");
         idePill.classList.add("err");
-        idePill.innerText = `✕ Trùng v${norm}! (Gợi ý: ${nextV})`;
+        idePill.innerText = `✕ Trùng v${norm}! (Tự động: ${nextV})`;
       } else {
         errBox.classList.remove("show");
         idePill.classList.remove("err");
-        idePill.innerText = latest ? `Latest: v${latest}` : "Latest: Chưa có";
+        idePill.innerText = norm ? `Latest: ${latest ? "v" + latest : "Chưa có"}` : `Auto → v${nextV}`;
       }
 
       document.getElementById("btnUpload").disabled = isBusy || isDup;
@@ -1160,6 +1165,8 @@
     function syncTarget(val, fromIde = false) {
       document.getElementById("target").value = val;
       document.getElementById("ideTarget").value = val;
+      document.getElementById("ver").value = verByTarget[val] || "";
+      document.getElementById("ideVer").value = verByTarget[val] || "";
       document.getElementById("ideTabName").innerText = `${val}.ino`;
       document.getElementById("sideItem_esp32").classList.toggle("active", val === "esp32");
       document.getElementById("sideItem_es3").classList.toggle("active", val === "es3");
@@ -1169,6 +1176,8 @@
     }
 
     function syncVersion(val) {
+      const target = document.getElementById("target").value;
+      verByTarget[target] = val;
       document.getElementById("ver").value = val;
       document.getElementById("ideVer").value = val;
       validateVersionInput();
@@ -1335,11 +1344,10 @@
       const safeVer = normalizeVersion(document.getElementById("ver").value);
       const file   = document.getElementById("binFile").files[0];
 
-      if (!token)   return setLog("✕ Vui lòng nhập GitHub Token trước!", "err");
-      if (!safeVer) return setLog("✕ Vui lòng nhập số phiên bản mới (VD: 1.0.2)!", "err");
-      if (!validateVersionInput()) return setLog(`✕ Phiên bản v${safeVer} đã tồn tại, hãy chọn số phiên bản mới!`, "err");
-      if (!file)    return setLog("✕ Vui lòng chọn tệp .bin từ máy tính!", "err");
-
+      if (!token) return setLog("✕ Vui lòng nhập GitHub Token trước!", "err");
+    if (!validateVersionInput()) return setLog("✕ Phiên bản bị trùng! Hãy đổi số mới hoặc để trống.", "err");
+    const safeVer = resolveTargetVersion(target);
+    if (!file) return setLog("✕ Vui lòng chọn tệp .bin từ máy tính!", "err");
       localStorage.setItem("gh_ota_token", token);
       const filePath = `firmware/${target}_v${safeVer}.bin`;
       const rawUrl   = `https://raw.githubusercontent.com/${GH_OWNER}/${GH_REPO}/${GH_BRANCH}/${filePath}`;
@@ -1415,7 +1423,14 @@
       btn.disabled = true;
       try {
         ideLog(`Đang lưu mã nguồn lên <b>${srcPath}</b>...`, "info");
-        await ghPutFile(token, srcPath, utf8ToBase64(code), `Save source ${target}.ino`);
+        const macroName = (target === "es3") ? "ES3_FW_VERSION" : "RFID_FW_VERSION";
+      const fwRegex = new RegExp(`(#define\\s+${macroName}\\s+)"[^"]*"`);
+      let finalCode = code;
+      if (fwRegex.test(finalCode)) {
+        finalCode = finalCode.replace(fwRegex, `$1"${safeVer}"`);
+        setCode(finalCode);
+      }
+        await ghPutFile(token, srcPath, utf8ToBase64(finalCode), `Save source ${target}.ino`);
         setDirty(false);
         ideLog(`✓ Đã lưu <b>${srcPath}</b> lên GitHub.`, "ok");
       } catch (e) {
@@ -1464,10 +1479,10 @@
       const code    = getCode();
       const fqbn    = buildFQBN(target);
 
-      if (!token)   return ideLog("✕ Chưa có GitHub Token! Đóng IDE và nhập Token ở màn hình chính.", "err");
-      if (!safeVer) return ideLog("✕ Vui lòng nhập phiên bản mới vào ô Ver trên thanh công cụ!", "err");
-      if (!validateVersionInput()) return ideLog(`✕ Phiên bản v${safeVer} đã tồn tại cho ${target}! Hãy nhập số phiên bản mới.`, "err");
-      if (!code.trim()) return ideLog("✕ Trình soạn thảo đang trống!", "err");
+      if (!token) return ideLog("✕ Chưa có GitHub Token! Đóng IDE và nhập Token ở màn hình chính.", "err");
+    if (!validateVersionInput()) return ideLog("✕ Phiên bản bị trùng! Hãy đổi số mới hoặc để trống.", "err");
+    const safeVer = resolveTargetVersion(target);
+    if (!code.trim()) return ideLog("✕ Trình soạn thảo đang trống!", "err");
 
       localStorage.setItem("gh_ota_token", token);
       const srcPath = `src/${target}/${target}.ino`;
