@@ -25,7 +25,7 @@
 
     /* ===== GIAO DIỆN CHÍNH (UPLOAD .BIN) ===== */
     .card {
-      max-width: 560px;
+      max-width: 580px;
       margin: 20px auto;
       background: #131c31;
       border: 1px solid #1e293b;
@@ -40,6 +40,7 @@
       border: 1px solid #334155; background: #0f172a; color: #fff; font-size: 14px; outline: none;
     }
     input:focus, select:focus { border-color: #06b6d4; }
+    .input-invalid { border-color: #ef4444 !important; box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.25) !important; }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     @media (max-width: 560px) { .grid-2 { grid-template-columns: 1fr; } }
 
@@ -52,8 +53,28 @@
     }
     .btn-small:hover { border-color: #06b6d4; color: #06b6d4; }
 
+    /* Hộp thông tin phiên bản */
+    .ver-meta-bar {
+      margin-top: 10px; padding: 9px 12px; border-radius: 10px;
+      background: #0f172a; border: 1px solid #1e293b;
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+      font-size: 12.5px; color: #94a3b8;
+    }
+    .ver-badge { color: #38bdf8; font-weight: 700; }
+    .ver-suggest-btn {
+      background: rgba(6, 182, 212, 0.16); color: #22d3ee; border: 1px solid rgba(6, 182, 212, 0.4);
+      padding: 3px 9px; border-radius: 99px; font-size: 11.5px; font-weight: 700; cursor: pointer;
+    }
+    .ver-suggest-btn:hover { background: #06b6d4; color: #0b1120; }
+    .ver-err-msg {
+      display: none; margin-top: 6px; padding: 7px 10px; border-radius: 8px;
+      background: rgba(239, 68, 68, 0.14); border: 1px solid rgba(239, 68, 68, 0.4);
+      color: #fca5a5; font-size: 12.5px; font-weight: 600;
+    }
+    .ver-err-msg.show { display: block; }
+
     .mode-tabs {
-      display: flex; gap: 8px; margin-top: 18px;
+      display: flex; gap: 8px; margin-top: 16px;
       background: #0f172a; padding: 5px; border-radius: 12px; border: 1px solid #1e293b;
     }
     .tab-btn {
@@ -77,9 +98,31 @@
       width: 100%; padding: 13px; margin-top: 16px; border: none; border-radius: 10px;
       background: linear-gradient(135deg, #06b6d4, #3b82f6); color: #fff; font-weight: 700; font-size: 15px; cursor: pointer;
     }
-    .btn-main:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-main:disabled { opacity: 0.45; cursor: not-allowed; }
 
-    #log { margin-top: 14px; font-size: 13px; text-align: center; font-weight: 600; line-height: 1.6; }
+    /* Thanh phần trăm tiến độ */
+    .progress-box {
+      display: none; margin-top: 14px; background: #0f172a;
+      border: 1px solid #1e293b; border-radius: 10px; padding: 10px 12px;
+    }
+    .progress-box.show { display: block; }
+    .progress-head {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 12.5px; font-weight: 600; margin-bottom: 7px; color: #cbd5e1; gap: 8px;
+    }
+    .progress-pct { color: #38bdf8; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .progress-track {
+      width: 100%; height: 10px; background: #1e293b; border-radius: 99px; overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%; width: 0%; border-radius: 99px;
+      background: linear-gradient(90deg, #06b6d4, #3b82f6);
+      transition: width 0.35s ease, background 0.3s ease;
+    }
+    .progress-fill.done { background: linear-gradient(90deg, #10b981, #22c55e); }
+    .progress-fill.fail { background: linear-gradient(90deg, #ef4444, #dc2626); }
+
+    #log { margin-top: 12px; font-size: 13px; text-align: center; font-weight: 600; line-height: 1.6; }
     #log a { color: #38bdf8; text-decoration: underline; }
     .ok { color: #34d399; }
     .err { color: #f87171; }
@@ -98,9 +141,8 @@
     }
     #ideOverlay.open { display: flex; }
 
-    /* Menu bar trên cùng */
     .ide-menubar {
-      height: 30px;
+      height: 32px;
       background: #2b2d30;
       border-bottom: 1px solid #181818;
       display: flex;
@@ -109,6 +151,8 @@
       padding: 0 12px;
       font-size: 12px;
       user-select: none;
+      position: relative;
+      z-index: 50;
     }
     .ide-brand { display: flex; align-items: center; gap: 10px; font-weight: 600; color: #e2e8f0; }
     .ide-logo {
@@ -116,21 +160,67 @@
       background: #00979d; color: #fff; font-size: 11px; font-weight: 900;
       display: inline-flex; align-items: center; justify-content: center;
     }
-    .ide-menu-links { display: flex; gap: 4px; margin-left: 8px; }
-    .ide-menu-links button {
+    .ide-menu-links { display: flex; gap: 4px; margin-left: 8px; align-items: center; }
+    .ide-menu-links > button, .tools-trigger {
       background: transparent; border: none; color: #cbd5e1; font-size: 12px;
-      padding: 4px 8px; border-radius: 4px; cursor: pointer;
+      padding: 5px 9px; border-radius: 4px; cursor: pointer;
     }
-    .ide-menu-links button:hover { background: #3c3f41; color: #fff; }
+    .ide-menu-links > button:hover, .tools-trigger:hover, .tools-trigger.active {
+      background: #3c3f41; color: #fff;
+    }
     .ide-close-btn {
       background: #3c3f41; border: none; color: #f87171; font-weight: 700;
-      padding: 3px 10px; border-radius: 4px; cursor: pointer; font-size: 12px;
+      padding: 4px 10px; border-radius: 4px; cursor: pointer; font-size: 12px;
     }
     .ide-close-btn:hover { background: #dc2626; color: #fff; }
 
-    /* Thanh công cụ chính (Verify / Upload / Board Selector) */
+    /* Menu Dropdown Tools giống Arduino IDE */
+    .tools-wrap { position: relative; }
+    .tools-dropdown {
+      display: none;
+      position: absolute;
+      top: 30px;
+      left: 0;
+      width: 390px;
+      max-width: 92vw;
+      max-height: 78vh;
+      overflow-y: auto;
+      background: #252526;
+      border: 1px solid #454545;
+      border-radius: 8px;
+      box-shadow: 0 14px 36px rgba(0,0,0,.65);
+      padding: 6px 0;
+      z-index: 999;
+      color: #e2e8f0;
+    }
+    .tools-dropdown.open { display: block; }
+    .tools-action {
+      width: 100%; background: transparent; border: none; color: #e2e8f0;
+      padding: 7px 14px; font-size: 12.5px; cursor: pointer;
+      display: flex; justify-content: space-between; align-items: center; text-align: left;
+    }
+    .tools-action:hover { background: #094771; color: #fff; }
+    .tools-shortcut { color: #94a3b8; font-size: 11px; }
+    .tools-sep { height: 1px; background: #3c3c3c; margin: 5px 0; }
+    .tools-section-hdr {
+      padding: 4px 14px; font-size: 11px; color: #38bdf8;
+      font-weight: 700; text-transform: uppercase; letter-spacing: .5px;
+    }
+    .tools-opt-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 5px 14px; font-size: 12px;
+    }
+    .tools-opt-row:hover { background: #2d2d30; }
+    .tools-opt-row span { color: #cbd5e1; white-space: nowrap; }
+    .tools-opt-row select {
+      width: 215px !important; margin: 0 !important; padding: 4px 7px !important;
+      font-size: 12px !important; border-radius: 4px !important;
+      background: #3c3c3c !important; border: 1px solid #555 !important; color: #fff !important;
+    }
+
+    /* Toolbar */
     .ide-toolbar {
-      min-height: 46px;
+      min-height: 48px;
       background: #252526;
       border-bottom: 1px solid #333;
       display: flex;
@@ -146,22 +236,27 @@
       transition: .15s;
     }
     .ide-round-btn:hover { background: #00aeb8; transform: scale(1.05); }
-    .ide-round-btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+    .ide-round-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
     .ide-round-btn.upload { background: #00979d; }
 
-    .ide-toolbar-group { display: flex; align-items: center; gap: 6px; }
+    .ide-toolbar-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
     .ide-board-select {
-      width: auto !important; min-width: 220px; margin: 0 !important;
+      width: auto !important; min-width: 210px; margin: 0 !important;
       padding: 6px 10px !important; border-radius: 4px !important;
       background: #3c3c3c !important; border: 1px solid #555 !important;
       color: #f1f5f9 !important; font-size: 13px !important;
     }
     .ide-ver-input {
-      width: 96px !important; margin: 0 !important;
+      width: 92px !important; margin: 0 !important;
       padding: 6px 8px !important; border-radius: 4px !important;
       background: #3c3c3c !important; border: 1px solid #555 !important;
       color: #f1f5f9 !important; font-size: 13px !important;
     }
+    .ide-ver-pill {
+      font-size: 11.5px; padding: 4px 8px; border-radius: 4px;
+      background: #1e293b; border: 1px solid #334155; color: #38bdf8;
+    }
+    .ide-ver-pill.err { background: rgba(239,68,68,.2); border-color: #ef4444; color: #fca5a5; }
     .ide-tool-btn {
       background: #333638; border: 1px solid #484b4e; color: #e2e8f0;
       padding: 6px 10px; border-radius: 4px; font-size: 12px; font-weight: 600;
@@ -170,23 +265,12 @@
     .ide-tool-btn:hover { background: #00878f; border-color: #00aeb8; color: #fff; }
     .ide-tool-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 
-    /* Thân IDE: Activity bar + Sidebar + Editor */
-    .ide-main {
-      flex: 1;
-      display: flex;
-      min-height: 0;
-      overflow: hidden;
-    }
+    /* Thân IDE */
+    .ide-main { flex: 1; display: flex; min-height: 0; overflow: hidden; }
     .ide-activitybar {
-      width: 44px;
-      background: #333333;
-      border-right: 1px solid #222;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      padding-top: 8px;
-      gap: 6px;
-      flex-shrink: 0;
+      width: 44px; background: #333333; border-right: 1px solid #222;
+      display: flex; flex-direction: column; align-items: center;
+      padding-top: 8px; gap: 6px; flex-shrink: 0;
     }
     .ide-act-btn {
       width: 34px; height: 34px; border: none; border-radius: 6px;
@@ -196,21 +280,15 @@
     .ide-act-btn.active { border-left: 2px solid #00aeb8; border-radius: 0 6px 6px 0; }
 
     .ide-sidebar {
-      width: 220px;
-      background: #252526;
-      border-right: 1px solid #333;
-      display: flex;
-      flex-direction: column;
-      padding: 10px;
-      font-size: 12px;
-      overflow-y: auto;
-      flex-shrink: 0;
+      width: 235px; background: #252526; border-right: 1px solid #333;
+      display: flex; flex-direction: column; padding: 10px;
+      font-size: 12px; overflow-y: auto; flex-shrink: 0;
     }
     .ide-sidebar.hidden { display: none; }
-    @media (max-width: 720px) { .ide-sidebar { display: none; } }
+    @media (max-width: 760px) { .ide-sidebar { display: none; } }
     .ide-side-title {
       font-size: 11px; text-transform: uppercase; letter-spacing: .8px;
-      color: #94a3b8; font-weight: 700; margin-bottom: 10px;
+      color: #94a3b8; font-weight: 700; margin-bottom: 8px;
     }
     .ide-file-item {
       padding: 7px 10px; border-radius: 5px; cursor: pointer; margin-bottom: 4px;
@@ -219,102 +297,72 @@
     .ide-file-item:hover { background: #2f3133; }
     .ide-file-item.active { background: #094771; color: #fff; font-weight: 600; }
     .ide-board-meta {
-      margin-top: 16px; padding-top: 12px; border-top: 1px solid #333;
+      margin-top: 14px; padding-top: 12px; border-top: 1px solid #333;
       color: #94a3b8; line-height: 1.65; font-size: 11.5px;
     }
     .ide-board-meta code { color: #2dd4bf; background: #1e1e1e; padding: 1px 4px; border-radius: 3px; }
-
-    /* Cột phải: Tab + Editor + Output */
-    .ide-workspace {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      min-width: 0;
-      min-height: 0;
+    .ver-history-list {
+      display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; max-height: 76px; overflow-y: auto;
     }
+    .ver-tag {
+      background: #1e1e1e; border: 1px solid #3c3c3c; color: #94a3b8;
+      padding: 2px 6px; border-radius: 4px; font-size: 11px; font-family: Consolas, monospace;
+    }
+    .ver-tag.latest { border-color: #00aeb8; color: #2dd4bf; font-weight: 700; }
+
+    /* Workspace */
+    .ide-workspace { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
     .ide-tabs {
-      height: 34px;
-      background: #252526;
-      border-bottom: 1px solid #333;
-      display: flex;
-      align-items: flex-end;
-      padding-left: 4px;
-      flex-shrink: 0;
+      height: 34px; background: #252526; border-bottom: 1px solid #333;
+      display: flex; align-items: flex-end; padding-left: 4px; flex-shrink: 0;
     }
     .ide-tab {
-      height: 33px;
-      padding: 0 16px;
-      background: #1e1e1e;
-      border-top: 2px solid #00979d;
-      border-right: 1px solid #333;
-      color: #fff;
-      font-size: 13px;
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      font-weight: 500;
+      height: 33px; padding: 0 16px; background: #1e1e1e;
+      border-top: 2px solid #00979d; border-right: 1px solid #333;
+      color: #fff; font-size: 13px; display: inline-flex; align-items: center; gap: 8px; font-weight: 500;
     }
     .dirty-dot { color: #fbbf24; font-size: 10px; display: none; }
     .dirty-dot.show { display: inline; }
 
-    .ide-editor-wrap {
-      flex: 1;
-      min-height: 0;
-      position: relative;
-      background: #1e1e1e;
-      overflow: hidden;
-    }
+    .ide-editor-wrap { flex: 1; min-height: 0; position: relative; background: #1e1e1e; overflow: hidden; }
     #codeEditor {
-      width: 100%; height: 100%;
-      background: #1e1e1e; color: #e2e8f0; border: none; outline: none;
+      width: 100%; height: 100%; background: #1e1e1e; color: #e2e8f0; border: none; outline: none;
       padding: 12px; font-family: Consolas, 'Courier New', monospace; font-size: 13.5px;
       line-height: 1.5; resize: none; tab-size: 2;
     }
     .CodeMirror {
-      height: 100% !important;
-      font-family: Consolas, 'Fira Code', 'Courier New', monospace !important;
-      font-size: 13.5px !important;
-      line-height: 1.5 !important;
-      background: #1e1e1e !important;
+      height: 100% !important; font-family: Consolas, 'Fira Code', 'Courier New', monospace !important;
+      font-size: 13.5px !important; line-height: 1.5 !important; background: #1e1e1e !important;
     }
     .CodeMirror-gutters { background: #1e1e1e !important; border-right: 1px solid #2d2d2d !important; }
     .CodeMirror-linenumber { color: #6e7681 !important; }
 
-    /* Khung Output / Console giống Arduino IDE */
-    .ide-console-wrap {
-      height: 185px;
-      background: #181818;
-      border-top: 2px solid #333;
-      display: flex;
-      flex-direction: column;
+    /* Thanh tiến độ bên trong IDE */
+    .ide-progress-bar-wrap {
+      display: none;
+      background: #202225;
+      border-top: 1px solid #333;
+      padding: 7px 12px;
       flex-shrink: 0;
     }
+    .ide-progress-bar-wrap.show { display: block; }
+
+    /* Output Console */
+    .ide-console-wrap {
+      height: 175px; background: #181818; border-top: 2px solid #333;
+      display: flex; flex-direction: column; flex-shrink: 0;
+    }
     .ide-console-header {
-      height: 28px;
-      background: #252526;
-      border-bottom: 1px solid #333;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 0 12px;
-      font-size: 11.5px;
-      text-transform: uppercase;
-      letter-spacing: .5px;
-      color: #cbd5e1;
+      height: 28px; background: #252526; border-bottom: 1px solid #333;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 12px; font-size: 11.5px; text-transform: uppercase; letter-spacing: .5px; color: #cbd5e1;
     }
     .ide-console-tab { border-bottom: 2px solid #00aeb8; padding: 5px 4px; color: #fff; font-weight: 600; }
-    .ide-console-clear {
-      background: transparent; border: none; color: #94a3b8; cursor: pointer; font-size: 11.5px;
-    }
+    .ide-console-clear { background: transparent; border: none; color: #94a3b8; cursor: pointer; font-size: 11.5px; }
     .ide-console-clear:hover { color: #fff; }
     #ideConsole {
-      flex: 1;
-      overflow-y: auto;
-      padding: 8px 12px;
-      font-family: Consolas, 'Courier New', monospace;
-      font-size: 12.5px;
-      line-height: 1.55;
-      color: #d4d4d4;
+      flex: 1; overflow-y: auto; padding: 8px 12px;
+      font-family: Consolas, 'Courier New', monospace; font-size: 12.5px; line-height: 1.55; color: #d4d4d4;
     }
     .c-line { margin-bottom: 2px; word-break: break-word; }
     .c-time { color: #64748b; margin-right: 6px; }
@@ -324,18 +372,10 @@
     .c-info { color: #38bdf8; }
     #ideConsole a { color: #38bdf8; text-decoration: underline; }
 
-    /* Thanh trạng thái dưới cùng (Arduino Teal) */
     .ide-statusbar {
-      height: 24px;
-      background: #00878f;
-      color: #fff;
-      font-size: 11.5px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 0 12px;
-      flex-shrink: 0;
-      user-select: none;
+      height: 24px; background: #00878f; color: #fff; font-size: 11.5px;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 12px; flex-shrink: 0; user-select: none;
     }
     .ide-status-right { display: flex; gap: 14px; }
   </style>
@@ -361,10 +401,17 @@
         </select>
       </div>
       <div>
-        <label>Phiên bản (VD: 1.0.2)</label>
+        <label>Phiên bản mới (VD: 1.0.2)</label>
         <input type="text" id="ver" placeholder="1.0.2" oninput="syncVersion(this.value)">
       </div>
     </div>
+
+    <!-- Thanh hiển thị phiên bản gần nhất + nút dùng gợi ý -->
+    <div class="ver-meta-bar">
+      <span>Phiên bản gần nhất: <span class="ver-badge" id="mainLatestVer">Đang kiểm tra...</span></span>
+      <button type="button" class="ver-suggest-btn" id="mainSuggestBtn" style="display:none;" onclick="applySuggestedVersion()">Dùng bản mới</button>
+    </div>
+    <div class="ver-err-msg" id="mainVerErr"></div>
 
     <div class="mode-tabs">
       <button type="button" class="tab-btn active">📁 Tải file .bin từ máy</button>
@@ -379,10 +426,21 @@
     <input type="file" id="binFile" accept=".bin" onchange="onFileChange(this)">
     <button class="btn-main" id="btnUpload" onclick="uploadAndNotify()">Tải Lên .bin & Gửi Thông Báo OTA</button>
 
+    <!-- Thanh phần trăm nạp .bin -->
+    <div class="progress-box" id="mainProgressBox">
+      <div class="progress-head">
+        <span id="mainProgressText">Đang chuẩn bị...</span>
+        <span class="progress-pct" id="mainProgressPct">0%</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="mainProgressFill"></div>
+      </div>
+    </div>
+
     <div id="log"></div>
   </div>
 
-  <!-- ===== CỬA SỔ GIẢ LẬP ARDUINO IDE 2.X ===== -->
+  <!-- ===== CỬA SỔ GIẢ LẬP ARDUINO IDE 2.3 ===== -->
   <div id="ideOverlay">
     <!-- Menu Bar -->
     <div class="ide-menubar">
@@ -390,16 +448,123 @@
         <span class="ide-logo">∞</span>
         <span>Arduino Cloud OTA IDE</span>
         <div class="ide-menu-links">
-          <button type="button" onclick="document.getElementById('inoFile').click()">Mở .ino</button>
-          <button type="button" onclick="loadCodeFromGitHub()">Tải từ GitHub</button>
-          <button type="button" onclick="downloadLocalIno()">Tải về máy</button>
-          <button type="button" onclick="saveSourceOnly()">Lưu lên GitHub</button>
+          <button type="button" onclick="document.getElementById('inoFile').click()">File: Mở .ino</button>
+          <button type="button" onclick="saveSourceOnly()">Lưu GitHub</button>
+
+          <!-- MENU TOOLS -->
+          <div class="tools-wrap" id="toolsMenuWrap">
+            <button type="button" class="tools-trigger" id="btnToolsTrigger" onclick="toggleToolsMenu(event)">Tools ▾</button>
+            <div class="tools-dropdown" id="toolsDropdown" onclick="event.stopPropagation()">
+              <button type="button" class="tools-action" onclick="autoFormatCode(); closeToolsMenu();">
+                <span>Auto Format</span><span class="tools-shortcut">Ctrl+T</span>
+              </button>
+              <button type="button" class="tools-action" onclick="downloadLocalIno(); closeToolsMenu();">
+                <span>Archive Sketch (Tải .ino về máy)</span><span class="tools-shortcut">.ino</span>
+              </button>
+              <button type="button" class="tools-action" onclick="showInstalledLibraries(); closeToolsMenu();">
+                <span>Manage Libraries (Thư viện Cloud)</span><span class="tools-shortcut">Info</span>
+              </button>
+              <button type="button" class="tools-action" onclick="fetchExistingVersions(true); closeToolsMenu();">
+                <span>Reload Board & Version Data</span><span class="tools-shortcut">Sync</span>
+              </button>
+
+              <div class="tools-sep"></div>
+              <div class="tools-section-hdr">Board: "ESP32S3 Dev Module"</div>
+
+              <div class="tools-opt-row">
+                <span>USB CDC On Boot:</span>
+                <select id="opt_CDCOnBoot" onchange="onToolOptChange()">
+                  <option value="cdc">Enabled</option>
+                  <option value="default">Disabled</option>
+                </select>
+              </div>
+              <div class="tools-opt-row">
+                <span>CPU Frequency:</span>
+                <select id="opt_CPUFreq" onchange="onToolOptChange()">
+                  <option value="240">240MHz (WiFi)</option>
+                  <option value="160">160MHz (WiFi)</option>
+                  <option value="80">80MHz (WiFi)</option>
+                </select>
+              </div>
+              <div class="tools-opt-row">
+                <span>Core Debug Level:</span>
+                <select id="opt_DebugLevel" onchange="onToolOptChange()">
+                  <option value="none">None</option>
+                  <option value="error">Error</option>
+                  <option value="warn">Warn</option>
+                  <option value="info">Info</option>
+                  <option value="debug">Debug</option>
+                </select>
+              </div>
+              <div class="tools-opt-row">
+                <span>Events Run On:</span>
+                <select id="opt_EventsCore" onchange="onToolOptChange()">
+                  <option value="1">Core 1</option>
+                  <option value="0">Core 0</option>
+                </select>
+              </div>
+              <div class="tools-opt-row">
+                <span>Flash Mode:</span>
+                <select id="opt_FlashMode" onchange="onToolOptChange()">
+                  <option value="qio">QIO 80MHz</option>
+                  <option value="dio">DIO 80MHz</option>
+                  <option value="opi">OPI 80MHz</option>
+                </select>
+              </div>
+              <div class="tools-opt-row">
+                <span>Flash Size:</span>
+                <select id="opt_FlashSize" onchange="onToolOptChange()">
+                  <option value="16M">16MB (128Mb)</option>
+                  <option value="8M">8MB (64Mb)</option>
+                  <option value="4M">4MB (32Mb)</option>
+                </select>
+              </div>
+              <div class="tools-opt-row">
+                <span>Arduino Runs On:</span>
+                <select id="opt_LoopCore" onchange="onToolOptChange()">
+                  <option value="1">Core 1</option>
+                  <option value="0">Core 0</option>
+                </select>
+              </div>
+              <div class="tools-opt-row">
+                <span>Partition Scheme:</span>
+                <select id="opt_PartitionScheme" onchange="onToolOptChange()">
+                  <option value="app3M_fat9M_16MB">16M (3MB APP/9.9MB FATFS) [OTA]</option>
+                  <option value="default_8MB">8M with spiffs (3MB APP) [OTA]</option>
+                  <option value="default">Default 4MB (1.2MB APP) [OTA]</option>
+                  <option value="min_spiffs">Minimal SPIFFS (1.9MB APP) [OTA]</option>
+                  <option value="fatflash">16M (2MB APP/12.5MB FATFS) [OTA]</option>
+                  <option value="huge_app">Huge APP (3MB No OTA)</option>
+                </select>
+              </div>
+              <div class="tools-opt-row">
+                <span>PSRAM:</span>
+                <select id="opt_PSRAM" onchange="onToolOptChange()">
+                  <option value="opi">OPI PSRAM</option>
+                  <option value="qspi">QSPI PSRAM</option>
+                  <option value="disabled">Disabled</option>
+                </select>
+              </div>
+              <div class="tools-opt-row">
+                <span>USB Mode:</span>
+                <select id="opt_USBMode" onchange="onToolOptChange()">
+                  <option value="hwcdc">Hardware CDC and JTAG</option>
+                  <option value="default">USB-OTG (TinyUSB)</option>
+                </select>
+              </div>
+
+              <div class="tools-sep"></div>
+              <button type="button" class="tools-action" style="color:#fbbf24;" onclick="resetBoardDefaults(); closeToolsMenu();">
+                <span>↺ Khôi phục mặc định (16M OPI OTA)</span>
+              </button>
+            </div>
+          </div>
         </div>
       </div>
       <button type="button" class="ide-close-btn" onclick="closeIdeWindow()">✕ Đóng IDE</button>
     </div>
 
-    <!-- Toolbar (Verify, Upload, Board, Version) -->
+    <!-- Toolbar -->
     <div class="ide-toolbar">
       <div class="ide-toolbar-group">
         <button type="button" class="ide-round-btn" id="btnVerify" title="Verify (Kiểm tra nhanh cú pháp)" onclick="verifyQuick()">✓</button>
@@ -414,11 +579,12 @@
       <div class="ide-toolbar-group">
         <span style="font-size:12px; color:#94a3b8;">Ver:</span>
         <input type="text" id="ideVer" class="ide-ver-input" placeholder="1.0.2" oninput="syncVersion(this.value)">
+        <span class="ide-ver-pill" id="ideVerStatus" title="Phiên bản gần nhất trên GitHub">Latest: ...</span>
       </div>
 
       <div class="ide-toolbar-group" style="margin-left:auto;">
         <button type="button" class="ide-tool-btn" onclick="loadCodeFromGitHub()">📥 Nạp từ GitHub</button>
-        <button type="button" class="ide-tool-btn" onclick="document.getElementById('inoFile').click()">📂 Mở .ino</button>
+        <button type="button" class="ide-tool-btn" onclick="autoFormatCode()">✨ Format</button>
         <button type="button" class="ide-tool-btn" id="btnSaveOnly" onclick="saveSourceOnly()">💾 Lưu</button>
       </div>
     </div>
@@ -428,6 +594,7 @@
       <div class="ide-activitybar">
         <button type="button" class="ide-act-btn active" id="actFiles" title="Sketchbook" onclick="toggleSidebar()">📁</button>
         <button type="button" class="ide-act-btn" title="Tải code từ GitHub" onclick="loadCodeFromGitHub()">☁️</button>
+        <button type="button" class="ide-act-btn" title="Cấu hình Tools" onclick="toggleToolsMenu(event)">⚙️</button>
         <button type="button" class="ide-act-btn" title="Tải file .ino về máy" onclick="downloadLocalIno()">⬇️</button>
       </div>
 
@@ -441,16 +608,14 @@
         </div>
 
         <div class="ide-board-meta">
-          <div class="ide-side-title" style="margin-bottom:6px;">Cấu hình biên dịch</div>
-          <div>Board: <code>esp32s3</code></div>
-          <div>Flash: <code>16MB</code></div>
-          <div>Partition: <code>app3M_fat9M</code></div>
-          <div>PSRAM: <code>OPI</code></div>
-          <div>Repo: <code>Diemdanh</code></div>
-          <div style="margin-top:8px; color:#64748b;">
-            • <b>✓</b>: Kiểm tra nhanh ngoặc<br>
-            • <b>→</b>: Build Cloud & Báo OTA
-          </div>
+          <div class="ide-side-title" style="margin-bottom:6px;">Cấu hình Tools hiện tại</div>
+          <div id="sideBoardSummary"></div>
+        </div>
+
+        <div class="ide-board-meta">
+          <div class="ide-side-title" style="margin-bottom:4px;">Phiên bản đã có (<span id="sideVerTarget">esp32</span>)</div>
+          <div style="font-size:11px; color:#cbd5e1;">Gần nhất: <b id="sideLatestVer" style="color:#2dd4bf;">-</b></div>
+          <div class="ver-history-list" id="sideVerList"></div>
         </div>
       </div>
 
@@ -466,6 +631,17 @@
           <textarea id="codeEditor" spellcheck="false" placeholder="// Dán mã nguồn Arduino vào đây hoặc bấm 'Nạp từ GitHub' / 'Mở .ino'..."></textarea>
         </div>
 
+        <!-- Thanh phần trăm tiến độ biên dịch / nạp OTA trong IDE -->
+        <div class="ide-progress-bar-wrap" id="ideProgressWrap">
+          <div class="progress-head" style="margin-bottom:5px;">
+            <span id="ideProgressText">Đang biên dịch...</span>
+            <span class="progress-pct" id="ideProgressPct">0%</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="ideProgressFill"></div>
+          </div>
+        </div>
+
         <div class="ide-console-wrap">
           <div class="ide-console-header">
             <span class="ide-console-tab">Output</span>
@@ -478,7 +654,7 @@
 
     <!-- Status Bar -->
     <div class="ide-statusbar">
-      <span id="ideStatusLeft">ESP32S3 Dev Module [OTA Cloud] — src/esp32/esp32.ino</span>
+      <span id="ideStatusLeft">ESP32S3 Dev Module [16M, OPI, app3M_fat9M_16MB]</span>
       <div class="ide-status-right">
         <span id="ideCursorPos">Ln 1, Col 1</span>
         <span>UTF-8</span>
@@ -496,13 +672,41 @@
     const WORKFLOW  = "build_ota.yml";
     const FB_URL    = "https://rfid-project-c315c-default-rtdb.asia-southeast1.firebasedatabase.app/OTA.json";
 
+    const DEFAULT_BOARD_OPTS = {
+      CDCOnBoot: "cdc",
+      CPUFreq: "240",
+      DebugLevel: "none",
+      EventsCore: "1",
+      FlashMode: "qio",
+      FlashSize: "16M",
+      LoopCore: "1",
+      PartitionScheme: "app3M_fat9M_16MB",
+      PSRAM: "opi",
+      USBMode: "hwcdc"
+    };
+
     let cmEditor = null;
+    let isBusy = false;
+    let existingVersions = { esp32: [], es3: [] };
+    let boardOptionsByTarget = {
+      esp32: { ...DEFAULT_BOARD_OPTS },
+      es3: { ...DEFAULT_BOARD_OPTS }
+    };
 
     window.addEventListener("DOMContentLoaded", () => {
-      const saved = localStorage.getItem("gh_ota_token");
-      if (saved) document.getElementById("ghToken").value = saved;
+      const savedTk = localStorage.getItem("gh_ota_token");
+      if (savedTk) document.getElementById("ghToken").value = savedTk;
 
-      // Khởi tạo CodeMirror nếu tải CDN thành công
+      // Nạp cấu hình Tools đã lưu cho từng board
+      try {
+        const savedOpts = JSON.parse(localStorage.getItem("ota_board_opts") || "null");
+        if (savedOpts) {
+          if (savedOpts.esp32) boardOptionsByTarget.esp32 = { ...DEFAULT_BOARD_OPTS, ...savedOpts.esp32 };
+          if (savedOpts.es3) boardOptionsByTarget.es3 = { ...DEFAULT_BOARD_OPTS, ...savedOpts.es3 };
+        }
+      } catch (e) {}
+
+      // Khởi tạo CodeMirror
       if (typeof CodeMirror !== "undefined") {
         cmEditor = CodeMirror.fromTextArea(document.getElementById("codeEditor"), {
           mode: "text/x-c++src",
@@ -520,22 +724,265 @@
           document.getElementById("ideCursorPos").innerText = `Ln ${pos.line + 1}, Col ${pos.ch + 1}`;
         });
       } else {
-        // Fallback nếu không tải được CodeMirror
         const ed = document.getElementById("codeEditor");
         ed.addEventListener("input", () => setDirty(true));
-        ed.addEventListener("keydown", (e) => {
-          if (e.key === "Tab") {
-            e.preventDefault();
-            const s = ed.selectionStart, end = ed.selectionEnd;
-            ed.value = ed.value.substring(0, s) + "  " + ed.value.substring(end);
-            ed.selectionStart = ed.selectionEnd = s + 2;
-          }
-        });
       }
 
-      ideLog("Sẵn sàng. Bấm 'Nạp từ GitHub' để lấy code hiện tại hoặc mở file .ino từ máy tính.", "info");
+      // Phím tắt Ctrl+T (Auto Format) khi mở IDE
+      document.addEventListener("keydown", (e) => {
+        if (document.getElementById("ideOverlay").classList.contains("open")) {
+          if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "t") {
+            e.preventDefault();
+            autoFormatCode();
+          }
+        }
+      });
+
+      // Đóng menu Tools khi bấm ra ngoài
+      document.addEventListener("click", (e) => {
+        if (!e.target.closest("#toolsMenuWrap")) closeToolsMenu();
+      });
+
+      applyToolsUIForTarget(document.getElementById("target").value);
+      fetchExistingVersions(false);
+      ideLog("Sẵn sàng. Dùng menu <b>Tools</b> để chọn thông số ESP32-S3, bấm <b>→</b> để biên dịch Cloud & nạp OTA.", "info");
     });
 
+    // ===== QUẢN LÝ MENU TOOLS & FQBN =====
+    function toggleToolsMenu(ev) {
+      if (ev) ev.stopPropagation();
+      const dd = document.getElementById("toolsDropdown");
+      const btn = document.getElementById("btnToolsTrigger");
+      const opening = !dd.classList.contains("open");
+      dd.classList.toggle("open", opening);
+      btn.classList.toggle("active", opening);
+    }
+
+    function closeToolsMenu() {
+      document.getElementById("toolsDropdown").classList.remove("open");
+      document.getElementById("btnToolsTrigger").classList.remove("active");
+    }
+
+    function applyToolsUIForTarget(target) {
+      const opts = boardOptionsByTarget[target] || DEFAULT_BOARD_OPTS;
+      for (const [key, val] of Object.entries(opts)) {
+        const el = document.getElementById("opt_" + key);
+        if (el) el.value = val;
+      }
+      updateBoardSummaryUI(target);
+    }
+
+    function onToolOptChange() {
+      const target = document.getElementById("ideTarget").value;
+      const opts = {};
+      for (const key of Object.keys(DEFAULT_BOARD_OPTS)) {
+        const el = document.getElementById("opt_" + key);
+        opts[key] = el ? el.value : DEFAULT_BOARD_OPTS[key];
+      }
+      boardOptionsByTarget[target] = opts;
+      localStorage.setItem("ota_board_opts", JSON.stringify(boardOptionsByTarget));
+      updateBoardSummaryUI(target);
+
+      if (opts.PartitionScheme === "huge_app") {
+        ideLog("⚠️ Cảnh báo: Partition 'Huge APP' không hỗ trợ nạp OTA lần sau! Khuyên dùng '16M (3MB APP/9.9MB FATFS)'.", "warn");
+      } else {
+        ideLog(`Đã cập nhật Tools (${target}): Flash=${opts.FlashSize}, Partition=${opts.PartitionScheme}, PSRAM=${opts.PSRAM}`, "info");
+      }
+    }
+
+    function resetBoardDefaults() {
+      const target = document.getElementById("ideTarget").value;
+      boardOptionsByTarget[target] = { ...DEFAULT_BOARD_OPTS };
+      localStorage.setItem("ota_board_opts", JSON.stringify(boardOptionsByTarget));
+      applyToolsUIForTarget(target);
+      ideLog(`✓ Đã khôi phục cấu hình mặc định (16M, OPI, app3M_fat9M_16MB) cho ${target}.`, "ok");
+    }
+
+    function buildFQBN(target) {
+      const o = boardOptionsByTarget[target] || DEFAULT_BOARD_OPTS;
+      return `esp32:esp32:esp32s3:CDCOnBoot=${o.CDCOnBoot},CPUFreq=${o.CPUFreq},DebugLevel=${o.DebugLevel},EventsCore=${o.EventsCore},FlashMode=${o.FlashMode},FlashSize=${o.FlashSize},LoopCore=${o.LoopCore},PartitionScheme=${o.PartitionScheme},PSRAM=${o.PSRAM},USBMode=${o.USBMode}`;
+    }
+
+    function updateBoardSummaryUI(target) {
+      const o = boardOptionsByTarget[target] || DEFAULT_BOARD_OPTS;
+      document.getElementById("sideBoardSummary").innerHTML = `
+        <div>Flash: <code>${o.FlashSize}</code> | Mode: <code>${o.FlashMode.toUpperCase()}</code></div>
+        <div>CPU: <code>${o.CPUFreq}MHz</code> | PSRAM: <code>${o.PSRAM.toUpperCase()}</code></div>
+        <div>CDC: <code>${o.CDCOnBoot}</code> | USB: <code>${o.USBMode}</code></div>
+        <div>Part: <code>${o.PartitionScheme}</code></div>
+      `;
+      document.getElementById("ideStatusLeft").innerText =
+        `ESP32S3 Dev Module [${o.FlashSize}, ${o.PSRAM.toUpperCase()}, ${o.PartitionScheme}] — src/${target}/${target}.ino`;
+    }
+
+    function showInstalledLibraries() {
+      const t = document.getElementById("ideTarget").value;
+      if (t === "esp32") {
+        ideLog("Thư viện cài sẵn cho esp32.ino trên Cloud: <b>Firebase ESP Client</b>, <b>MFRC522</b>, <b>Rtc by Makuna</b>, WiFi, SD_MMC, HTTPUpdate.", "info");
+      } else {
+        ideLog("Thư viện cài sẵn cho es3.ino trên Cloud: <b>LovyanGFX</b>, WiFi, HTTPClient, HTTPUpdate.", "info");
+      }
+    }
+
+    // ===== QUẢN LÝ PHIÊN BẢN & CHỐNG TRÙNG =====
+    function normalizeVersion(raw) {
+      return raw.trim().replace(/^[vV]+/, "").replace(/[^a-zA-Z0-9._-]/g, "_");
+    }
+
+    function compareVersions(a, b) {
+      const pa = a.split(/[._-]/).map(s => (/^\d+$/.test(s) ? parseInt(s, 10) : s));
+      const pb = b.split(/[._-]/).map(s => (/^\d+$/.test(s) ? parseInt(s, 10) : s));
+      const len = Math.max(pa.length, pb.length);
+      for (let i = 0; i < len; i++) {
+        const va = pa[i] === undefined ? 0 : pa[i];
+        const vb = pb[i] === undefined ? 0 : pb[i];
+        if (typeof va === "number" && typeof vb === "number") {
+          if (va !== vb) return va - vb;
+        } else {
+          const sa = String(va), sb = String(vb);
+          if (sa !== sb) return sa.localeCompare(sb);
+        }
+      }
+      return 0;
+    }
+
+    function suggestNextVersion(latest) {
+      if (!latest) return "1.0.0";
+      const m = latest.match(/^(.*?)(\d+)$/);
+      if (m) return m[1] + (parseInt(m[2], 10) + 1);
+      return latest + ".1";
+    }
+
+    async function fetchExistingVersions(logToIde = false) {
+      const token = document.getElementById("ghToken").value.trim();
+      const headers = { "Accept": "application/vnd.github+json" };
+      if (token) headers["Authorization"] = `Bearer ${token}`;
+
+      try {
+        const res = await fetch(`https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/contents/firmware?ref=${GH_BRANCH}`, {
+          headers, cache: "no-store"
+        });
+        existingVersions = { esp32: [], es3: [] };
+        if (res.ok) {
+          const files = await res.json();
+          if (Array.isArray(files)) {
+            files.forEach(f => {
+              const m = f.name.match(/^(esp32|es3)_v(.+)\.bin$/i);
+              if (m) {
+                const t = m[1].toLowerCase();
+                const v = m[2];
+                if (!existingVersions[t].includes(v)) existingVersions[t].push(v);
+              }
+            });
+            existingVersions.esp32.sort(compareVersions);
+            existingVersions.es3.sort(compareVersions);
+          }
+        }
+        updateVersionUI();
+        if (logToIde) {
+          const t = document.getElementById("ideTarget").value;
+          const list = existingVersions[t];
+          ideLog(`✓ Đã đồng bộ danh sách phiên bản (${t}): ${list.length ? list.map(v => "v" + v).join(", ") : "Chưa có bản nào"}`, "ok");
+        }
+      } catch (e) {
+        document.getElementById("mainLatestVer").innerText = "Không tải được";
+      }
+    }
+
+    function updateVersionUI() {
+      const target = document.getElementById("target").value;
+      const list = existingVersions[target] || [];
+      const latest = list.length ? list[list.length - 1] : null;
+      const suggested = suggestNextVersion(latest);
+
+      // Giao diện chính
+      document.getElementById("mainLatestVer").innerText = latest ? `v${latest}` : "Chưa có bản nào";
+      const sBtn = document.getElementById("mainSuggestBtn");
+      sBtn.style.display = "inline-block";
+      sBtn.innerText = `Gợi ý: v${suggested}`;
+      sBtn.dataset.ver = suggested;
+      document.getElementById("ver").placeholder = suggested;
+      document.getElementById("ideVer").placeholder = suggested;
+
+      // Giao diện IDE Sidebar
+      document.getElementById("sideVerTarget").innerText = target;
+      document.getElementById("sideLatestVer").innerText = latest ? `v${latest}` : "Chưa có";
+      const sideListEl = document.getElementById("sideVerList");
+      if (list.length === 0) {
+        sideListEl.innerHTML = '<span style="color:#64748b;font-size:11px;">Chưa có file .bin nào</span>';
+      } else {
+        sideListEl.innerHTML = [...list].reverse().map((v, idx) =>
+          `<span class="ver-tag ${idx === 0 ? 'latest' : ''}">v${v}</span>`
+        ).join("");
+      }
+
+      validateVersionInput();
+    }
+
+    function applySuggestedVersion() {
+      const v = document.getElementById("mainSuggestBtn").dataset.ver;
+      if (v) syncVersion(v);
+    }
+
+    function validateVersionInput() {
+      const target = document.getElementById("target").value;
+      const raw = document.getElementById("ver").value;
+      const norm = normalizeVersion(raw);
+      const list = existingVersions[target] || [];
+      const latest = list.length ? list[list.length - 1] : null;
+      const isDup = norm.length > 0 && list.some(v => v.toLowerCase() === norm.toLowerCase());
+
+      const mainIn = document.getElementById("ver");
+      const ideIn = document.getElementById("ideVer");
+      const errBox = document.getElementById("mainVerErr");
+      const idePill = document.getElementById("ideVerStatus");
+
+      mainIn.classList.toggle("input-invalid", isDup);
+      ideIn.classList.toggle("input-invalid", isDup);
+
+      if (isDup) {
+        const nextV = suggestNextVersion(latest);
+        errBox.innerText = `✕ Phiên bản v${norm} đã tồn tại cho ${target.toUpperCase()}! Không thể ghi đè — hãy nhập phiên bản mới (VD: ${nextV}).`;
+        errBox.classList.add("show");
+        idePill.classList.add("err");
+        idePill.innerText = `✕ Trùng v${norm}! (Gợi ý: ${nextV})`;
+      } else {
+        errBox.classList.remove("show");
+        idePill.classList.remove("err");
+        idePill.innerText = latest ? `Latest: v${latest}` : "Latest: Chưa có";
+      }
+
+      document.getElementById("btnUpload").disabled = isBusy || isDup;
+      document.getElementById("btnBuild").disabled = isBusy || isDup;
+      return !isDup;
+    }
+
+    // ===== THANH TIẾN ĐỘ (%) =====
+    function setMainProgress(pct, text, state = "run") {
+      const box = document.getElementById("mainProgressBox");
+      const fill = document.getElementById("mainProgressFill");
+      box.classList.add("show");
+      document.getElementById("mainProgressText").innerText = text;
+      document.getElementById("mainProgressPct").innerText = `${Math.round(pct)}%`;
+      fill.style.width = `${Math.min(100, Math.max(0, pct))}%`;
+      fill.classList.remove("done", "fail");
+      if (state === "done") fill.classList.add("done");
+      if (state === "fail") fill.classList.add("fail");
+    }
+
+    function setIdeProgress(pct, text, state = "run") {
+      const box = document.getElementById("ideProgressWrap");
+      const fill = document.getElementById("ideProgressFill");
+      box.classList.add("show");
+      document.getElementById("ideProgressText").innerText = text;
+      document.getElementById("ideProgressPct").innerText = `${Math.round(pct)}%`;
+      fill.style.width = `${Math.min(100, Math.max(0, pct))}%`;
+      fill.classList.remove("done", "fail");
+      if (state === "done") fill.classList.add("done");
+      if (state === "fail") fill.classList.add("fail");
+    }
+
+    // ===== EDITOR & AUTO FORMAT (HỖ TRỢ RAW STRING HTML R"=====(...)=====") =====
     function getCode() {
       return cmEditor ? cmEditor.getValue() : document.getElementById("codeEditor").value;
     }
@@ -550,19 +997,181 @@
       document.getElementById("dirtyDot").classList.toggle("show", isDirty);
     }
 
+    function autoFormatCode() {
+      const code = getCode();
+      if (!code.trim()) return ideLog("✕ Không có mã nguồn để định dạng.", "err");
+
+      const lines = code.replace(/\r\n/g, "\n").split("\n");
+      let indent = 0;
+      let rawEndMarker = null;
+      let inBlockComment = false;
+      const out = [];
+
+      for (let rawLine of lines) {
+        // Giữ nguyên các dòng bên trong chuỗi thô C++ R"delim(...)delim"
+        if (rawEndMarker !== null) {
+          out.push(rawLine);
+          if (rawLine.includes(rawEndMarker)) rawEndMarker = null;
+          continue;
+        }
+
+        const trimmed = rawLine.trim();
+        if (trimmed === "") {
+          out.push("");
+          continue;
+        }
+
+        // Tiền xử lý (#include, #define, ...) luôn sát lề trái
+        if (!inBlockComment && trimmed.startsWith("#")) {
+          out.push(trimmed);
+          continue;
+        }
+
+        // Đếm số dấu } ở đầu dòng để thụt ra trước
+        let leadingClose = 0;
+        if (!inBlockComment) {
+          for (let i = 0; i < trimmed.length; i++) {
+            if (trimmed[i] === "}") leadingClose++;
+            else break;
+          }
+        }
+        const effectiveIndent = Math.max(0, indent - leadingClose);
+        const isLabel = !inBlockComment && /^(case\b.*:|default\s*:|public\s*:|private\s*:|protected\s*:)$/.test(trimmed);
+        const padLevel = isLabel ? Math.max(0, effectiveIndent - 1) : effectiveIndent;
+        out.push("  ".repeat(padLevel) + trimmed);
+
+        // Quét dòng hiện tại để cập nhật mức indent cho dòng sau
+        let inStr = false, inChar = false;
+        let openCount = 0, closeCount = 0;
+        for (let i = 0; i < trimmed.length; i++) {
+          const c = trimmed[i], n = trimmed[i + 1];
+          if (inBlockComment) {
+            if (c === "*" && n === "/") { inBlockComment = false; i++; }
+            continue;
+          }
+          if (inStr) {
+            if (c === "\\") { i++; continue; }
+            if (c === '"') inStr = false;
+            continue;
+          }
+          if (inChar) {
+            if (c === "\\") { i++; continue; }
+            if (c === "'") inChar = false;
+            continue;
+          }
+          if (c === "/" && n === "/") break;
+          if (c === "/" && n === "*") { inBlockComment = true; i++; continue; }
+
+          // Phát hiện bắt đầu chuỗi thô C++ R"delim(
+          if (c === "R" && n === '"') {
+            const rest = trimmed.slice(i);
+            const rm = rest.match(/^R"([^\s()\\]{0,16})\(/);
+            if (rm) {
+              const marker = ")" + rm[1] + '"';
+              const afterOpen = rest.slice(rm[0].length);
+              const closeIdx = afterOpen.indexOf(marker);
+              if (closeIdx === -1) {
+                rawEndMarker = marker;
+                break;
+              } else {
+                i += rm[0].length + closeIdx + marker.length - 1;
+                continue;
+              }
+            }
+          }
+
+          if (c === '"') { inStr = true; continue; }
+          if (c === "'") { inChar = true; continue; }
+          if (c === "{") openCount++;
+          else if (c === "}") closeCount++;
+        }
+
+        indent = Math.max(0, indent + openCount - closeCount);
+      }
+
+      const cursor = cmEditor ? cmEditor.getCursor() : null;
+      if (cmEditor) {
+        cmEditor.setValue(out.join("\n"));
+        if (cursor) cmEditor.setCursor(cursor);
+      } else {
+        document.getElementById("codeEditor").value = out.join("\n");
+      }
+      setDirty(true);
+      ideLog("✓ Auto Format hoàn tất (Ctrl+T).", "ok");
+    }
+
+    function verifyQuick() {
+      const code = getCode();
+      if (!code.trim()) return ideLog("✕ Trình soạn thảo đang trống!", "err");
+
+      ideLog("Đang kiểm tra nhanh cấu trúc sketch...", "info");
+      let braces = 0, parens = 0;
+      let inStr = false, inChar = false, inLineComment = false, inBlockComment = false;
+
+      for (let i = 0; i < code.length; i++) {
+        const c = code[i], n = code[i + 1];
+        if (inLineComment) { if (c === "\n") inLineComment = false; continue; }
+        if (inBlockComment) { if (c === "*" && n === "/") { inBlockComment = false; i++; } continue; }
+        if (inStr) { if (c === "\\") { i++; continue; } if (c === '"') inStr = false; continue; }
+        if (inChar) { if (c === "\\") { i++; continue; } if (c === "'") inChar = false; continue; }
+
+        if (c === "/" && n === "/") { inLineComment = true; i++; continue; }
+        if (c === "/" && n === "*") { inBlockComment = true; i++; continue; }
+
+        // Bỏ qua chuỗi thô R"delim(...)delim" để không đếm nhầm ngoặc của HTML/CSS/JS
+        if (c === "R" && n === '"') {
+          const rest = code.slice(i, i + 32);
+          const rm = rest.match(/^R"([^\s()\\]{0,16})\(/);
+          if (rm) {
+            const marker = ")" + rm[1] + '"';
+            const endIdx = code.indexOf(marker, i + rm[0].length);
+            if (endIdx !== -1) {
+              i = endIdx + marker.length - 1;
+              continue;
+            }
+          }
+        }
+
+        if (c === '"') { inStr = true; continue; }
+        if (c === "'") { inChar = true; continue; }
+        if (c === "{") braces++;
+        else if (c === "}") braces--;
+        else if (c === "(") parens++;
+        else if (c === ")") parens--;
+      }
+
+      let ok = true;
+      if (braces !== 0) {
+        ideLog(`✕ Lỗi lệch dấu ngoặc nhọn { } (${braces > 0 ? "thiếu " + braces + " dấu }" : "dư " + (-braces) + " dấu }"}).`, "err");
+        ok = false;
+      }
+      if (parens !== 0) {
+        ideLog(`✕ Lỗi lệch dấu ngoặc tròn ( ) (chênh lệch: ${parens}).`, "err");
+        ok = false;
+      }
+      if (!/void\s+setup\s*\(/.test(code)) ideLog("⚠️ Không thấy hàm void setup().", "warn");
+      if (!/void\s+loop\s*\(/.test(code)) ideLog("⚠️ Không thấy hàm void loop().", "warn");
+      if (ok) {
+        ideLog(`✓ Cấu trúc hợp lệ (${code.split("\n").length} dòng). FQBN: ${buildFQBN(document.getElementById("ideTarget").value)}`, "ok");
+      }
+    }
+
+    // ===== ĐỒNG BỘ GIAO DIỆN =====
     function syncTarget(val, fromIde = false) {
       document.getElementById("target").value = val;
       document.getElementById("ideTarget").value = val;
       document.getElementById("ideTabName").innerText = `${val}.ino`;
-      document.getElementById("ideStatusLeft").innerText = `ESP32S3 Dev Module [OTA Cloud] — src/${val}/${val}.ino`;
       document.getElementById("sideItem_esp32").classList.toggle("active", val === "esp32");
       document.getElementById("sideItem_es3").classList.toggle("active", val === "es3");
-      if (fromIde) ideLog(`Đã chuyển thiết bị đích sang: ${val}.ino`, "info");
+      applyToolsUIForTarget(val);
+      updateVersionUI();
+      if (fromIde) ideLog(`Đã chuyển sang thiết bị <b>${val}.ino</b>.`, "info");
     }
 
     function syncVersion(val) {
       document.getElementById("ver").value = val;
       document.getElementById("ideVer").value = val;
+      validateVersionInput();
     }
 
     function openIdeWindow() {
@@ -574,6 +1183,7 @@
     }
 
     function closeIdeWindow() {
+      closeToolsMenu();
       document.getElementById("ideOverlay").classList.remove("open");
       document.body.style.overflow = "";
     }
@@ -619,6 +1229,7 @@
       }
       localStorage.setItem("gh_ota_token", tk);
       setLog("✓ Đã lưu GitHub Token vào trình duyệt này.", "ok");
+      fetchExistingVersions(false);
     }
 
     function onFileChange(input) {
@@ -639,7 +1250,7 @@
       const reader = new FileReader();
       reader.onload = () => {
         setCode(reader.result);
-        ideLog(`✓ Đã mở tệp <b>${f.name}</b> (${(f.size / 1024).toFixed(1)} KB) vào trình soạn thảo.`, "ok");
+        ideLog(`✓ Đã mở tệp <b>${f.name}</b> (${(f.size / 1024).toFixed(1)} KB).`, "ok");
       };
       reader.readAsText(f);
       input.value = "";
@@ -653,56 +1264,10 @@
       a.download = `${target}.ino`;
       a.click();
       URL.revokeObjectURL(a.href);
-      ideLog(`✓ Đã tải bản sao lưu <b>${target}.ino</b> về máy tính.`, "ok");
+      ideLog(`✓ Đã tải <b>${target}.ino</b> về máy tính.`, "ok");
     }
 
-    // Kiểm tra nhanh ngoặc nhọn & hàm setup/loop trước khi gửi biên dịch Cloud
-    function verifyQuick() {
-      const code = getCode();
-      if (!code.trim()) return ideLog("✕ Trình soạn thảo đang trống!", "err");
-
-      ideLog("Đang kiểm tra nhanh cấu trúc sketch...", "info");
-      let braces = 0, parens = 0;
-      let inStr = false, inChar = false, inLineComment = false, inBlockComment = false;
-
-      for (let i = 0; i < code.length; i++) {
-        const c = code[i], n = code[i + 1];
-        if (inLineComment) { if (c === "\n") inLineComment = false; continue; }
-        if (inBlockComment) { if (c === "*" && n === "/") { inBlockComment = false; i++; } continue; }
-        if (inStr) { if (c === "\\" ) { i++; continue; } if (c === '"') inStr = false; continue; }
-        if (inChar) { if (c === "\\" ) { i++; continue; } if (c === "'") inChar = false; continue; }
-
-        if (c === "/" && n === "/") { inLineComment = true; i++; continue; }
-        if (c === "/" && n === "*") { inBlockComment = true; i++; continue; }
-        if (c === '"') { inStr = true; continue; }
-        if (c === "'") { inChar = true; continue; }
-
-        if (c === "{") braces++;
-        else if (c === "}") braces--;
-        else if (c === "(") parens++;
-        else if (c === ")") parens--;
-      }
-
-      let ok = true;
-      if (braces !== 0) {
-        ideLog(`✕ Lỗi lệch dấu ngoặc nhọn { } (chênh lệch: ${braces > 0 ? "thiếu " + braces + " dấu }" : "dư " + (-braces) + " dấu }"}).`, "err");
-        ok = false;
-      }
-      if (parens !== 0) {
-        ideLog(`✕ Lỗi lệch dấu ngoặc tròn ( ) (chênh lệch: ${parens}).`, "err");
-        ok = false;
-      }
-      if (!/void\s+setup\s*\(/.test(code)) {
-        ideLog("⚠️ Không thấy hàm void setup() trong mã nguồn.", "warn");
-      }
-      if (!/void\s+loop\s*\(/.test(code)) {
-        ideLog("⚠️ Không thấy hàm void loop() trong mã nguồn.", "warn");
-      }
-      if (ok) {
-        ideLog(`✓ Kiểm tra nhanh hợp lệ (${code.split("\n").length} dòng). Bấm nút → để biên dịch Cloud & gửi OTA.`, "ok");
-      }
-    }
-
+    // ===== TIỆN ÍCH GITHUB API =====
     function utf8ToBase64(str) {
       const bytes = new TextEncoder().encode(str);
       let bin = "";
@@ -725,7 +1290,7 @@
       });
     }
 
-    async function ghPutFile(token, filePath, base64Content, commitMsg) {
+    async function ghPutFile(token, filePath, base64Content, commitMsg, onProgress = null) {
       const apiUrl = `https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/contents/${filePath}`;
       let sha = null;
       const checkRes = await fetch(apiUrl, {
@@ -738,62 +1303,86 @@
       const bodyData = { message: commitMsg, content: base64Content, branch: GH_BRANCH };
       if (sha) bodyData.sha = sha;
 
-      const res = await fetch(apiUrl, {
-        method: "PUT",
-        headers: {
-          "Authorization": `Bearer ${token}`,
-          "Accept": "application/vnd.github+json",
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify(bodyData)
+      return new Promise((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open("PUT", apiUrl, true);
+        xhr.setRequestHeader("Authorization", `Bearer ${token}`);
+        xhr.setRequestHeader("Accept", "application/vnd.github+json");
+        xhr.setRequestHeader("Content-Type", "application/json");
+        if (onProgress) {
+          xhr.upload.onprogress = (e) => {
+            if (e.lengthComputable) onProgress(e.loaded / e.total);
+          };
+        }
+        xhr.onload = () => {
+          if (xhr.status >= 200 && xhr.status < 300) {
+            resolve();
+          } else {
+            let msg = `GitHub HTTP ${xhr.status}`;
+            try { msg = JSON.parse(xhr.responseText).message || msg; } catch (e) {}
+            reject(new Error(msg));
+          }
+        };
+        xhr.onerror = () => reject(new Error("Lỗi mạng khi gửi lên GitHub"));
+        xhr.send(JSON.stringify(bodyData));
       });
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(err.message || `GitHub HTTP ${res.status}`);
-      }
     }
 
     // ===== CHẾ ĐỘ 1: TẢI FILE .BIN TỪ MÁY TÍNH =====
     async function uploadAndNotify() {
       const token  = document.getElementById("ghToken").value.trim();
       const target = document.getElementById("target").value;
-      const ver    = document.getElementById("ver").value.trim();
+      const safeVer = normalizeVersion(document.getElementById("ver").value);
       const file   = document.getElementById("binFile").files[0];
-      const btn    = document.getElementById("btnUpload");
 
-      if (!token) return setLog("✕ Vui lòng nhập GitHub Token trước!", "err");
-      if (!ver)   return setLog("✕ Vui lòng nhập số phiên bản (VD: 1.0.2)!", "err");
-      if (!file)  return setLog("✕ Vui lòng chọn tệp .bin từ máy tính!", "err");
+      if (!token)   return setLog("✕ Vui lòng nhập GitHub Token trước!", "err");
+      if (!safeVer) return setLog("✕ Vui lòng nhập số phiên bản mới (VD: 1.0.2)!", "err");
+      if (!validateVersionInput()) return setLog(`✕ Phiên bản v${safeVer} đã tồn tại, hãy chọn số phiên bản mới!`, "err");
+      if (!file)    return setLog("✕ Vui lòng chọn tệp .bin từ máy tính!", "err");
 
       localStorage.setItem("gh_ota_token", token);
-      const safeVer  = ver.replace(/[^a-zA-Z0-9._-]/g, "_");
       const filePath = `firmware/${target}_v${safeVer}.bin`;
       const rawUrl   = `https://raw.githubusercontent.com/${GH_OWNER}/${GH_REPO}/${GH_BRANCH}/${filePath}`;
 
-      btn.disabled = true;
+      isBusy = true;
+      validateVersionInput();
+      setLog("", "info");
+
       try {
-        setLog("1/3 Đang đọc tệp .bin từ máy tính...", "info");
+        setMainProgress(10, "Đang đọc tệp .bin từ máy tính...");
         const base64Content = await fileToBase64(file);
 
-        setLog("2/3 Đang tải tệp lên GitHub...", "info");
-        await ghPutFile(token, filePath, base64Content, `OTA upload ${target} v${safeVer}`);
+        setMainProgress(20, "Đang tải tệp .bin lên GitHub...");
+        await ghPutFile(token, filePath, base64Content, `OTA upload ${target} v${safeVer}`, (ratio) => {
+          setMainProgress(20 + ratio * 65, "Đang tải tệp .bin lên GitHub...");
+        });
 
-        setLog("3/3 Đang gửi thông báo OTA xuống Firebase...", "info");
+        setMainProgress(90, "Đang gửi thông báo OTA xuống Firebase...");
         const fbRes = await fetch(FB_URL, {
           method: "PUT",
           body: JSON.stringify({ target, version: safeVer, url: rawUrl, notify: true })
         });
         if (!fbRes.ok) throw new Error("Lỗi ghi lên Firebase (Kiểm tra Rules)");
 
-        setLog(`✓ Hoàn tất! Đã tải <code>${filePath}</code> và báo xuống màn hình ES3C28P.`, "ok");
+        setMainProgress(100, "Hoàn tất! Đã bật thông báo chấm đỏ trên ES3C28P.", "done");
+        setLog(`✓ Đã tải <code>${filePath}</code> và gửi thông báo OTA thành công!`, "ok");
+
+        // Cập nhật lại danh sách phiên bản để khóa ngay phiên bản vừa nạp
+        if (!existingVersions[target].includes(safeVer)) {
+          existingVersions[target].push(safeVer);
+          existingVersions[target].sort(compareVersions);
+        }
+        updateVersionUI();
       } catch (e) {
+        setMainProgress(100, "Thất bại: " + e.message, "fail");
         setLog("✕ Thất bại: " + e.message, "err");
       } finally {
-        btn.disabled = false;
+        isBusy = false;
+        validateVersionInput();
       }
     }
 
-    // ===== CHẾ ĐỘ 2: THAO TÁC TRONG ARDUINO WEB IDE =====
+    // ===== CHẾ ĐỘ 2: ARDUINO WEB IDE & BIÊN DỊCH CLOUD =====
     async function loadCodeFromGitHub() {
       const target = document.getElementById("ideTarget").value;
       const token  = document.getElementById("ghToken").value.trim();
@@ -828,7 +1417,7 @@
         ideLog(`Đang lưu mã nguồn lên <b>${srcPath}</b>...`, "info");
         await ghPutFile(token, srcPath, utf8ToBase64(code), `Save source ${target}.ino`);
         setDirty(false);
-        ideLog(`✓ Đã lưu <b>${srcPath}</b> lên GitHub (chưa biên dịch).`, "ok");
+        ideLog(`✓ Đã lưu <b>${srcPath}</b> lên GitHub.`, "ok");
       } catch (e) {
         ideLog("✕ Lưu thất bại: " + e.message, "err");
       } finally {
@@ -845,30 +1434,59 @@
       return data.workflow_runs?.[0]?.id || 0;
     }
 
-    async function buildAndNotify() {
-      const token  = document.getElementById("ghToken").value.trim();
-      const target = document.getElementById("ideTarget").value;
-      const ver    = document.getElementById("ideVer").value.trim();
-      const code   = getCode();
-      const btn    = document.getElementById("btnBuild");
+    async function fetchJobProgress(token, runId) {
+      try {
+        const res = await fetch(`https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/actions/runs/${runId}/jobs`, {
+          headers: { "Authorization": `Bearer ${token}`, "Accept": "application/vnd.github+json" }
+        });
+        if (!res.ok) return null;
+        const data = await res.json();
+        const job = data.jobs?.[0];
+        if (!job || !job.steps || job.steps.length === 0) return null;
 
-      if (!token) return ideLog("✕ Chưa có GitHub Token! Đóng IDE và nhập Token ở màn hình chính.", "err");
-      if (!ver)   return ideLog("✕ Vui lòng nhập số phiên bản vào ô Ver (VD: 1.0.2) trên thanh công cụ!", "err");
+        const total = job.steps.length;
+        const completed = job.steps.filter(s => s.status === "completed").length;
+        const active = job.steps.find(s => s.status === "in_progress");
+        return {
+          completed,
+          total,
+          activeName: active ? active.name : (completed === total ? "Hoàn tất" : "Đang khởi tạo...")
+        };
+      } catch (e) {
+        return null;
+      }
+    }
+
+    async function buildAndNotify() {
+      const token   = document.getElementById("ghToken").value.trim();
+      const target  = document.getElementById("ideTarget").value;
+      const safeVer = normalizeVersion(document.getElementById("ideVer").value);
+      const code    = getCode();
+      const fqbn    = buildFQBN(target);
+
+      if (!token)   return ideLog("✕ Chưa có GitHub Token! Đóng IDE và nhập Token ở màn hình chính.", "err");
+      if (!safeVer) return ideLog("✕ Vui lòng nhập phiên bản mới vào ô Ver trên thanh công cụ!", "err");
+      if (!validateVersionInput()) return ideLog(`✕ Phiên bản v${safeVer} đã tồn tại cho ${target}! Hãy nhập số phiên bản mới.`, "err");
       if (!code.trim()) return ideLog("✕ Trình soạn thảo đang trống!", "err");
 
       localStorage.setItem("gh_ota_token", token);
-      const safeVer = ver.replace(/[^a-zA-Z0-9._-]/g, "_");
       const srcPath = `src/${target}/${target}.ino`;
 
-      btn.disabled = true;
+      isBusy = true;
+      validateVersionInput();
+
       try {
+        setIdeProgress(5, `Đang lưu mã nguồn lên ${srcPath}...`);
         ideLog(`1/3 Đang lưu mã nguồn lên <b>${srcPath}</b>...`, "info");
-        await ghPutFile(token, srcPath, utf8ToBase64(code), `Update source ${target} v${safeVer}`);
+        await ghPutFile(token, srcPath, utf8ToBase64(code), `Update source ${target} v${safeVer}`, (ratio) => {
+          setIdeProgress(5 + ratio * 13, `Đang lưu mã nguồn lên ${srcPath}...`);
+        });
         setDirty(false);
 
         const prevRunId = await getLatestRunId(token);
 
-        ideLog(`2/3 Đang kích hoạt GitHub Actions (${WORKFLOW}) biên dịch cho <b>${target}</b> v${safeVer}...`, "info");
+        setIdeProgress(20, "Đang kích hoạt máy chủ biên dịch GitHub Actions...");
+        ideLog(`2/3 Kích hoạt biên dịch <b>${target}</b> v${safeVer} | FQBN: <code>${fqbn}</code>`, "info");
         const dispRes = await fetch(`https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/actions/workflows/${WORKFLOW}/dispatches`, {
           method: "POST",
           headers: {
@@ -878,45 +1496,72 @@
           },
           body: JSON.stringify({
             ref: GH_BRANCH,
-            inputs: { target: target, version: safeVer }
+            inputs: { target: target, version: safeVer, fqbn: fqbn }
           })
         });
         if (!dispRes.ok) {
           const err = await dispRes.json().catch(() => ({}));
-          throw new Error(err.message || `Không kích hoạt được Actions (Kiểm tra quyền Actions của Token & file ${WORKFLOW})`);
+          throw new Error(err.message || `Không kích hoạt được Actions (Kiểm tra quyền Actions & file ${WORKFLOW})`);
         }
 
+        setIdeProgress(25, "Đang chờ máy chủ GitHub nhận lệnh...");
         ideLog("3/3 Đang chờ máy chủ Arduino CLI bắt đầu biên dịch...", "info");
-        let lastStatus = "";
-        for (let i = 0; i < 72; i++) {
-          await new Promise(r => setTimeout(r, 5000));
+
+        let lastStepLogged = "";
+        let visualPct = 25;
+
+        for (let i = 0; i < 90; i++) {
+          await new Promise(r => setTimeout(r, 4000));
           const rRes = await fetch(`https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/actions/workflows/${WORKFLOW}/runs?per_page=1`, {
             headers: { "Authorization": `Bearer ${token}`, "Accept": "application/vnd.github+json" }
           });
           if (!rRes.ok) continue;
           const data = await rRes.json();
           const latest = data.workflow_runs?.[0];
-          if (latest && latest.id !== prevRunId) {
-            const link = `<a href="${latest.html_url}" target="_blank">Xem log chi tiết trên GitHub</a>`;
-            if (latest.status === "completed") {
-              if (latest.conclusion === "success") {
-                ideLog(`✓ Biên dịch thành công! File <b>firmware/${target}_v${safeVer}.bin</b> đã lên GitHub và bật chấm đỏ OTA trên ES3C28P. (${link})`, "ok");
-              } else {
-                ideLog(`✕ Biên dịch thất bại (${latest.conclusion})! Kiểm tra lỗi code tại đây: ${link}`, "err");
+          if (!latest || latest.id === prevRunId) continue;
+
+          const link = `<a href="${latest.html_url}" target="_blank">Xem log chi tiết</a>`;
+
+          if (latest.status === "completed") {
+            if (latest.conclusion === "success") {
+              setIdeProgress(100, `Hoàn tất! Đã tạo firmware/${target}_v${safeVer}.bin và gửi OTA.`, "done");
+              ideLog(`✓ Biên dịch thành công 100%! File <b>firmware/${target}_v${safeVer}.bin</b> đã lên GitHub và bật chấm đỏ OTA trên ES3C28P. (${link})`, "ok");
+              if (!existingVersions[target].includes(safeVer)) {
+                existingVersions[target].push(safeVer);
+                existingVersions[target].sort(compareVersions);
               }
-              return;
+              updateVersionUI();
+            } else {
+              setIdeProgress(100, `Biên dịch thất bại (${latest.conclusion})`, "fail");
+              ideLog(`✕ Biên dịch thất bại (${latest.conclusion})! Kiểm tra lỗi code tại: ${link}`, "err");
             }
-            if (latest.status !== lastStatus || i % 3 === 0) {
-              lastStatus = latest.status;
-              ideLog(`Đang biên dịch trên Cloud (${latest.status} - ${(i + 1) * 5}s)... ${link}`, "info");
+            return;
+          }
+
+          // Đọc chi tiết bước đang chạy để tính phần trăm thực tế
+          const jp = await fetchJobProgress(token, latest.id);
+          if (jp) {
+            const stepPct = 28 + Math.round((jp.completed / jp.total) * 66);
+            visualPct = Math.min(95, Math.max(visualPct + 1, stepPct));
+            setIdeProgress(visualPct, `Bước ${Math.min(jp.completed + 1, jp.total)}/${jp.total}: ${jp.activeName}`);
+            if (jp.activeName !== lastStepLogged) {
+              lastStepLogged = jp.activeName;
+              ideLog(`Đang chạy [${visualPct}%]: <b>${jp.activeName}</b> (${link})`, "info");
             }
+          } else {
+            visualPct = Math.min(35, visualPct + 2);
+            setIdeProgress(visualPct, `Đang chờ hàng đợi GitHub Actions (${latest.status})...`);
           }
         }
+
+        setIdeProgress(95, "Đang chạy lâu hơn dự kiến — kiểm tra tab Actions trên GitHub.", "run");
         ideLog("⏳ Quá trình biên dịch chạy lâu hơn dự kiến. Mở tab Actions trên GitHub để xem tiếp.", "warn");
       } catch (e) {
+        setIdeProgress(100, "Lỗi: " + e.message, "fail");
         ideLog("✕ Thất bại: " + e.message, "err");
       } finally {
-        btn.disabled = false;
+        isBusy = false;
+        validateVersionInput();
       }
     }
   </script>
