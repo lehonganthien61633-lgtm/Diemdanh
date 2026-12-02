@@ -4,6 +4,8 @@
 #include <HTTPUpdate.h>
 #include <WiFiClientSecure.h>
 
+#define ES3_FW_VERSION "1.0.0" // Đổi số phiên bản mỗi lần cập nhật ES3C28P
+
 // ===== CẤU HÌNH MÀN HÌNH & CẢM ỨNG ES3C28P (ILI9341 + FT6336U) =====
 class LGFX : public lgfx::LGFX_Device {
   lgfx::Panel_ILI9341 _panel_instance;
@@ -105,7 +107,9 @@ enum UiState {
   UI_KB_WIFI,
   UI_KB_ADMIN,
   UI_WAITING,
-  UI_OTA_POPUP
+  UI_SETTINGS_MENU,
+  UI_DEV_INFO,
+  UI_SW_UPDATE
 };
 
 UiState uiState = UI_CLOCK;
@@ -135,14 +139,45 @@ int kbMode = 0; // 0: chữ thường, 1: chữ hoa, 2: số & ký tự
 bool kbWasTouched = false;
 unsigned long lastTouchMs = 0;
 
-// Biến thông báo cập nhật OTA
+// Biến Thông tin thiết bị (nhận từ ESP32-S3 qua UART)
+String devNameStr = "Dang tai...";
+String devIdStr   = "-";
+String devSsidStr = "-";
+String devIpStr   = "-";
+String devMacStr  = "-";
+String devFwStr   = "-";
+
+// Biến Bản cập nhật phần mềm (OTA)
 bool otaHasUpdate = false;
 String otaTargetStr = "";
-String otaVerStr = "";
+String otaVerStr    = "";
+String otaSizeStr   = "Chua ro";
 
 const char* kbRow0[3] = { "qwertyuiop", "QWERTYUIOP", "1234567890" };
 const char* kbRow1[3] = { "asdfghjkl",  "ASDFGHJKL",  "@#$%&*-_+"  };
 const char* kbRow2[3] = { "zxcvbnm",    "ZXCVBNM",    "!?.,/:="    };
+
+// ===== TIỆN ÍCH ĐỊNH DẠNG =====
+String formatByteSize(String raw) {
+  raw.trim();
+  if (raw.length() == 0 || raw == "0") return "Chua ro";
+  // Nếu là chuỗi số byte thì tự quy đổi sang KB / MB
+  bool isNumeric = true;
+  for (size_t i = 0; i < raw.length(); i++) {
+    if (!isDigit(raw[i])) { isNumeric = false; break; }
+  }
+  if (!isNumeric) return raw;
+  unsigned long bytes = strtoul(raw.c_str(), NULL, 10);
+  if (bytes == 0) return "Chua ro";
+  if (bytes >= 1048576UL) return "~" + String(bytes / 1048576.0f, 2) + " MB";
+  if (bytes >= 1024UL)    return "~" + String(bytes / 1024.0f, 1) + " KB";
+  return String(bytes) + " B";
+}
+
+String clipText(String s, int maxLen) {
+  if ((int)s.length() <= maxLen) return s;
+  return s.substring(0, maxLen - 2) + "..";
+}
 
 // ===== CÁC HÀM VẼ GIAO DIỆN ĐỒNG HỒ =====
 void drawFooter(String text, uint16_t textCol, uint16_t dotCol) {
@@ -292,47 +327,153 @@ void drawMessageScreen(String l1, String l2, int durationMs, bool stayWaiting = 
   }
 }
 
-// ===== POPUP CẬP NHẬT PHẦN MỀM (OTA) =====
-void drawOtaPopup() {
-  uiState = UI_OTA_POPUP;
-  showingMsg = false;
+// ===== HEADER CHUNG CHO CÁC TRANG CÀI ĐẶT =====
+void drawSubHeader(String title, bool showBack) {
   tft.fillScreen(COL_BG);
+  tft.fillRect(0, 0, 320, 38, COL_HEADER);
+  tft.drawFastHLine(0, 38, 320, COL_BORDER);
 
-  tft.fillRoundRect(16, 16, 288, 208, 14, COL_CARD);
-  tft.drawRoundRect(16, 16, 288, 208, 14, COL_CYAN);
+  if (showBack) {
+    tft.fillRoundRect(8, 6, 34, 26, 6, COL_CARD);
+    tft.drawRoundRect(8, 6, 34, 26, 6, COL_BORDER);
+    tft.setTextColor(COL_TEXT_MAIN, COL_CARD);
+    tft.setTextDatum(MC_DATUM);
+    tft.drawString("<", 25, 19, &fonts::Font2);
+  }
 
-  // Nút đóng X
-  tft.fillRoundRect(272, 22, 26, 24, 6, COL_ERR_DARK);
-  tft.drawRoundRect(272, 22, 26, 24, 6, COL_ERR);
+  tft.setTextColor(COL_CYAN, COL_HEADER);
+  tft.setTextDatum(ML_DATUM);
+  tft.drawString(title, showBack ? 50 : 14, 19, &fonts::Font2);
+
+  // Nút đóng X (về màn hình đồng hồ)
+  tft.fillRoundRect(280, 6, 32, 26, 6, COL_ERR_DARK);
+  tft.drawRoundRect(280, 6, 32, 26, 6, COL_ERR);
   tft.setTextColor(COL_ERR, COL_ERR_DARK);
   tft.setTextDatum(MC_DATUM);
-  tft.drawString("X", 285, 34, &fonts::Font2);
+  tft.drawString("X", 296, 19, &fonts::Font2);
+}
 
-  tft.setTextColor(COL_CYAN, COL_CARD);
-  tft.drawString("CAP NHAT PHAN MEM", 146, 34, &fonts::Font2);
-  tft.drawFastHLine(28, 52, 264, COL_BORDER);
+// ===== TRANG 1: MENU CÀI ĐẶT (KHI BẤM BÁNH RĂNG) =====
+void drawSettingsMenu() {
+  uiState = UI_SETTINGS_MENU;
+  showingMsg = false;
+  drawSubHeader("CAI DAT HE THONG", false);
+
+  // Mục 1: Thông tin thiết bị (y: 52..116)
+  tft.fillRoundRect(14, 52, 292, 64, 10, COL_CARD);
+  tft.drawRoundRect(14, 52, 292, 64, 10, COL_BORDER);
+  tft.fillRoundRect(24, 64, 38, 40, 8, COL_SYS_DARK);
+  tft.drawRoundRect(24, 64, 38, 40, 8, COL_SYS);
+  tft.setTextColor(COL_SYS, COL_SYS_DARK);
+  tft.setTextDatum(MC_DATUM);
+  tft.drawString("i", 43, 84, &fonts::Font4);
+
+  tft.setTextDatum(ML_DATUM);
+  tft.setTextColor(COL_TEXT_MAIN, COL_CARD);
+  tft.drawString("Thong tin thiet bi", 72, 74, &fonts::Font2);
+  tft.setTextColor(COL_TEXT_MUTED, COL_CARD);
+  tft.drawString("Ten, ID, Wi-Fi, IP, MAC, FW", 72, 95, &fonts::Font2);
+  tft.setTextDatum(MR_DATUM);
+  tft.setTextColor(COL_TEXT_MUTED, COL_CARD);
+  tft.drawString(">", 294, 84, &fonts::Font4);
+
+  // Mục 2: Phần mềm (y: 128..192)
+  tft.fillRoundRect(14, 128, 292, 64, 10, COL_CARD);
+  tft.drawRoundRect(14, 128, 292, 64, 10, otaHasUpdate ? COL_CYAN : COL_BORDER);
+  tft.fillRoundRect(24, 140, 38, 40, 8, otaHasUpdate ? COL_OK_DARK : COL_SYS_DARK);
+  tft.drawRoundRect(24, 140, 38, 40, 8, otaHasUpdate ? COL_OK : COL_CYAN);
+  tft.setTextColor(otaHasUpdate ? COL_OK : COL_CYAN, otaHasUpdate ? COL_OK_DARK : COL_SYS_DARK);
+  tft.setTextDatum(MC_DATUM);
+  tft.drawString("FW", 43, 160, &fonts::Font2);
+
+  tft.setTextDatum(ML_DATUM);
+  tft.setTextColor(COL_TEXT_MAIN, COL_CARD);
+  tft.drawString("Phan mem", 72, 150, &fonts::Font2);
+  if (otaHasUpdate) {
+    tft.setTextColor(COL_OK, COL_CARD);
+    tft.drawString("Co ban cap nhat: v" + clipText(otaVerStr, 10), 72, 171, &fonts::Font2);
+    tft.fillCircle(272, 160, 5, COL_ERR);
+  } else {
+    tft.setTextColor(COL_TEXT_MUTED, COL_CARD);
+    tft.drawString("Ban cap nhat phan mem (OTA)", 72, 171, &fonts::Font2);
+  }
+  tft.setTextDatum(MR_DATUM);
+  tft.setTextColor(COL_TEXT_MUTED, COL_CARD);
+  tft.drawString(">", 294, 160, &fonts::Font4);
+
+  // Chân trang nhỏ
+  tft.setTextDatum(MC_DATUM);
+  tft.setTextColor(COL_TEXT_MUTED, COL_BG);
+  tft.drawString("ES3C28P v" + String(ES3_FW_VERSION) + "  |  Cham muc de mo", 160, 218, &fonts::Font2);
+}
+
+// ===== TRANG 2: THÔNG TIN THIẾT BỊ =====
+void drawInfoRow(int y, String label, String val, uint16_t valCol = COL_TEXT_MAIN, bool divider = true) {
+  tft.setTextDatum(ML_DATUM);
+  tft.setTextColor(COL_TEXT_MUTED, COL_CARD);
+  tft.drawString(label, 22, y, &fonts::Font2);
+
+  tft.setTextDatum(MR_DATUM);
+  tft.setTextColor(valCol, COL_CARD);
+  tft.drawString(clipText(val, 22), 298, y, &fonts::Font2);
+
+  if (divider) tft.drawFastHLine(22, y + 14, 276, COL_BORDER);
+}
+
+void drawDeviceInfoScreen() {
+  uiState = UI_DEV_INFO;
+  showingMsg = false;
+  drawSubHeader("THONG TIN THIET BI", true);
+
+  tft.fillRoundRect(12, 46, 296, 184, 12, COL_CARD);
+  tft.drawRoundRect(12, 46, 296, 184, 12, COL_BORDER);
+
+  drawInfoRow(64,  "Ten thiet bi:", devNameStr, COL_CYAN);
+  drawInfoRow(93,  "Ma thiet bi:",  devIdStr,   COL_TEXT_MAIN);
+  drawInfoRow(122, "Mang Wi-Fi:",   devSsidStr, COL_OK);
+  drawInfoRow(151, "Dia chi IP:",   devIpStr,   COL_TEXT_MAIN);
+  drawInfoRow(180, "MAC RFID:",     devMacStr,  COL_TEXT_MAIN);
+  drawInfoRow(209, "FW LCD/RFID:",  "v" + String(ES3_FW_VERSION) + " / " + devFwStr, COL_WARN, false);
+}
+
+// ===== TRANG 3: PHẦN MỀM - BẢN CẬP NHẬT PHẦN MỀM =====
+void drawSoftwareUpdateScreen() {
+  uiState = UI_SW_UPDATE;
+  showingMsg = false;
+  drawSubHeader("BAN CAP NHAT PHAN MEM", true);
+
+  tft.fillRoundRect(12, 46, 296, 184, 12, COL_CARD);
+  tft.drawRoundRect(12, 46, 296, 184, 12, otaHasUpdate ? COL_CYAN : COL_BORDER);
 
   if (!otaHasUpdate) {
+    drawStatusIcon(0, 160, 96, COL_OK, COL_OK_DARK);
+    tft.setTextDatum(MC_DATUM);
+    tft.setTextColor(COL_OK, COL_CARD);
+    tft.drawString("Phan mem da moi nhat", 160, 146, &fonts::Font2);
     tft.setTextColor(COL_TEXT_MUTED, COL_CARD);
-    tft.drawString("Khong co ban cap nhat moi", 160, 130, &fonts::Font2);
+    tft.drawString("ES3C28P: v" + String(ES3_FW_VERSION) + "  |  RFID: " + devFwStr, 160, 174, &fonts::Font2);
+    tft.drawString("Chua co ban cap nhat OTA moi", 160, 198, &fonts::Font2);
     return;
   }
 
+  // Thông tin bản cập nhật dự kiến
   String devLabel = (otaTargetStr == "es3") ? "Man hinh ES3C28P" : "Mach ESP32-S3 RFID";
-  tft.setTextColor(COL_TEXT_MAIN, COL_CARD);
-  tft.drawString(devLabel + " - v" + otaVerStr, 160, 76, &fonts::Font2);
+  drawInfoRow(64,  "Thiet bi:",   devLabel,        COL_CYAN);
+  drawInfoRow(91,  "Phien ban:",  "v" + otaVerStr, COL_OK);
+  drawInfoRow(118, "Dung luong:", otaSizeStr,      COL_WARN, true);
 
-  // Nút 1: Chỉ tải phần mềm (Lưu vào thẻ SD)
-  tft.fillRoundRect(28, 104, 264, 42, 10, COL_SYS_DARK);
-  tft.drawRoundRect(28, 104, 264, 42, 10, COL_SYS);
+  // Nút 1: Chỉ tải phần mềm (Lưu vào thẻ SD) (y: 142..178)
+  tft.fillRoundRect(24, 142, 272, 36, 9, COL_SYS_DARK);
+  tft.drawRoundRect(24, 142, 272, 36, 9, COL_SYS);
+  tft.setTextDatum(MC_DATUM);
   tft.setTextColor(COL_TEXT_MAIN, COL_SYS_DARK);
-  tft.drawString("Chi tai phan mem (SD)", 160, 125, &fonts::Font2);
+  tft.drawString("Chi tai phan mem (Luu SD)", 160, 160, &fonts::Font2);
 
-  // Nút 2: Vừa tải vừa nạp ngay
-  tft.fillRoundRect(28, 158, 264, 42, 10, COL_OK_DARK);
-  tft.drawRoundRect(28, 158, 264, 42, 10, COL_OK);
+  // Nút 2: Vừa tải vừa nạp ngay (y: 185..221)
+  tft.fillRoundRect(24, 185, 272, 36, 9, COL_OK_DARK);
+  tft.drawRoundRect(24, 185, 272, 36, 9, COL_OK);
   tft.setTextColor(COL_OK, COL_OK_DARK);
-  tft.drawString("Vua tai vua nap ngay", 160, 179, &fonts::Font2);
+  tft.drawString("Vua tai vua nap ngay", 160, 203, &fonts::Font2);
 }
 
 // ES3C28P tự kết nối Wi-Fi tạm thời để tải & nạp OTA cho chính nó
@@ -406,8 +547,7 @@ void drawWifiListScreen(bool scanning = false) {
     tft.fillRoundRect(10, y, 300, 33, 8, COL_CARD);
     tft.drawRoundRect(10, y, 300, 33, 8, COL_BORDER);
 
-    String name = wifiSsids[i];
-    if (name.length() > 26) name = name.substring(0, 25) + "..";
+    String name = clipText(wifiSsids[i], 26);
     tft.setTextColor(COL_TEXT_MAIN, COL_CARD);
     tft.setTextDatum(ML_DATUM);
     tft.drawString(name, 20, y + 16, &fonts::Font2);
@@ -467,8 +607,7 @@ void openKeyboard(UiState targetState, String title, String initialText = "") {
   tft.fillRect(0, 0, 320, 34, COL_HEADER);
   tft.setTextColor(COL_CYAN, COL_HEADER);
   tft.setTextDatum(ML_DATUM);
-  if (title.length() > 28) title = title.substring(0, 27) + "..";
-  tft.drawString(title, 10, 17, &fonts::Font2);
+  tft.drawString(clipText(title, 28), 10, 17, &fonts::Font2);
 
   tft.fillRoundRect(264, 4, 50, 26, 6, COL_ERR_DARK);
   tft.drawRoundRect(264, 4, 50, 26, 6, COL_ERR);
@@ -539,17 +678,46 @@ void handleLine(String line) {
     drawMessageScreen("Sai mat khau!", "Thu lai MK Admin", 2000, true);
     delay(2000);
     openKeyboard(UI_KB_ADMIN, "MK Admin (admin@test.com):", "");
+  } else if (line.startsWith("INFO|")) {
+    // Định dạng: INFO|name|id|ssid|ip|mac|fw
+    int p1 = line.indexOf('|', 5);
+    int p2 = line.indexOf('|', p1 + 1);
+    int p3 = line.indexOf('|', p2 + 1);
+    int p4 = line.indexOf('|', p3 + 1);
+    int p5 = line.indexOf('|', p4 + 1);
+    if (p1 > 0 && p2 > 0 && p3 > 0 && p4 > 0 && p5 > 0) {
+      devNameStr = line.substring(5, p1);
+      devIdStr   = line.substring(p1 + 1, p2);
+      devSsidStr = line.substring(p2 + 1, p3);
+      devIpStr   = line.substring(p3 + 1, p4);
+      devMacStr  = line.substring(p4 + 1, p5);
+      devFwStr   = "v" + line.substring(p5 + 1);
+      if (uiState == UI_DEV_INFO) drawDeviceInfoScreen();
+      else if (uiState == UI_SW_UPDATE && !otaHasUpdate) drawSoftwareUpdateScreen();
+    }
   } else if (line.startsWith("OTA|NOTIFY|")) {
-    int p = line.indexOf('|', 11);
-    if (p > 0) {
-      otaTargetStr = line.substring(11, p);
-      otaVerStr = line.substring(p + 1);
+    // Hỗ trợ cả 2 định dạng: OTA|NOTIFY|target|ver và OTA|NOTIFY|target|ver|sizeBytes
+    int p1 = line.indexOf('|', 11);
+    if (p1 > 0) {
+      otaTargetStr = line.substring(11, p1);
+      int p2 = line.indexOf('|', p1 + 1);
+      if (p2 > 0) {
+        otaVerStr  = line.substring(p1 + 1, p2);
+        otaSizeStr = formatByteSize(line.substring(p2 + 1));
+      } else {
+        otaVerStr  = line.substring(p1 + 1);
+        otaSizeStr = "Chua ro";
+      }
       otaHasUpdate = true;
       if (uiState == UI_CLOCK && !showingMsg) drawGearIcon();
+      else if (uiState == UI_SETTINGS_MENU) drawSettingsMenu();
+      else if (uiState == UI_SW_UPDATE) drawSoftwareUpdateScreen();
     }
   } else if (line == "OTA|CLEAR") {
     otaHasUpdate = false;
     if (uiState == UI_CLOCK && !showingMsg) drawGearIcon();
+    else if (uiState == UI_SETTINGS_MENU) drawSettingsMenu();
+    else if (uiState == UI_SW_UPDATE) drawSoftwareUpdateScreen();
   } else if (line.startsWith("OTA|DO|")) {
     int p1 = line.indexOf('|', 7);
     int p2 = line.indexOf('|', p1 + 1);
@@ -557,6 +725,14 @@ void handleLine(String line) {
       performSelfOTA(line.substring(7, p1), line.substring(p1 + 1, p2), line.substring(p2 + 1));
     }
   }
+}
+
+void returnToClock() {
+  uiState = UI_CLOCK;
+  showingMsg = false;
+  lastDate = "";
+  lastTime = "";
+  drawClockFrame();
 }
 
 // ===== XỬ LÝ CẢM ỨNG =====
@@ -571,7 +747,8 @@ void handleTouch() {
       if (!btnTouching && tx >= 184 && tx <= 221 && ty <= 48) {
         kbWasTouched = true;
         lastTouchMs = millis();
-        drawOtaPopup();
+        Serial1.println("CMD|INFO");
+        drawSettingsMenu();
         return;
       }
       if (!btnTouching && tx >= 224 && tx <= 320 && ty <= 48) {
@@ -599,7 +776,7 @@ void handleTouch() {
     return;
   }
 
-  // Debounce cho các màn hình Popup / Setup / Bàn phím
+  // Debounce cho các màn hình Cài đặt / Setup / Bàn phím
   if (!touched) {
     kbWasTouched = false;
     return;
@@ -608,18 +785,41 @@ void handleTouch() {
   kbWasTouched = true;
   lastTouchMs = millis();
 
-  // 2. Popup cập nhật OTA
-  if (uiState == UI_OTA_POPUP) {
-    if (tx >= 265 && ty <= 55) { // Nút đóng X
-      uiState = UI_CLOCK;
-      lastDate = ""; lastTime = "";
-      drawClockFrame();
-    } else if (otaHasUpdate && tx >= 28 && tx <= 292) {
-      if (ty >= 104 && ty <= 146) { // Chỉ tải phần mềm về SD
+  // 2. Menu Cài đặt chính (Bánh răng)
+  if (uiState == UI_SETTINGS_MENU) {
+    if (tx >= 272 && ty <= 44) {
+      returnToClock();
+    } else if (tx >= 14 && tx <= 306 && ty >= 52 && ty <= 116) {
+      Serial1.println("CMD|INFO");
+      drawDeviceInfoScreen();
+    } else if (tx >= 14 && tx <= 306 && ty >= 128 && ty <= 192) {
+      drawSoftwareUpdateScreen();
+    }
+    return;
+  }
+
+  // 3. Trang Thông tin thiết bị
+  if (uiState == UI_DEV_INFO) {
+    if (tx <= 52 && ty <= 44) {
+      drawSettingsMenu();
+    } else if (tx >= 272 && ty <= 44) {
+      returnToClock();
+    }
+    return;
+  }
+
+  // 4. Trang Phần mềm / Bản cập nhật phần mềm
+  if (uiState == UI_SW_UPDATE) {
+    if (tx <= 52 && ty <= 44) {
+      drawSettingsMenu();
+    } else if (tx >= 272 && ty <= 44) {
+      returnToClock();
+    } else if (otaHasUpdate && tx >= 24 && tx <= 296) {
+      if (ty >= 140 && ty <= 180) { // Chỉ tải phần mềm về SD
         Serial1.println("CMD|OTA|DOWNLOAD");
         uiState = UI_CLOCK;
         drawMessageScreen("Dang gui lenh...", "Tai phan mem ve SD", 2500);
-      } else if (ty >= 158 && ty <= 200) { // Vừa tải vừa nạp ngay
+      } else if (ty >= 184 && ty <= 224) { // Vừa tải vừa nạp ngay
         Serial1.println("CMD|OTA|FLASH");
         uiState = UI_CLOCK;
         drawMessageScreen("Dang chuan bi...", "Vua tai vua nap OTA", 4000);
@@ -628,7 +828,7 @@ void handleTouch() {
     return;
   }
 
-  // 3. Màn hình chọn Wi-Fi
+  // 5. Màn hình chọn Wi-Fi
   if (uiState == UI_WIFI_LIST) {
     if (ty <= 38) {
       if (tx >= 190 && tx <= 252) {
@@ -637,9 +837,7 @@ void handleTouch() {
         Serial1.println("CMD|SCAN");
       } else if (tx >= 258) {
         Serial1.println("CMD|CANCEL_SETUP");
-        uiState = UI_CLOCK;
-        lastDate = ""; lastTime = "";
-        drawClockFrame();
+        returnToClock();
       }
       return;
     }
@@ -657,7 +855,7 @@ void handleTouch() {
     return;
   }
 
-  // 4. Màn hình Bàn phím (Nhập MK Wi-Fi hoặc MK Admin)
+  // 6. Màn hình Bàn phím (Nhập MK Wi-Fi hoặc MK Admin)
   if (uiState == UI_KB_WIFI || uiState == UI_KB_ADMIN) {
     if (ty <= 34 && tx >= 260) {
       drawWifiListScreen(false);
