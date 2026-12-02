@@ -86,7 +86,27 @@ jobs:
             echo "Bien dich es3 voi FQBN: $FQBN_ES3"
             arduino-cli compile --fqbn "$FQBN_ES3" --output-dir build_out/es3 "src/es3"
           fi
-
+- name: Install Custom Libraries (from Web IDE)
+        run: |
+          arduino-cli config init --overwrite || true
+          arduino-cli config set library.enable_unsafe_install true
+          if [ -f "src/libraries.txt" ]; then
+            while IFS= read -r lib || [ -n "$lib" ]; do
+              lib=$(echo "$lib" | tr -d '\r' | xargs)
+              [ -z "$lib" ] && continue
+              [[ "$lib" == \#* ]] && continue
+              if [[ "$lib" == http://* || "$lib" == https://* ]]; then
+                arduino-cli lib install --git-url "$lib"
+              else
+                arduino-cli lib install "$lib"
+              fi
+            done < src/libraries.txt
+          fi
+          if [ -d "libraries" ]; then
+            for z in libraries/*.zip; do
+              [ -f "$z" ] && arduino-cli lib install --zip-path "$z"
+            done
+          fi
       - name: Luu file .bin vao repo va bao Firebase OTA
         run: |
           TARGET="${{ inputs.target }}"
