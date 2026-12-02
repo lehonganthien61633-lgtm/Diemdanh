@@ -19,7 +19,7 @@
 #include <Update.h>
 const char* LOCAL_OTA_FILE = "/fw_pending.bin";
 bool ffatReady = false;
-#define RFID_FW_VERSION "26.4"
+#define RFID_FW_VERSION "26.5"
 struct OtaSlot {
   bool pending = false;
   String version = "";
@@ -122,6 +122,38 @@ void lcdShowMessage(String line1, String line2, int durationMs = 2000) {
   lcdMessageClearTime = millis() + durationMs;
   showingTempMessage = true;
   String payload = "MSG|" + line1 + "|" + line2 + "|" + String(durationMs) + "\n";
+  if (lcdMutex != NULL && xSemaphoreTake(lcdMutex, pdMS_TO_TICKS(100)) == pdTRUE) {
+    Serial1.print(payload);
+    xSemaphoreGive(lcdMutex);
+  } else {
+    Serial1.print(payload);
+  }
+}
+void sendWifiToES3() {
+  if (savedSSID == "") return;
+  String payload = "WIFISTA|" + savedSSID + "|" + savedPASS + "\n";
+  if (lcdMutex != NULL && xSemaphoreTake(lcdMutex, pdMS_TO_TICKS(100)) == pdTRUE) {
+    Serial1.print(payload);
+    xSemaphoreGive(lcdMutex);
+  } else {
+    Serial1.print(payload);
+  }
+}
+
+void speakScanOnES3(String currentStatus, String eval, String fullName) {
+  String spokenStatus = "";
+  if (eval.startsWith("Vào sớm"))       spokenStatus = "Vào sớm";
+  else if (eval.startsWith("Đi trễ"))   spokenStatus = "Đi trễ";
+  else if (eval.startsWith("Về sớm"))   spokenStatus = "Về sớm";
+  else if (eval.startsWith("Trở lại"))  spokenStatus = "Trở lại ca";
+  else if (eval.startsWith("Tăng ca"))  spokenStatus = "Ra ca tăng ca";
+  else if (eval.startsWith("Hết ca"))   spokenStatus = "Hết ca, chờ xem xét";
+  else spokenStatus = (currentStatus == "Vào") ? "Vào ca đúng giờ" : "Ra ca đúng giờ";
+
+  String text = spokenStatus + ", " + fullName;
+  text.replace("|", " ");
+  text.replace("\n", " ");
+  String payload = "SAY|" + text + "\n";
   if (lcdMutex != NULL && xSemaphoreTake(lcdMutex, pdMS_TO_TICKS(100)) == pdTRUE) {
     Serial1.print(payload);
     xSemaphoreGive(lcdMutex);
@@ -1197,6 +1229,7 @@ void initOnlineServices() {
   Firebase.RTDB.updateNode(&fbdo, "/Devices/" + deviceID, &devJson);
   downloadMembersToSD();
   syncOfflineData();
+  sendWifiToES3();
   onlineInitialized = true;
 }
 void lcdClockTask(void *pvParameters) {
@@ -1554,6 +1587,7 @@ void loop() {
         String infoMsg = "INFO|" + cleanName + "|" + deviceID + "|" + curSsid + "|" + curIp + "|" + WiFi.macAddress() + "|" + String(RFID_FW_VERSION) + "\n";
         infoMsg += "OTA|SAVED|esp32|" + savedV + "\n";
           infoMsg += buildOtaNotifyPayload();
+          sendWifiToES3();
         if (lcdMutex != NULL && xSemaphoreTake(lcdMutex, pdMS_TO_TICKS(100)) == pdTRUE) {
           Serial1.print(infoMsg);
           xSemaphoreGive(lcdMutex);
@@ -1900,6 +1934,7 @@ if (!effectiveOffline) {
           updateRecentScans(uid, currentStatus, timestamp);
           saveScanOffline(uid, currentStatus, eval, timestamp);
           lcdShowMessage(lcdStatus, removeVietnameseAccents(memberName), 3000);
+            speakScanOnES3(currentStatus, eval, memberName);
           playSuccessMelody();
           safeNeoPixelWrite(0, 255, 0); delay(500);
       } else {
@@ -2112,6 +2147,7 @@ if (!effectiveOffline) {
               else if (eval.startsWith("Tăng ca")) lcdStatus = "Tang ca";
               else if (eval.startsWith("Hết ca")) lcdStatus = "Cho xem xet";
               lcdShowMessage(lcdStatus, removeVietnameseAccents(memberName), 3000);
+                speakScanOnES3(currentStatus, eval, memberName);
               playSuccessMelody(); 
               safeNeoPixelWrite(0, 255, 0); delay(500);
           } else {
