@@ -1360,7 +1360,7 @@
         setMainProgress(90, "Đang gửi thông báo OTA xuống Firebase...");
         const fbRes = await fetch(FB_URL, {
           method: "PUT",
-          body: JSON.stringify({ target, version: safeVer, url: rawUrl, notify: true })
+          body: JSON.stringify({ target, version: safeVer, url: rawUrl, size: file.size, notify: true })
         });
         if (!fbRes.ok) throw new Error("Lỗi ghi lên Firebase (Kiểm tra Rules)");
 
