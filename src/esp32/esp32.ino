@@ -129,38 +129,6 @@ void lcdShowMessage(String line1, String line2, int durationMs = 2000) {
     Serial1.print(payload);
   }
 }
-void sendWifiToES3() {
-  if (savedSSID == "") return;
-  String payload = "WIFISTA|" + savedSSID + "|" + savedPASS + "\n";
-  if (lcdMutex != NULL && xSemaphoreTake(lcdMutex, pdMS_TO_TICKS(100)) == pdTRUE) {
-    Serial1.print(payload);
-    xSemaphoreGive(lcdMutex);
-  } else {
-    Serial1.print(payload);
-  }
-}
-
-void speakScanOnES3(String currentStatus, String eval, String fullName) {
-  String spokenStatus = "";
-  if (eval.startsWith("Vào sớm"))       spokenStatus = "Vào sớm";
-  else if (eval.startsWith("Đi trễ"))   spokenStatus = "Đi trễ";
-  else if (eval.startsWith("Về sớm"))   spokenStatus = "Về sớm";
-  else if (eval.startsWith("Trở lại"))  spokenStatus = "Trở lại ca";
-  else if (eval.startsWith("Tăng ca"))  spokenStatus = "Ra ca tăng ca";
-  else if (eval.startsWith("Hết ca"))   spokenStatus = "Hết ca, chờ xem xét";
-  else spokenStatus = (currentStatus == "Vào") ? "Vào ca đúng giờ" : "Ra ca đúng giờ";
-
-  String text = spokenStatus + ", " + fullName;
-  text.replace("|", " ");
-  text.replace("\n", " ");
-  String payload = "SAY|" + text + "\n";
-  if (lcdMutex != NULL && xSemaphoreTake(lcdMutex, pdMS_TO_TICKS(100)) == pdTRUE) {
-    Serial1.print(payload);
-    xSemaphoreGive(lcdMutex);
-  } else {
-    Serial1.print(payload);
-  }
-}
 const byte DNS_PORT = 53; 
 DNSServer dnsServer;
 #define API_KEY "AIzaSyD8UhkdBIf2WF9EWXGaXRAgjLORrT3E450"
@@ -197,6 +165,38 @@ String targetSSID = "";
 String targetPASS = "";
 int wifiSetupState = 0; 
 unsigned long wifiConnectStart = 0;
+void sendWifiToES3() {
+  if (savedSSID == "") return;
+  String payload = "WIFISTA|" + savedSSID + "|" + savedPASS + "\n";
+  if (lcdMutex != NULL && xSemaphoreTake(lcdMutex, pdMS_TO_TICKS(100)) == pdTRUE) {
+    Serial1.print(payload);
+    xSemaphoreGive(lcdMutex);
+  } else {
+    Serial1.print(payload);
+  }
+}
+
+void speakScanOnES3(String currentStatus, String eval, String fullName) {
+  String spokenStatus = "";
+  if (eval.startsWith("Vào sớm"))       spokenStatus = "Vào sớm";
+  else if (eval.startsWith("Đi trễ"))   spokenStatus = "Đi trễ";
+  else if (eval.startsWith("Về sớm"))   spokenStatus = "Về sớm";
+  else if (eval.startsWith("Trở lại"))  spokenStatus = "Trở lại ca";
+  else if (eval.startsWith("Tăng ca"))  spokenStatus = "Ra ca tăng ca";
+  else if (eval.startsWith("Hết ca"))   spokenStatus = "Hết ca, chờ xem xét";
+  else spokenStatus = (currentStatus == "Vào") ? "Vào ca đúng giờ" : "Ra ca đúng giờ";
+
+  String text = spokenStatus + ", " + fullName;
+  text.replace("|", " ");
+  text.replace("\n", " ");
+  String payload = "SAY|" + text + "\n";
+  if (lcdMutex != NULL && xSemaphoreTake(lcdMutex, pdMS_TO_TICKS(100)) == pdTRUE) {
+    Serial1.print(payload);
+    xSemaphoreGive(lcdMutex);
+  } else {
+    Serial1.print(payload);
+  }
+}
 void safeNeoPixelWrite(uint8_t r, uint8_t g, uint8_t b) {
   static uint8_t lastR = 255, lastG = 255, lastB = 255;
   if (!ledEnabled) { r = 0; g = 0; b = 0; }
