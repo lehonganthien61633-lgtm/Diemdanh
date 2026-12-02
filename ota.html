@@ -6,41 +6,64 @@
   <title>OTA Firmware Manager</title>
   <style>
     * { box-sizing: border-box; }
-    body { font-family: 'Segoe UI', system-ui, sans-serif; background: #0b1120; color: #f1f5f9; padding: 20px; margin: 0; }
-    .card { max-width: 480px; margin: 20px auto; background: #131c31; border: 1px solid #1e293b; border-radius: 16px; padding: 22px; box-shadow: 0 12px 32px rgba(0,0,0,.45); }
+    body { font-family: 'Segoe UI', system-ui, sans-serif; background: #0b1120; color: #f1f5f9; padding: 18px; margin: 0; }
+    .card { max-width: 780px; margin: 16px auto; background: #131c31; border: 1px solid #1e293b; border-radius: 16px; padding: 22px; box-shadow: 0 12px 32px rgba(0,0,0,.45); }
     h2 { margin: 0 0 16px 0; color: #06b6d4; font-size: 20px; text-align: center; }
-    label { display: block; font-size: 12px; color: #94a3b8; margin-top: 14px; text-transform: uppercase; font-weight: 600; }
+    label { display: block; font-size: 12px; color: #94a3b8; margin-top: 12px; text-transform: uppercase; font-weight: 600; }
     input[type="text"], input[type="password"], select {
-      width: 100%; padding: 11px 12px; margin-top: 6px; border-radius: 10px;
+      width: 100%; padding: 10px 12px; margin-top: 6px; border-radius: 10px;
       border: 1px solid #334155; background: #0f172a; color: #fff; font-size: 14px; outline: none;
     }
-    input:focus, select:focus { border-color: #06b6d4; }
-
-    /* Khu vực nút chọn tệp từ máy tính */
-    .file-zone {
-      margin-top: 6px; padding: 16px; border: 1.5px dashed #06b6d4; border-radius: 12px;
-      background: rgba(6, 182, 212, 0.08); text-align: center; cursor: pointer; transition: .2s;
-    }
-    .file-zone:hover { background: rgba(6, 182, 212, 0.16); }
-    .file-btn {
-      display: inline-block; padding: 8px 16px; border-radius: 8px;
-      background: #06b6d4; color: #0b1120; font-weight: 700; font-size: 13px;
-    }
-    .file-info { margin-top: 8px; font-size: 13px; color: #94a3b8; word-break: break-all; }
-    input[type="file"] { display: none; }
+    input:focus, select:focus, textarea:focus { border-color: #06b6d4; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 560px) { .grid-2 { grid-template-columns: 1fr; } }
 
     .token-row { display: flex; gap: 8px; align-items: center; margin-top: 6px; }
     .token-row input { margin-top: 0; flex: 1; }
     .btn-small {
-      padding: 11px 12px; margin-top: 0; width: auto; border-radius: 10px;
-      background: #1e293b; color: #94a3b8; font-size: 12px; font-weight: 600; border: 1px solid #334155; cursor: pointer;
+      padding: 10px 14px; margin-top: 0; border-radius: 10px;
+      background: #1e293b; color: #e2e8f0; font-size: 12px; font-weight: 600; border: 1px solid #334155; cursor: pointer;
     }
+    .btn-small:hover { border-color: #06b6d4; color: #06b6d4; }
+
+    /* Thanh chuyển chế độ */
+    .mode-tabs { display: flex; gap: 8px; margin-top: 18px; background: #0f172a; padding: 5px; border-radius: 12px; border: 1px solid #1e293b; }
+    .tab-btn {
+      flex: 1; padding: 10px; border: none; border-radius: 8px; background: transparent;
+      color: #94a3b8; font-weight: 700; font-size: 13px; cursor: pointer; transition: .2s;
+    }
+    .tab-btn.active { background: linear-gradient(135deg, #06b6d4, #3b82f6); color: #fff; }
+    .tab-panel { display: none; margin-top: 14px; }
+    .tab-panel.active { display: block; }
+
+    /* Vùng chọn file */
+    .file-zone {
+      margin-top: 6px; padding: 20px; border: 1.5px dashed #06b6d4; border-radius: 12px;
+      background: rgba(6, 182, 212, 0.08); text-align: center; cursor: pointer; transition: .2s;
+    }
+    .file-zone:hover { background: rgba(6, 182, 212, 0.16); }
+    .file-btn { display: inline-block; padding: 8px 16px; border-radius: 8px; background: #06b6d4; color: #0b1120; font-weight: 700; font-size: 13px; }
+    .file-info { margin-top: 8px; font-size: 13px; color: #94a3b8; word-break: break-all; }
+    input[type="file"] { display: none; }
+
+    /* Trình soạn thảo code */
+    .editor-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+    #codeEditor {
+      width: 100%; height: 360px; margin-top: 8px; padding: 12px; border-radius: 10px;
+      border: 1px solid #334155; background: #090d16; color: #e2e8f0;
+      font-family: Consolas, 'Courier New', monospace; font-size: 13px; line-height: 1.45;
+      resize: vertical; outline: none; tab-size: 2;
+    }
+
     .btn-main {
-      width: 100%; padding: 13px; margin-top: 20px; border: none; border-radius: 10px;
+      width: 100%; padding: 13px; margin-top: 16px; border: none; border-radius: 10px;
       background: linear-gradient(135deg, #06b6d4, #3b82f6); color: #fff; font-weight: 700; font-size: 15px; cursor: pointer;
     }
+    .btn-build { background: linear-gradient(135deg, #10b981, #059669); }
     .btn-main:disabled { opacity: 0.5; cursor: not-allowed; }
-    #log { margin-top: 14px; font-size: 13px; text-align: center; font-weight: 600; line-height: 1.5; }
+
+    #log { margin-top: 14px; font-size: 13px; text-align: center; font-weight: 600; line-height: 1.6; }
+    #log a { color: #38bdf8; text-decoration: underline; }
     .ok { color: #34d399; }
     .err { color: #f87171; }
     .info { color: #38bdf8; }
@@ -50,29 +73,56 @@
   <div class="card">
     <h2>Cập Nhật Phần Mềm Từ Xa (OTA)</h2>
 
-    <label>GitHub Token (Chỉ cần nhập 1 lần trên máy này)</label>
+    <label>GitHub Token (Quyền Contents + Actions)</label>
     <div class="token-row">
       <input type="password" id="ghToken" placeholder="Dán github_pat_... hoặc ghp_...">
       <button class="btn-small" type="button" onclick="saveToken()">Lưu</button>
     </div>
 
-    <label>Thiết bị đích</label>
-    <select id="target">
-      <option value="esp32">ESP32-S3 RFID (Mạch chính)</option>
-      <option value="es3">ES3C28P (Màn hình cảm ứng)</option>
-    </select>
-
-    <label>Phiên bản (VD: 1.0.2)</label>
-    <input type="text" id="ver" placeholder="1.0.2">
-
-    <label>Chọn tệp Firmware (.bin) từ máy tính</label>
-    <div class="file-zone" onclick="document.getElementById('binFile').click()">
-      <span class="file-btn">Chọn tệp .bin từ máy tính</span>
-      <div class="file-info" id="fileInfo">Chưa có tệp nào được chọn</div>
+    <div class="grid-2">
+      <div>
+        <label>Thiết bị đích</label>
+        <select id="target">
+          <option value="esp32">ESP32-S3 RFID (Mạch chính)</option>
+          <option value="es3">ES3C28P (Màn hình cảm ứng)</option>
+        </select>
+      </div>
+      <div>
+        <label>Phiên bản (VD: 1.0.2)</label>
+        <input type="text" id="ver" placeholder="1.0.2">
+      </div>
     </div>
-    <input type="file" id="binFile" accept=".bin" onchange="onFileChange(this)">
 
-    <button class="btn-main" id="btnUpload" onclick="uploadAndNotify()">Tải Lên & Gửi Thông Báo OTA</button>
+    <div class="mode-tabs">
+      <button type="button" id="tabBtnFile" class="tab-btn active" onclick="switchMode('file')">📁 Tải file .bin từ máy</button>
+      <button type="button" id="tabBtnCode" class="tab-btn" onclick="switchMode('code')">💻 Code trực tiếp trên Web</button>
+    </div>
+
+    <!-- TAB 1: TẢI FILE .BIN TỪ MÁY TÍNH -->
+    <div id="panelFile" class="tab-panel active">
+      <label>Chọn tệp Firmware (.bin) đã xuất từ Arduino IDE</label>
+      <div class="file-zone" onclick="document.getElementById('binFile').click()">
+        <span class="file-btn">Chọn tệp .bin từ máy tính</span>
+        <div class="file-info" id="fileInfo">Chưa có tệp nào được chọn</div>
+      </div>
+      <input type="file" id="binFile" accept=".bin" onchange="onFileChange(this)">
+      <button class="btn-main" id="btnUpload" onclick="uploadAndNotify()">Tải Lên .bin & Gửi Thông Báo OTA</button>
+    </div>
+
+    <!-- TAB 2: CODE TRỰC TIẾP TRÊN WEB -->
+    <div id="panelCode" class="tab-panel">
+      <div class="editor-bar">
+        <label style="margin:0;">Mã nguồn Arduino (.ino)</label>
+        <div style="display:flex; gap:8px;">
+          <button class="btn-small" type="button" onclick="loadCodeFromGitHub()">📥 Nạp code hiện tại từ GitHub</button>
+          <button class="btn-small" type="button" onclick="document.getElementById('inoFile').click()">📂 Mở file .ino từ máy</button>
+        </div>
+      </div>
+      <input type="file" id="inoFile" accept=".ino,.cpp,.txt" onchange="loadLocalIno(this)">
+      <textarea id="codeEditor" spellcheck="false" placeholder="Dán code Arduino hoặc bấm 'Nạp code hiện tại từ GitHub' để chỉnh sửa..."></textarea>
+      <button class="btn-main btn-build" id="btnBuild" onclick="buildAndNotify()">⚙️ Lưu Code, Biên Dịch (Cloud) & Gửi OTA</button>
+    </div>
+
     <div id="log"></div>
   </div>
 
@@ -80,18 +130,37 @@
     const GH_OWNER  = "lehonganthien61633-lgtm";
     const GH_REPO   = "Diemdanh";
     const GH_BRANCH = "main";
+    const WORKFLOW  = "build_ota.yml";
     const FB_URL    = "https://rfid-project-c315c-default-rtdb.asia-southeast1.firebasedatabase.app/OTA.json";
 
-    // Tự nạp lại token đã lưu trên trình duyệt
     window.addEventListener("DOMContentLoaded", () => {
       const saved = localStorage.getItem("gh_ota_token");
       if (saved) document.getElementById("ghToken").value = saved;
+
+      // Hỗ trợ bấm phím Tab để thụt đầu dòng trong trình soạn thảo
+      const ed = document.getElementById("codeEditor");
+      ed.addEventListener("keydown", (e) => {
+        if (e.key === "Tab") {
+          e.preventDefault();
+          const s = ed.selectionStart, end = ed.selectionEnd;
+          ed.value = ed.value.substring(0, s) + "  " + ed.value.substring(end);
+          ed.selectionStart = ed.selectionEnd = s + 2;
+        }
+      });
     });
 
-    function setLog(msg, cls = "info") {
+    function switchMode(mode) {
+      document.getElementById("panelFile").classList.toggle("active", mode === "file");
+      document.getElementById("panelCode").classList.toggle("active", mode === "code");
+      document.getElementById("tabBtnFile").classList.toggle("active", mode === "file");
+      document.getElementById("tabBtnCode").classList.toggle("active", mode === "code");
+      setLog("", "info");
+    }
+
+    function setLog(html, cls = "info") {
       const el = document.getElementById("log");
       el.className = cls;
-      el.innerText = msg;
+      el.innerHTML = html;
     }
 
     function saveToken() {
@@ -108,13 +177,37 @@
       const info = document.getElementById("fileInfo");
       if (input.files && input.files[0]) {
         const f = input.files[0];
-        const sizeKB = (f.size / 1024).toFixed(1);
-        info.innerText = `${f.name} (${sizeKB} KB)`;
+        info.innerText = `${f.name} (${(f.size / 1024).toFixed(1)} KB)`;
         info.style.color = "#f1f5f9";
       } else {
         info.innerText = "Chưa có tệp nào được chọn";
         info.style.color = "#94a3b8";
       }
+    }
+
+    function loadLocalIno(input) {
+      const f = input.files && input.files[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        document.getElementById("codeEditor").value = reader.result;
+        setLog(`✓ Đã mở tệp ${f.name} vào trình soạn thảo.`, "ok");
+      };
+      reader.readAsText(f);
+    }
+
+    // Mã hóa / giải mã Base64 chuẩn UTF-8 (hỗ trợ tiếng Việt trong comment)
+    function utf8ToBase64(str) {
+      const bytes = new TextEncoder().encode(str);
+      let bin = "";
+      bytes.forEach(b => bin += String.fromCharCode(b));
+      return btoa(bin);
+    }
+
+    function base64ToUtf8(b64) {
+      const bin = atob(b64.replace(/\n/g, ""));
+      const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
+      return new TextDecoder().decode(bytes);
     }
 
     function fileToBase64(file) {
@@ -126,6 +219,35 @@
       });
     }
 
+    async function ghPutFile(token, filePath, base64Content, commitMsg) {
+      const apiUrl = `https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/contents/${filePath}`;
+      let sha = null;
+      const checkRes = await fetch(apiUrl, {
+        headers: { "Authorization": `Bearer ${token}`, "Accept": "application/vnd.github+json" }
+      });
+      if (checkRes.ok) {
+        const existing = await checkRes.json();
+        sha = existing.sha;
+      }
+      const bodyData = { message: commitMsg, content: base64Content, branch: GH_BRANCH };
+      if (sha) bodyData.sha = sha;
+
+      const res = await fetch(apiUrl, {
+        method: "PUT",
+        headers: {
+          "Authorization": `Bearer ${token}`,
+          "Accept": "application/vnd.github+json",
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(bodyData)
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.message || `GitHub HTTP ${res.status}`);
+      }
+    }
+
+    // ===== CHẾ ĐỘ 1: TẢI FILE .BIN TỪ MÁY TÍNH =====
     async function uploadAndNotify() {
       const token  = document.getElementById("ghToken").value.trim();
       const target = document.getElementById("target").value;
@@ -138,68 +260,128 @@
       if (!file)  return setLog("✕ Vui lòng chọn tệp .bin từ máy tính!", "err");
 
       localStorage.setItem("gh_ota_token", token);
-
       const safeVer  = ver.replace(/[^a-zA-Z0-9._-]/g, "_");
       const filePath = `firmware/${target}_v${safeVer}.bin`;
-      const apiUrl   = `https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/contents/${filePath}`;
       const rawUrl   = `https://raw.githubusercontent.com/${GH_OWNER}/${GH_REPO}/${GH_BRANCH}/${filePath}`;
 
       btn.disabled = true;
-
       try {
         setLog("1/3 Đang đọc tệp .bin từ máy tính...", "info");
         const base64Content = await fileToBase64(file);
 
-        // Kiểm tra xem file cùng tên đã tồn tại chưa để lấy SHA (ghi đè nếu trùng phiên bản)
         setLog("2/3 Đang tải tệp lên GitHub...", "info");
-        let sha = null;
-        const checkRes = await fetch(apiUrl, {
-          headers: {
-            "Authorization": `Bearer ${token}`,
-            "Accept": "application/vnd.github+json"
-          }
-        });
-        if (checkRes.ok) {
-          const existing = await checkRes.json();
-          sha = existing.sha;
-        }
+        await ghPutFile(token, filePath, base64Content, `OTA upload ${target} v${safeVer}`);
 
-        const bodyData = {
-          message: `OTA upload ${target} v${ver}`,
-          content: base64Content,
-          branch: GH_BRANCH
-        };
-        if (sha) bodyData.sha = sha;
-
-        const uploadRes = await fetch(apiUrl, {
+        setLog("3/3 Đang gửi thông báo OTA xuống Firebase...", "info");
+        const fbRes = await fetch(FB_URL, {
           method: "PUT",
+          body: JSON.stringify({ target, version: safeVer, url: rawUrl, notify: true })
+        });
+        if (!fbRes.ok) throw new Error("Lỗi ghi lên Firebase (Kiểm tra Rules)");
+
+        setLog(`✓ Hoàn tất! Đã tải <code>${filePath}</code> và báo xuống màn hình ES3C28P.`, "ok");
+      } catch (e) {
+        setLog("✕ Thất bại: " + e.message, "err");
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    // ===== CHẾ ĐỘ 2: CODE TRỰC TIẾP & BIÊN DỊCH TRÊN GITHUB ACTIONS =====
+    async function loadCodeFromGitHub() {
+      const target = document.getElementById("target").value;
+      const token  = document.getElementById("ghToken").value.trim();
+      const path   = `src/${target}/${target}.ino`;
+      setLog(`Đang tải <code>${path}</code> từ GitHub...`, "info");
+
+      try {
+        const headers = { "Accept": "application/vnd.github+json" };
+        if (token) headers["Authorization"] = `Bearer ${token}`;
+        const res = await fetch(`https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/contents/${path}?ref=${GH_BRANCH}`, { headers });
+        if (!res.ok) throw new Error("Chưa có file trên GitHub (bạn hãy dán code lần đầu rồi bấm Biên dịch).");
+        const data = await res.json();
+        document.getElementById("codeEditor").value = base64ToUtf8(data.content);
+        setLog(`✓ Đã nạp code <code>${path}</code> vào trình soạn thảo.`, "ok");
+      } catch (e) {
+        setLog("✕ " + e.message, "err");
+      }
+    }
+
+    async function getLatestRunId(token) {
+      const res = await fetch(`https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/actions/workflows/${WORKFLOW}/runs?per_page=1`, {
+        headers: { "Authorization": `Bearer ${token}`, "Accept": "application/vnd.github+json" }
+      });
+      if (!res.ok) return 0;
+      const data = await res.json();
+      return data.workflow_runs?.[0]?.id || 0;
+    }
+
+    async function buildAndNotify() {
+      const token  = document.getElementById("ghToken").value.trim();
+      const target = document.getElementById("target").value;
+      const ver    = document.getElementById("ver").value.trim();
+      const code   = document.getElementById("codeEditor").value;
+      const btn    = document.getElementById("btnBuild");
+
+      if (!token) return setLog("✕ Vui lòng nhập GitHub Token trước!", "err");
+      if (!ver)   return setLog("✕ Vui lòng nhập số phiên bản (VD: 1.0.2)!", "err");
+      if (!code.trim()) return setLog("✕ Trình soạn thảo đang trống!", "err");
+
+      localStorage.setItem("gh_ota_token", token);
+      const safeVer = ver.replace(/[^a-zA-Z0-9._-]/g, "_");
+      const srcPath = `src/${target}/${target}.ino`;
+
+      btn.disabled = true;
+      try {
+        setLog(`1/3 Đang lưu mã nguồn lên <code>${srcPath}</code>...`, "info");
+        await ghPutFile(token, srcPath, utf8ToBase64(code), `Update source ${target} v${safeVer}`);
+
+        const prevRunId = await getLatestRunId(token);
+
+        setLog("2/3 Đang kích hoạt máy chủ GitHub Actions để biên dịch...", "info");
+        const dispRes = await fetch(`https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/actions/workflows/${WORKFLOW}/dispatches`, {
+          method: "POST",
           headers: {
             "Authorization": `Bearer ${token}`,
             "Accept": "application/vnd.github+json",
             "Content-Type": "application/json"
           },
-          body: JSON.stringify(bodyData)
-        });
-
-        if (!uploadRes.ok) {
-          const errJson = await uploadRes.json().catch(() => ({}));
-          throw new Error(errJson.message || `Lỗi GitHub HTTP ${uploadRes.status}`);
-        }
-
-        setLog("3/3 Đang gửi thông báo OTA xuống Firebase...", "info");
-        const fbRes = await fetch(FB_URL, {
-          method: "PUT",
           body: JSON.stringify({
-            target: target,
-            version: ver,
-            url: rawUrl,
-            notify: true
+            ref: GH_BRANCH,
+            inputs: { target: target, version: safeVer }
           })
         });
+        if (!dispRes.ok) {
+          const err = await dispRes.json().catch(() => ({}));
+          throw new Error(err.message || `Không kích hoạt được Actions (Kiểm tra quyền Actions của Token & file ${WORKFLOW})`);
+        }
 
-        if (!fbRes.ok) throw new Error("Lỗi ghi lên Firebase (Kiểm tra Rules)");
-
-        setLog(`✓ Hoàn tất! Đã tải ${filePath} và báo xuống màn hình ES3C28P.`, "ok");
+        // Theo dõi tiến trình biên dịch (tối đa ~6 phút cho lần đầu tải core ESP32)
+        setLog("3/3 Đang chờ GitHub Actions bắt đầu biên dịch...", "info");
+        let run = null;
+        for (let i = 0; i < 72; i++) {
+          await new Promise(r => setTimeout(r, 5000));
+          const rRes = await fetch(`https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/actions/workflows/${WORKFLOW}/runs?per_page=1`, {
+            headers: { "Authorization": `Bearer ${token}`, "Accept": "application/vnd.github+json" }
+          });
+          if (!rRes.ok) continue;
+          const data = await rRes.json();
+          const latest = data.workflow_runs?.[0];
+          if (latest && latest.id !== prevRunId) {
+            run = latest;
+            const link = `<a href="${run.html_url}" target="_blank">Xem log chi tiết</a>`;
+            if (run.status === "completed") {
+              if (run.conclusion === "success") {
+                setLog(`✓ Biên dịch thành công! File .bin đã lên GitHub và báo chấm đỏ xuống màn hình ES3C28P. (${link})`, "ok");
+              } else {
+                setLog(`✕ Code có lỗi biên dịch (${run.conclusion})! ${link}`, "err");
+              }
+              return;
+            }
+            setLog(`3/3 Đang biên dịch trên GitHub (${run.status} - ${(i + 1) * 5}s)... ${link}`, "info");
+          }
+        }
+        setLog("⏳ Quá trình biên dịch đang chạy lâu hơn dự kiến. Hãy mở tab Actions trên GitHub để theo dõi tiếp.", "info");
       } catch (e) {
         setLog("✕ Thất bại: " + e.message, "err");
       } finally {
