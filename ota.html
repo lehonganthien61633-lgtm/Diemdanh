@@ -5,45 +5,206 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>OTA Firmware Manager</title>
   <style>
+    * { box-sizing: border-box; }
     body { font-family: 'Segoe UI', system-ui, sans-serif; background: #0b1120; color: #f1f5f9; padding: 20px; margin: 0; }
-    .card { max-width: 460px; margin: 24px auto; background: #131c31; border: 1px solid #1e293b; border-radius: 16px; padding: 22px; box-shadow: 0 12px 32px rgba(0,0,0,.45); }
+    .card { max-width: 480px; margin: 20px auto; background: #131c31; border: 1px solid #1e293b; border-radius: 16px; padding: 22px; box-shadow: 0 12px 32px rgba(0,0,0,.45); }
     h2 { margin: 0 0 16px 0; color: #06b6d4; font-size: 20px; text-align: center; }
     label { display: block; font-size: 12px; color: #94a3b8; margin-top: 14px; text-transform: uppercase; font-weight: 600; }
-    input, select { width: 100%; padding: 11px 12px; margin-top: 6px; border-radius: 10px; border: 1px solid #334155; background: #0f172a; color: #fff; box-sizing: border-box; font-size: 14px; }
-    button { width: 100%; padding: 13px; margin-top: 18px; border: none; border-radius: 10px; background: linear-gradient(135deg, #06b6d4, #3b82f6); color: #fff; font-weight: 700; font-size: 15px; cursor: pointer; }
-    #log { margin-top: 14px; font-size: 13px; text-align: center; color: #34d399; font-weight: 600; }
+    input[type="text"], input[type="password"], select {
+      width: 100%; padding: 11px 12px; margin-top: 6px; border-radius: 10px;
+      border: 1px solid #334155; background: #0f172a; color: #fff; font-size: 14px; outline: none;
+    }
+    input:focus, select:focus { border-color: #06b6d4; }
+
+    /* Khu vực nút chọn tệp từ máy tính */
+    .file-zone {
+      margin-top: 6px; padding: 16px; border: 1.5px dashed #06b6d4; border-radius: 12px;
+      background: rgba(6, 182, 212, 0.08); text-align: center; cursor: pointer; transition: .2s;
+    }
+    .file-zone:hover { background: rgba(6, 182, 212, 0.16); }
+    .file-btn {
+      display: inline-block; padding: 8px 16px; border-radius: 8px;
+      background: #06b6d4; color: #0b1120; font-weight: 700; font-size: 13px;
+    }
+    .file-info { margin-top: 8px; font-size: 13px; color: #94a3b8; word-break: break-all; }
+    input[type="file"] { display: none; }
+
+    .token-row { display: flex; gap: 8px; align-items: center; margin-top: 6px; }
+    .token-row input { margin-top: 0; flex: 1; }
+    .btn-small {
+      padding: 11px 12px; margin-top: 0; width: auto; border-radius: 10px;
+      background: #1e293b; color: #94a3b8; font-size: 12px; font-weight: 600; border: 1px solid #334155; cursor: pointer;
+    }
+    .btn-main {
+      width: 100%; padding: 13px; margin-top: 20px; border: none; border-radius: 10px;
+      background: linear-gradient(135deg, #06b6d4, #3b82f6); color: #fff; font-weight: 700; font-size: 15px; cursor: pointer;
+    }
+    .btn-main:disabled { opacity: 0.5; cursor: not-allowed; }
+    #log { margin-top: 14px; font-size: 13px; text-align: center; font-weight: 600; line-height: 1.5; }
+    .ok { color: #34d399; }
+    .err { color: #f87171; }
+    .info { color: #38bdf8; }
   </style>
 </head>
 <body>
   <div class="card">
     <h2>Cập Nhật Phần Mềm Từ Xa (OTA)</h2>
+
+    <label>GitHub Token (Chỉ cần nhập 1 lần trên máy này)</label>
+    <div class="token-row">
+      <input type="password" id="ghToken" placeholder="Dán github_pat_... hoặc ghp_...">
+      <button class="btn-small" type="button" onclick="saveToken()">Lưu</button>
+    </div>
+
     <label>Thiết bị đích</label>
     <select id="target">
       <option value="esp32">ESP32-S3 RFID (Mạch chính)</option>
       <option value="es3">ES3C28P (Màn hình cảm ứng)</option>
     </select>
+
     <label>Phiên bản (VD: 1.0.2)</label>
-    <input id="ver" placeholder="1.0.2">
-    <label>Link Raw file .bin trên GitHub</label>
-    <input id="url" placeholder="https://raw.githubusercontent.com/...">
-    <button onclick="pushOTA()">Gửi Thông Báo Cập Nhật</button>
+    <input type="text" id="ver" placeholder="1.0.2">
+
+    <label>Chọn tệp Firmware (.bin) từ máy tính</label>
+    <div class="file-zone" onclick="document.getElementById('binFile').click()">
+      <span class="file-btn">Chọn tệp .bin từ máy tính</span>
+      <div class="file-info" id="fileInfo">Chưa có tệp nào được chọn</div>
+    </div>
+    <input type="file" id="binFile" accept=".bin" onchange="onFileChange(this)">
+
+    <button class="btn-main" id="btnUpload" onclick="uploadAndNotify()">Tải Lên & Gửi Thông Báo OTA</button>
     <div id="log"></div>
   </div>
 
   <script>
-    const FB_URL = "https://rfid-project-c315c-default-rtdb.asia-southeast1.firebasedatabase.app/OTA.json";
-    async function pushOTA() {
-      const payload = {
-        target: document.getElementById('target').value,
-        version: document.getElementById('ver').value.trim(),
-        url: document.getElementById('url').value.trim(),
-        notify: true
-      };
-      if (!payload.version || !payload.url) return alert("Nhập đủ phiên bản và link .bin!");
-      const res = await fetch(FB_URL, { method: "PUT", body: JSON.stringify(payload) });
-      document.getElementById('log').innerText = res.ok
-        ? "✓ Đã gửi thông báo cập nhật xuống thiết bị!"
-        : "✕ Lỗi gửi dữ liệu lên Firebase (Kiểm tra Rules)!";
+    const GH_OWNER  = "lehonganthien61633-lgtm";
+    const GH_REPO   = "Diemdanh";
+    const GH_BRANCH = "main";
+    const FB_URL    = "https://rfid-project-c315c-default-rtdb.asia-southeast1.firebasedatabase.app/OTA.json";
+
+    // Tự nạp lại token đã lưu trên trình duyệt
+    window.addEventListener("DOMContentLoaded", () => {
+      const saved = localStorage.getItem("gh_ota_token");
+      if (saved) document.getElementById("ghToken").value = saved;
+    });
+
+    function setLog(msg, cls = "info") {
+      const el = document.getElementById("log");
+      el.className = cls;
+      el.innerText = msg;
+    }
+
+    function saveToken() {
+      const tk = document.getElementById("ghToken").value.trim();
+      if (!tk) {
+        localStorage.removeItem("gh_ota_token");
+        return setLog("Đã xóa GitHub Token khỏi trình duyệt.", "info");
+      }
+      localStorage.setItem("gh_ota_token", tk);
+      setLog("✓ Đã lưu GitHub Token vào trình duyệt này.", "ok");
+    }
+
+    function onFileChange(input) {
+      const info = document.getElementById("fileInfo");
+      if (input.files && input.files[0]) {
+        const f = input.files[0];
+        const sizeKB = (f.size / 1024).toFixed(1);
+        info.innerText = `${f.name} (${sizeKB} KB)`;
+        info.style.color = "#f1f5f9";
+      } else {
+        info.innerText = "Chưa có tệp nào được chọn";
+        info.style.color = "#94a3b8";
+      }
+    }
+
+    function fileToBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result.split(",")[1]);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function uploadAndNotify() {
+      const token  = document.getElementById("ghToken").value.trim();
+      const target = document.getElementById("target").value;
+      const ver    = document.getElementById("ver").value.trim();
+      const file   = document.getElementById("binFile").files[0];
+      const btn    = document.getElementById("btnUpload");
+
+      if (!token) return setLog("✕ Vui lòng nhập GitHub Token trước!", "err");
+      if (!ver)   return setLog("✕ Vui lòng nhập số phiên bản (VD: 1.0.2)!", "err");
+      if (!file)  return setLog("✕ Vui lòng chọn tệp .bin từ máy tính!", "err");
+
+      localStorage.setItem("gh_ota_token", token);
+
+      const safeVer  = ver.replace(/[^a-zA-Z0-9._-]/g, "_");
+      const filePath = `firmware/${target}_v${safeVer}.bin`;
+      const apiUrl   = `https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/contents/${filePath}`;
+      const rawUrl   = `https://raw.githubusercontent.com/${GH_OWNER}/${GH_REPO}/${GH_BRANCH}/${filePath}`;
+
+      btn.disabled = true;
+
+      try {
+        setLog("1/3 Đang đọc tệp .bin từ máy tính...", "info");
+        const base64Content = await fileToBase64(file);
+
+        // Kiểm tra xem file cùng tên đã tồn tại chưa để lấy SHA (ghi đè nếu trùng phiên bản)
+        setLog("2/3 Đang tải tệp lên GitHub...", "info");
+        let sha = null;
+        const checkRes = await fetch(apiUrl, {
+          headers: {
+            "Authorization": `Bearer ${token}`,
+            "Accept": "application/vnd.github+json"
+          }
+        });
+        if (checkRes.ok) {
+          const existing = await checkRes.json();
+          sha = existing.sha;
+        }
+
+        const bodyData = {
+          message: `OTA upload ${target} v${ver}`,
+          content: base64Content,
+          branch: GH_BRANCH
+        };
+        if (sha) bodyData.sha = sha;
+
+        const uploadRes = await fetch(apiUrl, {
+          method: "PUT",
+          headers: {
+            "Authorization": `Bearer ${token}`,
+            "Accept": "application/vnd.github+json",
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify(bodyData)
+        });
+
+        if (!uploadRes.ok) {
+          const errJson = await uploadRes.json().catch(() => ({}));
+          throw new Error(errJson.message || `Lỗi GitHub HTTP ${uploadRes.status}`);
+        }
+
+        setLog("3/3 Đang gửi thông báo OTA xuống Firebase...", "info");
+        const fbRes = await fetch(FB_URL, {
+          method: "PUT",
+          body: JSON.stringify({
+            target: target,
+            version: ver,
+            url: rawUrl,
+            notify: true
+          })
+        });
+
+        if (!fbRes.ok) throw new Error("Lỗi ghi lên Firebase (Kiểm tra Rules)");
+
+        setLog(`✓ Hoàn tất! Đã tải ${filePath} và báo xuống màn hình ES3C28P.`, "ok");
+      } catch (e) {
+        setLog("✕ Thất bại: " + e.message, "err");
+      } finally {
+        btn.disabled = false;
+      }
     }
   </script>
 </body>
