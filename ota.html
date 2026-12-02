@@ -92,22 +92,34 @@
     .tab-btn.ide-launch:hover { background: #00878f; color: #fff; }
 
     .file-zone {
-      margin-top: 8px; padding: 14px; border: 1.5px dashed #06b6d4; border-radius: 12px;
+      margin-top: 8px; padding: 18px 14px; border: 1.5px dashed #06b6d4; border-radius: 12px;
       background: rgba(6, 182, 212, 0.08); text-align: center; cursor: pointer; transition: .2s;
     }
     .file-zone:hover { background: rgba(6, 182, 212, 0.16); }
     .file-zone.es3 { border-color: #f59e0b; background: rgba(245, 158, 11, 0.08); }
     .file-zone.es3:hover { background: rgba(245, 158, 11, 0.16); }
-    .file-zone.ino {
-      margin-top: 8px; padding: 11px 14px;
-      border-color: #14b8a6; background: rgba(20, 184, 166, 0.08);
-    }
-    .file-zone.ino:hover { background: rgba(20, 184, 166, 0.16); }
-    .file-btn { display: inline-block; padding: 7px 14px; border-radius: 8px; background: #06b6d4; color: #0b1120; font-weight: 700; font-size: 12.5px; }
+    .file-btn { display: inline-block; padding: 8px 16px; border-radius: 8px; background: #06b6d4; color: #0b1120; font-weight: 700; font-size: 13px; }
     .file-zone.es3 .file-btn { background: #f59e0b; }
-    .file-zone.ino .file-btn { background: #14b8a6; font-size: 12px; padding: 6px 12px; }
-    .file-info { margin-top: 6px; font-size: 12px; color: #94a3b8; word-break: break-all; }
+    .file-info { margin-top: 9px; font-size: 12px; color: #94a3b8; word-break: break-all; }
     .file-hint { margin-top: 8px; font-size: 11.5px; color: #94a3b8; line-height: 1.5; }
+    .picked-list { display: flex; flex-direction: column; gap: 5px; margin-top: 4px; text-align: left; }
+    .picked-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      background: rgba(15, 23, 42, 0.85); border: 1px solid #334155; border-radius: 7px;
+      padding: 5px 8px; font-size: 12px; color: #f1f5f9;
+    }
+    .picked-left { display: flex; align-items: center; gap: 6px; min-width: 0; }
+    .picked-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .picked-tag {
+      font-size: 10px; font-weight: 800; padding: 1px 5px; border-radius: 4px; flex-shrink: 0;
+    }
+    .picked-tag.bin { background: rgba(6, 182, 212, 0.22); color: #22d3ee; }
+    .picked-tag.ino { background: rgba(20, 184, 166, 0.22); color: #2dd4bf; }
+    .picked-rm {
+      background: transparent; border: none; color: #f87171; font-weight: 800;
+      cursor: pointer; padding: 0 4px; font-size: 13px; line-height: 1; flex-shrink: 0;
+    }
+    .picked-rm:hover { color: #fecaca; }
     input[type="file"] { display: none; }
 
     .btn-main {
@@ -649,56 +661,39 @@
     <div class="ver-err-msg" id="mainVerErr"></div>
 
     <div class="mode-tabs">
-      <button type="button" class="tab-btn active">📁 Tải file .bin / .ino</button>
+      <button type="button" class="tab-btn active">📁 Tải tệp từ máy tính</button>
       <button type="button" class="tab-btn ide-launch" onclick="openIdeWindow()">💻 Mở Arduino Web IDE</button>
     </div>
 
-    <!-- CHỌN 1 MẠCH (.BIN VÀ/HOẶC .INO) -->
+    <!-- CHỌN 1 MẠCH (GOM .BIN & .INO) -->
     <div id="singleFileWrap">
-      <label>Chọn tệp Firmware (.bin) và/hoặc Mã nguồn (.ino)</label>
-      <div class="file-zone" onclick="document.getElementById('binFile').click()">
-        <span class="file-btn">Chọn tệp .bin từ máy tính</span>
-        <div class="file-info" id="fileInfo">Chưa có tệp .bin nào được chọn</div>
+      <label>Chọn tệp từ máy tính (.bin và/hoặc .ino)</label>
+      <div class="file-zone" onclick="document.getElementById('fileInputSingle').click()">
+        <span class="file-btn">Chọn tệp từ máy tính</span>
+        <div class="file-info" id="fileInfoSingle">Chưa có tệp nào được chọn (.bin / .ino)</div>
       </div>
-      <input type="file" id="binFile" accept=".bin" onchange="onFileChange(this, 'fileInfo', 'Chưa có tệp .bin nào được chọn')">
-
-      <div class="file-zone ino" onclick="document.getElementById('inoUploadSingle').click()">
-        <span class="file-btn">+ Chọn tệp mã nguồn .ino (Đồng bộ IDE / Cloud Build)</span>
-        <div class="file-info" id="inoInfoSingle">Tùy chọn — chọn kèm .bin để đồng bộ IDE, hoặc chọn riêng .ino để tự biên dịch</div>
-      </div>
-      <input type="file" id="inoUploadSingle" accept=".ino,.cpp" onchange="onFileChange(this, 'inoInfoSingle', 'Tùy chọn — chọn kèm .bin để đồng bộ IDE, hoặc chọn riêng .ino để tự biên dịch')">
+      <input type="file" id="fileInputSingle" accept=".bin,.ino,.cpp" multiple onchange="onUnifiedFilesPicked('single', this)">
+      <div class="file-hint">Có thể chọn <b>.bin</b>, chọn <b>.ino</b> (tự biên dịch), hoặc chọn <b>cả 2 tệp</b> cùng lúc để nạp nhanh & đồng bộ Web IDE.</div>
     </div>
 
-    <!-- CHỌN 2 MẠCH CÙNG LÚC (.BIN VÀ/HOẶC .INO) -->
+    <!-- CHỌN 2 MẠCH CÙNG LÚC (MỖI MẠCH 1 Ô GOM .BIN & .INO) -->
     <div id="dualFileWrap" style="display:none;">
       <div class="grid-2">
         <div>
           <label style="color:#38bdf8;">1. ESP32-S3 RFID</label>
-          <div class="file-zone" onclick="document.getElementById('binFileEsp32').click()">
-            <span class="file-btn">Chọn .bin RFID</span>
-            <div class="file-info" id="fileInfoEsp32">Chưa chọn .bin</div>
+          <div class="file-zone" onclick="document.getElementById('fileInputEsp32').click()">
+            <span class="file-btn">Chọn tệp từ máy tính</span>
+            <div class="file-info" id="fileInfoEsp32">Chưa có tệp nào được chọn (.bin / .ino)</div>
           </div>
-          <input type="file" id="binFileEsp32" accept=".bin" onchange="onFileChange(this, 'fileInfoEsp32', 'Chưa chọn .bin')">
-
-          <div class="file-zone ino" onclick="document.getElementById('inoUploadEsp32').click()">
-            <span class="file-btn">+ Chọn .ino RFID</span>
-            <div class="file-info" id="inoInfoEsp32">Chưa chọn .ino (Tùy chọn)</div>
-          </div>
-          <input type="file" id="inoUploadEsp32" accept=".ino,.cpp" onchange="onFileChange(this, 'inoInfoEsp32', 'Chưa chọn .ino (Tùy chọn)')">
+          <input type="file" id="fileInputEsp32" accept=".bin,.ino,.cpp" multiple onchange="onUnifiedFilesPicked('esp32', this)">
         </div>
         <div>
           <label style="color:#fbbf24;">2. ES3C28P (LCD)</label>
-          <div class="file-zone es3" onclick="document.getElementById('binFileEs3').click()">
-            <span class="file-btn">Chọn .bin ES3</span>
-            <div class="file-info" id="fileInfoEs3">Chưa chọn .bin</div>
+          <div class="file-zone es3" onclick="document.getElementById('fileInputEs3').click()">
+            <span class="file-btn">Chọn tệp từ máy tính</span>
+            <div class="file-info" id="fileInfoEs3">Chưa có tệp nào được chọn (.bin / .ino)</div>
           </div>
-          <input type="file" id="binFileEs3" accept=".bin" onchange="onFileChange(this, 'fileInfoEs3', 'Chưa chọn .bin')">
-
-          <div class="file-zone ino" onclick="document.getElementById('inoUploadEs3').click()">
-            <span class="file-btn">+ Chọn .ino ES3</span>
-            <div class="file-info" id="inoInfoEs3">Chưa chọn .ino (Tùy chọn)</div>
-          </div>
-          <input type="file" id="inoUploadEs3" accept=".ino,.cpp" onchange="onFileChange(this, 'inoInfoEs3', 'Chưa chọn .ino (Tùy chọn)')">
+          <input type="file" id="fileInputEs3" accept=".bin,.ino,.cpp" multiple onchange="onUnifiedFilesPicked('es3', this)">
         </div>
       </div>
       <div class="file-hint">Mỗi mạch có thể chọn <b>.bin</b>, chọn <b>.bin + .ino</b> (đồng bộ Web IDE), hoặc chỉ chọn <b>.ino</b> (tự biên dịch trên GitHub Actions).</div>
@@ -1067,6 +1062,13 @@
       es3: { ...DEFAULT_BOARD_OPTS }
     };
 
+    // Lưu tệp .bin và .ino cho các ô chọn gộp
+    let selectedFiles = {
+      single: { bin: null, ino: null },
+      esp32:  { bin: null, ino: null },
+      es3:    { bin: null, ino: null }
+    };
+
     // Biến Tìm & Thay thế
     let findCaseSensitive = false;
     let findMatches = [];
@@ -1074,8 +1076,8 @@
     let findMarkers = [];
 
     // Biến Quản lý Library
-    let libEntries = []; // Danh sách tên / URL trong src/libraries.txt
-    let libZips    = []; // Danh sách file .zip trong libraries/
+    let libEntries = [];
+    let libZips    = [];
 
     window.addEventListener("DOMContentLoaded", () => {
       const savedTk = localStorage.getItem("gh_ota_token");
@@ -1152,6 +1154,86 @@
       ideLog("Sẵn sàng. Dùng <b>📚 Nạp Library</b> để thêm thư viện, <b>Ctrl+F</b> tìm/thay thế, bấm <b>→</b> nạp 1 mạch hoặc <b>⚡ Nạp cả 2</b>.", "info");
     });
 
+    // ===== QUẢN LÝ Ô CHỌN TỆP GỘP (.BIN / .INO) =====
+    function getInfoElId(slotKey) {
+      if (slotKey === "esp32") return "fileInfoEsp32";
+      if (slotKey === "es3") return "fileInfoEs3";
+      return "fileInfoSingle";
+    }
+
+    function renderSelectedSlot(slotKey) {
+      const slot = selectedFiles[slotKey];
+      const infoEl = document.getElementById(getInfoElId(slotKey));
+      if (!infoEl) return;
+
+      if (!slot.bin && !slot.ino) {
+        infoEl.innerHTML = "Chưa có tệp nào được chọn (.bin / .ino)";
+        infoEl.style.color = "#94a3b8";
+        return;
+      }
+
+      let html = '<div class="picked-list">';
+      if (slot.bin) {
+        html += `<div class="picked-item">
+          <span class="picked-left"><span class="picked-tag bin">BIN</span><span class="picked-name">${escapeHtml(slot.bin.name)} (${(slot.bin.size / 1024).toFixed(1)} KB)</span></span>
+          <button type="button" class="picked-rm" title="Bỏ tệp .bin" onclick="clearPickedFile(event, '${slotKey}', 'bin')">×</button>
+        </div>`;
+      }
+      if (slot.ino) {
+        html += `<div class="picked-item">
+          <span class="picked-left"><span class="picked-tag ino">INO</span><span class="picked-name">${escapeHtml(slot.ino.name)} (${(slot.ino.size / 1024).toFixed(1)} KB)</span></span>
+          <button type="button" class="picked-rm" title="Bỏ tệp .ino" onclick="clearPickedFile(event, '${slotKey}', 'ino')">×</button>
+        </div>`;
+      }
+      html += "</div>";
+      infoEl.innerHTML = html;
+      infoEl.style.color = "#f1f5f9";
+    }
+
+    function onUnifiedFilesPicked(slotKey, input) {
+      const files = Array.from(input.files || []);
+      input.value = "";
+      if (!files.length) return;
+
+      const slot = selectedFiles[slotKey];
+      let ignored = [];
+      for (const f of files) {
+        const low = f.name.toLowerCase();
+        if (low.endsWith(".bin")) {
+          slot.bin = f;
+        } else if (low.endsWith(".ino") || low.endsWith(".cpp")) {
+          slot.ino = f;
+        } else {
+          ignored.push(f.name);
+        }
+      }
+      renderSelectedSlot(slotKey);
+      if (ignored.length) {
+        setLog(`⚠️ Bỏ qua tệp không hỗ trợ: ${escapeHtml(ignored.join(", "))} (chỉ nhận .bin, .ino, .cpp).`, "err");
+      }
+    }
+
+    function clearPickedFile(ev, slotKey, kind) {
+      if (ev) ev.stopPropagation();
+      if (selectedFiles[slotKey]) {
+        selectedFiles[slotKey][kind] = null;
+        renderSelectedSlot(slotKey);
+      }
+    }
+
+    function resetUploadInputs() {
+      selectedFiles.single = { bin: null, ino: null };
+      selectedFiles.esp32  = { bin: null, ino: null };
+      selectedFiles.es3    = { bin: null, ino: null };
+      ["fileInputSingle", "fileInputEsp32", "fileInputEs3"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = "";
+      });
+      renderSelectedSlot("single");
+      renderSelectedSlot("esp32");
+      renderSelectedSlot("es3");
+    }
+
     // ===== QUẢN LÝ & NẠP LIBRARY (CLOUD ARDUINO CLI) =====
     function setLibStatus(msg, cls = "info") {
       const el = document.getElementById("libStatusMsg");
@@ -1209,13 +1291,11 @@
       document.getElementById("libListContainer").innerHTML = '<div class="lib-empty">Đang đồng bộ danh sách thư viện từ GitHub...</div>';
 
       try {
-        // 1. Đọc src/libraries.txt
         const txt = await ghGetTextFile(token, LIB_TXT_PATH);
         libEntries = txt
           ? txt.split(/\r?\n/).map(s => s.trim()).filter(s => s && !s.startsWith("#"))
           : [];
 
-        // 2. Đọc thư mục libraries/*.zip
         libZips = [];
         const res = await fetch(`https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/contents/libraries?ref=${GH_BRANCH}`, {
           headers, cache: "no-store"
@@ -2120,38 +2200,6 @@
       fetchExistingVersions(false);
     }
 
-    function onFileChange(input, infoId, emptyText = "Chưa có tệp nào được chọn") {
-      const info = document.getElementById(infoId);
-      if (input.files && input.files[0]) {
-        const f = input.files[0];
-        info.innerText = `${f.name} (${(f.size / 1024).toFixed(1)} KB)`;
-        info.style.color = "#f1f5f9";
-      } else {
-        info.innerText = emptyText;
-        info.style.color = "#94a3b8";
-      }
-    }
-
-    function resetUploadInputs() {
-      const fields = [
-        ["binFile",         "fileInfo",      "Chưa có tệp .bin nào được chọn"],
-        ["inoUploadSingle", "inoInfoSingle", "Tùy chọn — chọn kèm .bin để đồng bộ IDE, hoặc chọn riêng .ino để tự biên dịch"],
-        ["binFileEsp32",    "fileInfoEsp32", "Chưa chọn .bin"],
-        ["inoUploadEsp32",  "inoInfoEsp32",  "Chưa chọn .ino (Tùy chọn)"],
-        ["binFileEs3",      "fileInfoEs3",   "Chưa chọn .bin"],
-        ["inoUploadEs3",    "inoInfoEs3",    "Chưa chọn .ino (Tùy chọn)"]
-      ];
-      fields.forEach(([inputId, infoId, defaultText]) => {
-        const inp = document.getElementById(inputId);
-        const inf = document.getElementById(infoId);
-        if (inp) inp.value = "";
-        if (inf) {
-          inf.innerText = defaultText;
-          inf.style.color = "#94a3b8";
-        }
-      });
-    }
-
     function loadLocalIno(input) {
       const f = input.files && input.files[0];
       if (!f) return;
@@ -2304,19 +2352,16 @@
 
       const tasks = [];
       if (target === "both") {
-        const bin1 = document.getElementById("binFileEsp32").files[0] || null;
-        const ino1 = document.getElementById("inoUploadEsp32").files[0] || null;
-        const bin2 = document.getElementById("binFileEs3").files[0] || null;
-        const ino2 = document.getElementById("inoUploadEs3").files[0] || null;
-        if (!bin1 && !ino1) return setLog("✕ Vui lòng chọn tệp .bin hoặc .ino cho ESP32-S3 RFID!", "err");
-        if (!bin2 && !ino2) return setLog("✕ Vui lòng chọn tệp .bin hoặc .ino cho ES3C28P!", "err");
-        tasks.push({ target: "esp32", binFile: bin1, inoFile: ino1, ver: resolveVersionOf("esp32") });
-        tasks.push({ target: "es3",   binFile: bin2, inoFile: ino2, ver: resolveVersionOf("es3") });
+        const s1 = selectedFiles.esp32;
+        const s2 = selectedFiles.es3;
+        if (!s1.bin && !s1.ino) return setLog("✕ Vui lòng chọn tệp .bin hoặc .ino cho ESP32-S3 RFID!", "err");
+        if (!s2.bin && !s2.ino) return setLog("✕ Vui lòng chọn tệp .bin hoặc .ino cho ES3C28P!", "err");
+        tasks.push({ target: "esp32", binFile: s1.bin, inoFile: s1.ino, ver: resolveVersionOf("esp32") });
+        tasks.push({ target: "es3",   binFile: s2.bin, inoFile: s2.ino, ver: resolveVersionOf("es3") });
       } else {
-        const bin = document.getElementById("binFile").files[0] || null;
-        const ino = document.getElementById("inoUploadSingle").files[0] || null;
-        if (!bin && !ino) return setLog("✕ Vui lòng chọn ít nhất tệp .bin hoặc .ino từ máy tính!", "err");
-        tasks.push({ target, binFile: bin, inoFile: ino, ver: resolveVersionOf(target) });
+        const s = selectedFiles.single;
+        if (!s.bin && !s.ino) return setLog("✕ Vui lòng chọn ít nhất tệp .bin hoặc .ino từ máy tính!", "err");
+        tasks.push({ target, binFile: s.bin, inoFile: s.ino, ver: resolveVersionOf(target) });
       }
 
       const binTasks   = tasks.filter(t => t.binFile);
