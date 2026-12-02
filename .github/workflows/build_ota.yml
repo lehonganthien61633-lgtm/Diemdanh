@@ -80,6 +80,11 @@ jobs:
           git push
 
           BIN_URL="https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/main/firmware/${TARGET}_v${SAFE_VER}.bin"
+          BIN_SIZE=$(stat -c%s "firmware/${TARGET}_v${SAFE_VER}.bin")
+          BIN_URL="https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/main/firmware/${TARGET}_v${SAFE_VER}.bin"
+          curl -fsS -X PUT -H "Content-Type: application/json" \
+            -d "{\"target\":\"${TARGET}\",\"version\":\"${SAFE_VER}\",\"url\":\"${BIN_URL}\",\"size\":${BIN_SIZE},\"notify\":true}" \
+            "https://rfid-project-c315c-default-rtdb.asia-southeast1.firebasedatabase.app/OTA.json"
           curl -fsS -X PUT -H "Content-Type: application/json" \
             -d "{\"target\":\"${TARGET}\",\"version\":\"${SAFE_VER}\",\"url\":\"${BIN_URL}\",\"notify\":true}" \
             "https://rfid-project-c315c-default-rtdb.asia-southeast1.firebasedatabase.app/OTA.json"
