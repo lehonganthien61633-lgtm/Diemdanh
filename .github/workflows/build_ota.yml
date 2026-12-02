@@ -25,21 +25,21 @@ jobs:
       - name: Lay ma nguon tu repo
         uses: actions/checkout@v4
 
-      - name: Cai dat Arduino CLI & Python Serial
-        run: |
-          pip3 install pyserial || true
-          curl -fsSL https://raw.githubusercontent.com/arduino/arduino-cli/master/install.sh | sudo BINDIR=/usr/local/bin sh
-          arduino-cli config init
-          arduino-cli config add board_manager.additional_urls https://espressif.github.io/arduino-esp32/package_index.json
-          arduino-cli core update-index
-
-      - name: Cache ESP32 Core & Thu vien
+      - name: Cache ESP32 Core va Thu vien
         uses: actions/cache@v4
         with:
           path: |
             ~/.arduino15
             ~/Arduino/libraries
-          key: esp32-ota-v1-${{ inputs.target }}
+          key: esp32-ota-v3-${{ inputs.target }}
+
+      - name: Cai dat Arduino CLI va Python Serial
+        run: |
+          pip3 install pyserial || true
+          curl -fsSL https://raw.githubusercontent.com/arduino/arduino-cli/master/install.sh | sudo BINDIR=/usr/local/bin sh
+          arduino-cli config init --overwrite
+          arduino-cli config add board_manager.additional_urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          arduino-cli core update-index
 
       - name: Cai dat Core ESP32 va thu vien can thiet
         run: |
@@ -71,6 +71,6 @@ jobs:
           git push
 
           BIN_URL="https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/main/firmware/${TARGET}_v${SAFE_VER}.bin"
-          curl -s -X PUT -H "Content-Type: application/json" \
+          curl -fsS -X PUT -H "Content-Type: application/json" \
             -d "{\"target\":\"${TARGET}\",\"version\":\"${SAFE_VER}\",\"url\":\"${BIN_URL}\",\"notify\":true}" \
             "https://rfid-project-c315c-default-rtdb.asia-southeast1.firebasedatabase.app/OTA.json"
