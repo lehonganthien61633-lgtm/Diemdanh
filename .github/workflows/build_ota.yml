@@ -1,0 +1,76 @@
+name: Build and Push OTA
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: 'Thiet bi dich (esp32 hoac es3)'
+        required: true
+        type: choice
+        options:
+          - esp32
+          - es3
+      version:
+        description: 'Phien ban (VD: 1.0.2)'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Lay ma nguon tu repo
+        uses: actions/checkout@v4
+
+      - name: Cai dat Arduino CLI & Python Serial
+        run: |
+          pip3 install pyserial || true
+          curl -fsSL https://raw.githubusercontent.com/arduino/arduino-cli/master/install.sh | sudo BINDIR=/usr/local/bin sh
+          arduino-cli config init
+          arduino-cli config add board_manager.additional_urls https://espressif.github.io/arduino-esp32/package_index.json
+          arduino-cli core update-index
+
+      - name: Cache ESP32 Core & Thu vien
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.arduino15
+            ~/Arduino/libraries
+          key: esp32-ota-v1-${{ inputs.target }}
+
+      - name: Cai dat Core ESP32 va thu vien can thiet
+        run: |
+          arduino-cli core install esp32:esp32
+          if [ "${{ inputs.target }}" = "esp32" ]; then
+            arduino-cli lib install "Firebase Arduino Client Library for ESP8266 and ESP32" "MFRC522" "Rtc by Makuna"
+          else
+            arduino-cli lib install "LovyanGFX"
+          fi
+
+      - name: Bien dich Firmware (.bin)
+        run: |
+          FQBN="esp32:esp32:esp32s3:CDCOnBoot=cdc,FlashSize=16M,PartitionScheme=app3M_fat9M_16MB,PSRAM=opi"
+          arduino-cli compile --fqbn "$FQBN" --output-dir build_out "src/${{ inputs.target }}"
+
+      - name: Luu file .bin vao repo va bao Firebase OTA
+        run: |
+          TARGET="${{ inputs.target }}"
+          RAW_VER="${{ inputs.version }}"
+          SAFE_VER=$(echo "$RAW_VER" | tr -cd 'a-zA-Z0-9._-')
+          mkdir -p firmware
+          cp "build_out/${TARGET}.ino.bin" "firmware/${TARGET}_v${SAFE_VER}.bin"
+
+          git config user.name "OTA Builder Bot"
+          git config user.email "ota-bot@users.noreply.github.com"
+          git add "firmware/${TARGET}_v${SAFE_VER}.bin"
+          git commit -m "OTA build ${TARGET} v${SAFE_VER}" || echo "File khong thay doi"
+          git pull --rebase origin main
+          git push
+
+          BIN_URL="https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/main/firmware/${TARGET}_v${SAFE_VER}.bin"
+          curl -s -X PUT -H "Content-Type: application/json" \
+            -d "{\"target\":\"${TARGET}\",\"version\":\"${SAFE_VER}\",\"url\":\"${BIN_URL}\",\"notify\":true}" \
+            "https://rfid-project-c315c-default-rtdb.asia-southeast1.firebasedatabase.app/OTA.json"
