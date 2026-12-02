@@ -1299,7 +1299,6 @@ delay(50);
   WiFi.mode(WIFI_STA); WiFi.disconnect(); delay(100);
   WiFi.setTxPower(WIFI_POWER_11dBm);
   WiFi.setSleep(false);
-  }
   if (savedSSID == "" || !isAdminConfigured) {
     startSetupMode();
     return;
