@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OTA Firmware Manager</title>
+  <style>
+    body { font-family: 'Segoe UI', system-ui, sans-serif; background: #0b1120; color: #f1f5f9; padding: 20px; margin: 0; }
+    .card { max-width: 460px; margin: 24px auto; background: #131c31; border: 1px solid #1e293b; border-radius: 16px; padding: 22px; box-shadow: 0 12px 32px rgba(0,0,0,.45); }
+    h2 { margin: 0 0 16px 0; color: #06b6d4; font-size: 20px; text-align: center; }
+    label { display: block; font-size: 12px; color: #94a3b8; margin-top: 14px; text-transform: uppercase; font-weight: 600; }
+    input, select { width: 100%; padding: 11px 12px; margin-top: 6px; border-radius: 10px; border: 1px solid #334155; background: #0f172a; color: #fff; box-sizing: border-box; font-size: 14px; }
+    button { width: 100%; padding: 13px; margin-top: 18px; border: none; border-radius: 10px; background: linear-gradient(135deg, #06b6d4, #3b82f6); color: #fff; font-weight: 700; font-size: 15px; cursor: pointer; }
+    #log { margin-top: 14px; font-size: 13px; text-align: center; color: #34d399; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>Cập Nhật Phần Mềm Từ Xa (OTA)</h2>
+    <label>Thiết bị đích</label>
+    <select id="target">
+      <option value="esp32">ESP32-S3 RFID (Mạch chính)</option>
+      <option value="es3">ES3C28P (Màn hình cảm ứng)</option>
+    </select>
+    <label>Phiên bản (VD: 1.0.2)</label>
+    <input id="ver" placeholder="1.0.2">
+    <label>Link Raw file .bin trên GitHub</label>
+    <input id="url" placeholder="https://raw.githubusercontent.com/...">
+    <button onclick="pushOTA()">Gửi Thông Báo Cập Nhật</button>
+    <div id="log"></div>
+  </div>
+
+  <script>
+    const FB_URL = "https://rfid-project-c315c-default-rtdb.asia-southeast1.firebasedatabase.app/OTA.json";
+    async function pushOTA() {
+      const payload = {
+        target: document.getElementById('target').value,
+        version: document.getElementById('ver').value.trim(),
+        url: document.getElementById('url').value.trim(),
+        notify: true
+      };
+      if (!payload.version || !payload.url) return alert("Nhập đủ phiên bản và link .bin!");
+      const res = await fetch(FB_URL, { method: "PUT", body: JSON.stringify(payload) });
+      document.getElementById('log').innerText = res.ok
+        ? "✓ Đã gửi thông báo cập nhật xuống thiết bị!"
+        : "✕ Lỗi gửi dữ liệu lên Firebase (Kiểm tra Rules)!";
+    }
+  </script>
+</body>
+</html>
