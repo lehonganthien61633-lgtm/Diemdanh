@@ -401,8 +401,8 @@
         </select>
       </div>
       <div>
-        <label>Phiên bản mới (VD: 1.0.2)</label>
-        <input type="text" id="ver" placeholder="1.0.2" oninput="syncVersion(this.value)">
+        <label>Phiên bản mới (Để trống = Tự tăng)</label>
+        <input type="text" id="ver" placeholder="Để trống → 1.0.0" oninput="syncVersion(this.value)">
       </div>
     </div>
 
@@ -578,7 +578,7 @@
 
       <div class="ide-toolbar-group">
         <span style="font-size:12px; color:#94a3b8;">Ver:</span>
-        <input type="text" id="ideVer" class="ide-ver-input" placeholder="1.0.2" oninput="syncVersion(this.value)">
+        <input type="text" id="ideVer" class="ide-ver-input" placeholder="1.0.0" oninput="syncVersion(this.value)">
         <span class="ide-ver-pill" id="ideVerStatus" title="Phiên bản gần nhất trên GitHub">Latest: ...</span>
       </div>
 
@@ -698,7 +698,6 @@
       const savedTk = localStorage.getItem("gh_ota_token");
       if (savedTk) document.getElementById("ghToken").value = savedTk;
 
-      // Nạp cấu hình Tools đã lưu cho từng board
       try {
         const savedOpts = JSON.parse(localStorage.getItem("ota_board_opts") || "null");
         if (savedOpts) {
@@ -707,7 +706,6 @@
         }
       } catch (e) {}
 
-      // Khởi tạo CodeMirror
       if (typeof CodeMirror !== "undefined") {
         cmEditor = CodeMirror.fromTextArea(document.getElementById("codeEditor"), {
           mode: "text/x-c++src",
@@ -729,7 +727,6 @@
         ed.addEventListener("input", () => setDirty(true));
       }
 
-      // Phím tắt Ctrl+T (Auto Format) khi mở IDE
       document.addEventListener("keydown", (e) => {
         if (document.getElementById("ideOverlay").classList.contains("open")) {
           if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "t") {
@@ -739,7 +736,6 @@
         }
       });
 
-      // Đóng menu Tools khi bấm ra ngoài
       document.addEventListener("click", (e) => {
         if (!e.target.closest("#toolsMenuWrap")) closeToolsMenu();
       });
@@ -819,9 +815,9 @@
     function showInstalledLibraries() {
       const t = document.getElementById("ideTarget").value;
       if (t === "esp32") {
-        ideLog("Thư viện cài sẵn cho esp32.ino trên Cloud: <b>Firebase ESP Client</b>, <b>MFRC522</b>, <b>Rtc by Makuna</b>, WiFi, SD_MMC, HTTPUpdate.", "info");
+        ideLog("Thư viện cài sẵn cho esp32.ino trên Cloud: <b>Firebase ESP Client</b>, <b>MFRC522</b>, <b>Rtc by Makuna</b>, WiFi, SD_MMC, FFat, HTTPUpdate.", "info");
       } else {
-        ideLog("Thư viện cài sẵn cho es3.ino trên Cloud: <b>LovyanGFX</b>, WiFi, HTTPClient, HTTPUpdate.", "info");
+        ideLog("Thư viện cài sẵn cho es3.ino trên Cloud: <b>LovyanGFX</b>, WiFi, FFat, HTTPClient, HTTPUpdate.", "info");
       }
     }
 
@@ -846,7 +842,8 @@
       }
       return 0;
     }
-function suggestNextVersion(latest, list = []) {
+
+    function suggestNextVersion(latest, list = []) {
       let cand = "1.0.0";
       if (latest) {
         const m = latest.match(/^(.*?)(\d+)$/);
@@ -890,9 +887,8 @@ function suggestNextVersion(latest, list = []) {
             existingVersions.esp32.sort(compareVersions);
             existingVersions.es3.sort(compareVersions);
           }
-          syncVersion("");
         }
-        
+        updateVersionUI();
         if (logToIde) {
           const t = document.getElementById("ideTarget").value;
           const list = existingVersions[t];
@@ -987,7 +983,7 @@ function suggestNextVersion(latest, list = []) {
       if (state === "fail") fill.classList.add("fail");
     }
 
-    // ===== EDITOR & AUTO FORMAT (HỖ TRỢ RAW STRING HTML R"=====(...)=====") =====
+    // ===== EDITOR & AUTO FORMAT =====
     function getCode() {
       return cmEditor ? cmEditor.getValue() : document.getElementById("codeEditor").value;
     }
@@ -1013,7 +1009,6 @@ function suggestNextVersion(latest, list = []) {
       const out = [];
 
       for (let rawLine of lines) {
-        // Giữ nguyên các dòng bên trong chuỗi thô C++ R"delim(...)delim"
         if (rawEndMarker !== null) {
           out.push(rawLine);
           if (rawLine.includes(rawEndMarker)) rawEndMarker = null;
@@ -1026,13 +1021,11 @@ function suggestNextVersion(latest, list = []) {
           continue;
         }
 
-        // Tiền xử lý (#include, #define, ...) luôn sát lề trái
         if (!inBlockComment && trimmed.startsWith("#")) {
           out.push(trimmed);
           continue;
         }
 
-        // Đếm số dấu } ở đầu dòng để thụt ra trước
         let leadingClose = 0;
         if (!inBlockComment) {
           for (let i = 0; i < trimmed.length; i++) {
@@ -1045,7 +1038,6 @@ function suggestNextVersion(latest, list = []) {
         const padLevel = isLabel ? Math.max(0, effectiveIndent - 1) : effectiveIndent;
         out.push("  ".repeat(padLevel) + trimmed);
 
-        // Quét dòng hiện tại để cập nhật mức indent cho dòng sau
         let inStr = false, inChar = false;
         let openCount = 0, closeCount = 0;
         for (let i = 0; i < trimmed.length; i++) {
@@ -1067,7 +1059,6 @@ function suggestNextVersion(latest, list = []) {
           if (c === "/" && n === "/") break;
           if (c === "/" && n === "*") { inBlockComment = true; i++; continue; }
 
-          // Phát hiện bắt đầu chuỗi thô C++ R"delim(
           if (c === "R" && n === '"') {
             const rest = trimmed.slice(i);
             const rm = rest.match(/^R"([^\s()\\]{0,16})\(/);
@@ -1123,7 +1114,6 @@ function suggestNextVersion(latest, list = []) {
         if (c === "/" && n === "/") { inLineComment = true; i++; continue; }
         if (c === "/" && n === "*") { inBlockComment = true; i++; continue; }
 
-        // Bỏ qua chuỗi thô R"delim(...)delim" để không đếm nhầm ngoặc của HTML/CSS/JS
         if (c === "R" && n === '"') {
           const rest = code.slice(i, i + 32);
           const rm = rest.match(/^R"([^\s()\\]{0,16})\(/);
@@ -1341,13 +1331,13 @@ function suggestNextVersion(latest, list = []) {
     async function uploadAndNotify() {
       const token  = document.getElementById("ghToken").value.trim();
       const target = document.getElementById("target").value;
-      const safeVer = normalizeVersion(document.getElementById("ver").value);
       const file   = document.getElementById("binFile").files[0];
 
       if (!token) return setLog("✕ Vui lòng nhập GitHub Token trước!", "err");
-    if (!validateVersionInput()) return setLog("✕ Phiên bản bị trùng! Hãy đổi số mới hoặc để trống.", "err");
-    const safeVer = resolveTargetVersion(target);
-    if (!file) return setLog("✕ Vui lòng chọn tệp .bin từ máy tính!", "err");
+      if (!validateVersionInput()) return setLog("✕ Phiên bản bị trùng! Hãy đổi số mới hoặc để trống.", "err");
+      const safeVer = resolveTargetVersion(target);
+      if (!file) return setLog("✕ Vui lòng chọn tệp .bin từ máy tính!", "err");
+
       localStorage.setItem("gh_ota_token", token);
       const filePath = `firmware/${target}_v${safeVer}.bin`;
       const rawUrl   = `https://raw.githubusercontent.com/${GH_OWNER}/${GH_REPO}/${GH_BRANCH}/${filePath}`;
@@ -1373,13 +1363,13 @@ function suggestNextVersion(latest, list = []) {
         if (!fbRes.ok) throw new Error("Lỗi ghi lên Firebase (Kiểm tra Rules)");
 
         setMainProgress(100, "Hoàn tất! Đã bật thông báo chấm đỏ trên ES3C28P.", "done");
-        setLog(`✓ Đã tải <code>${filePath}</code> và gửi thông báo OTA thành công!`, "ok");
+        setLog(`✓ Đã tải <code>${filePath}</code> (v${safeVer}) và gửi thông báo OTA thành công!`, "ok");
 
-        // Cập nhật lại danh sách phiên bản để khóa ngay phiên bản vừa nạp
         if (!existingVersions[target].includes(safeVer)) {
           existingVersions[target].push(safeVer);
           existingVersions[target].sort(compareVersions);
         }
+        syncVersion("");
         updateVersionUI();
       } catch (e) {
         setMainProgress(100, "Thất bại: " + e.message, "fail");
@@ -1423,14 +1413,7 @@ function suggestNextVersion(latest, list = []) {
       btn.disabled = true;
       try {
         ideLog(`Đang lưu mã nguồn lên <b>${srcPath}</b>...`, "info");
-        const macroName = (target === "es3") ? "ES3_FW_VERSION" : "RFID_FW_VERSION";
-      const fwRegex = new RegExp(`(#define\\s+${macroName}\\s+)"[^"]*"`);
-      let finalCode = code;
-      if (fwRegex.test(finalCode)) {
-        finalCode = finalCode.replace(fwRegex, `$1"${safeVer}"`);
-        setCode(finalCode);
-      }
-        await ghPutFile(token, srcPath, utf8ToBase64(finalCode), `Save source ${target}.ino`);
+        await ghPutFile(token, srcPath, utf8ToBase64(code), `Save source ${target}.ino`);
         setDirty(false);
         ideLog(`✓ Đã lưu <b>${srcPath}</b> lên GitHub.`, "ok");
       } catch (e) {
@@ -1473,16 +1456,15 @@ function suggestNextVersion(latest, list = []) {
     }
 
     async function buildAndNotify() {
-      const token   = document.getElementById("ghToken").value.trim();
-      const target  = document.getElementById("ideTarget").value;
-      const safeVer = normalizeVersion(document.getElementById("ideVer").value);
-      const code    = getCode();
-      const fqbn    = buildFQBN(target);
+      const token  = document.getElementById("ghToken").value.trim();
+      const target = document.getElementById("ideTarget").value;
+      const code   = getCode();
+      const fqbn   = buildFQBN(target);
 
       if (!token) return ideLog("✕ Chưa có GitHub Token! Đóng IDE và nhập Token ở màn hình chính.", "err");
-    if (!validateVersionInput()) return ideLog("✕ Phiên bản bị trùng! Hãy đổi số mới hoặc để trống.", "err");
-    const safeVer = resolveTargetVersion(target);
-    if (!code.trim()) return ideLog("✕ Trình soạn thảo đang trống!", "err");
+      if (!validateVersionInput()) return ideLog("✕ Phiên bản bị trùng! Hãy đổi số mới hoặc để trống.", "err");
+      const safeVer = resolveTargetVersion(target);
+      if (!code.trim()) return ideLog("✕ Trình soạn thảo đang trống!", "err");
 
       localStorage.setItem("gh_ota_token", token);
       const srcPath = `src/${target}/${target}.ino`;
@@ -1492,8 +1474,17 @@ function suggestNextVersion(latest, list = []) {
 
       try {
         setIdeProgress(5, `Đang lưu mã nguồn lên ${srcPath}...`);
-        ideLog(`1/3 Đang lưu mã nguồn lên <b>${srcPath}</b>...`, "info");
-        await ghPutFile(token, srcPath, utf8ToBase64(code), `Update source ${target} v${safeVer}`, (ratio) => {
+        ideLog(`1/3 Đang lưu mã nguồn lên <b>${srcPath}</b> (v${safeVer})...`, "info");
+
+        const macroName = (target === "es3") ? "ES3_FW_VERSION" : "RFID_FW_VERSION";
+        const fwRegex = new RegExp(`(#define\\s+${macroName}\\s+)"[^"]*"`);
+        let finalCode = code;
+        if (fwRegex.test(finalCode)) {
+          finalCode = finalCode.replace(fwRegex, `$1"${safeVer}"`);
+          setCode(finalCode);
+        }
+
+        await ghPutFile(token, srcPath, utf8ToBase64(finalCode), `Update source ${target} v${safeVer}`, (ratio) => {
           setIdeProgress(5 + ratio * 13, `Đang lưu mã nguồn lên ${srcPath}...`);
         });
         setDirty(false);
@@ -1545,6 +1536,7 @@ function suggestNextVersion(latest, list = []) {
                 existingVersions[target].push(safeVer);
                 existingVersions[target].sort(compareVersions);
               }
+              syncVersion("");
               updateVersionUI();
             } else {
               setIdeProgress(100, `Biên dịch thất bại (${latest.conclusion})`, "fail");
@@ -1553,7 +1545,6 @@ function suggestNextVersion(latest, list = []) {
             return;
           }
 
-          // Đọc chi tiết bước đang chạy để tính phần trăm thực tế
           const jp = await fetchJobProgress(token, latest.id);
           if (jp) {
             const stepPct = 28 + Math.round((jp.completed / jp.total) * 66);
