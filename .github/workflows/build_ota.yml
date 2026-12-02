@@ -47,17 +47,20 @@ jobs:
           path: |
             ~/.arduino15
             ~/Arduino/libraries
-          key: esp32-ota-v4-all
+          key: esp32-ota-v4-${{ hashFiles('src/libraries.txt', 'libraries/*.zip') }}
+          restore-keys: |
+            esp32-ota-v4-
 
       - name: Cai dat Arduino CLI va Python Serial
         run: |
           pip3 install pyserial || true
           curl -fsSL https://raw.githubusercontent.com/arduino/arduino-cli/master/install.sh | sudo BINDIR=/usr/local/bin sh
           arduino-cli config init --overwrite
+          arduino-cli config set library.enable_unsafe_install true
           arduino-cli config add board_manager.additional_urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
           arduino-cli core update-index
 
-      - name: Cai dat Core ESP32 va thu vien can thiet
+      - name: Cai dat Core ESP32 va thu vien co ban
         run: |
           arduino-cli core install esp32:esp32
           if [ "${{ inputs.target }}" = "esp32" ] || [ "${{ inputs.target }}" = "both" ]; then
@@ -65,6 +68,28 @@ jobs:
           fi
           if [ "${{ inputs.target }}" = "es3" ] || [ "${{ inputs.target }}" = "both" ]; then
             arduino-cli lib install "LovyanGFX"
+          fi
+
+      - name: Install Custom Libraries (from Web IDE)
+        run: |
+          if [ -f "src/libraries.txt" ]; then
+            while IFS= read -r lib || [ -n "$lib" ]; do
+              lib=$(echo "$lib" | tr -d '\r' | xargs)
+              [ -z "$lib" ] && continue
+              [[ "$lib" == \#* ]] && continue
+              if [[ "$lib" == http://* || "$lib" == https://* ]]; then
+                out=$(arduino-cli lib install --git-url "$lib" 2>&1) || { echo "$out"; echo "$out" | grep -qi "already installed"; }
+              else
+                arduino-cli lib install "$lib"
+              fi
+            done < src/libraries.txt
+          fi
+          if [ -d "libraries" ]; then
+            for z in libraries/*.zip; do
+              if [ -f "$z" ]; then
+                out=$(arduino-cli lib install --zip-path "$z" 2>&1) || { echo "$out"; echo "$out" | grep -qi "already installed"; }
+              fi
+            done
           fi
 
       - name: Bien dich Firmware (.bin)
@@ -86,27 +111,7 @@ jobs:
             echo "Bien dich es3 voi FQBN: $FQBN_ES3"
             arduino-cli compile --fqbn "$FQBN_ES3" --output-dir build_out/es3 "src/es3"
           fi
-- name: Install Custom Libraries (from Web IDE)
-        run: |
-          arduino-cli config init --overwrite || true
-          arduino-cli config set library.enable_unsafe_install true
-          if [ -f "src/libraries.txt" ]; then
-            while IFS= read -r lib || [ -n "$lib" ]; do
-              lib=$(echo "$lib" | tr -d '\r' | xargs)
-              [ -z "$lib" ] && continue
-              [[ "$lib" == \#* ]] && continue
-              if [[ "$lib" == http://* || "$lib" == https://* ]]; then
-                arduino-cli lib install --git-url "$lib"
-              else
-                arduino-cli lib install "$lib"
-              fi
-            done < src/libraries.txt
-          fi
-          if [ -d "libraries" ]; then
-            for z in libraries/*.zip; do
-              [ -f "$z" ] && arduino-cli lib install --zip-path "$z"
-            done
-          fi
+
       - name: Luu file .bin vao repo va bao Firebase OTA
         run: |
           TARGET="${{ inputs.target }}"
