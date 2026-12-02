@@ -8,7 +8,7 @@
 #include <Preferences.h>
 #include "Audio.h" // Thư viện schreibfaul1/ESP32-audioI2S
 
-#define ES3_FW_VERSION "1.0.0.7" // Tự động cập nhật khi build trên ota.html
+#define ES3_FW_VERSION "26.0" // Tự động cập nhật khi build trên ota.html
 
 // ===== CẤU HÌNH MÀN HÌNH & CẢM ỨNG ES3C28P (ILI9341 + FT6336U) =====
 class LGFX : public lgfx::LGFX_Device {
@@ -98,6 +98,10 @@ bool isSpeaking = false;
 unsigned long speakStartMs = 0;
 unsigned long speakEndAt = 0;
 
+uint8_t audioVolume = 18;    // Mức loa 0..21
+uint8_t lastNonZeroVol = 18; // Nhớ mức trước khi tắt tiếng
+bool volDirty = false;
+
 String ttsWifiSsid = "";
 String ttsWifiPass = "";
 unsigned long lastTtsWifiRetry = 0;
@@ -124,6 +128,7 @@ unsigned long lastTtsWifiRetry = 0;
 // ===== TRẠNG THÁI GIAO DIỆN =====
 enum UiState {
   UI_CLOCK,
+  UI_VOLUME_SHADE,
   UI_WIFI_LIST,
   UI_KB_WIFI,
   UI_KB_ADMIN,
@@ -143,10 +148,20 @@ bool linkLostShown = false;
 
 String lastDate = "", lastTime = "", lastMode = "";
 
-// Biến cảm ứng nút ONLINE/OFFLINE
+// Biến cảm ứng màn hình đồng hồ & cử chỉ vuốt từ trên xuống
 bool btnTouching = false;
 bool btnLongTriggered = false;
 unsigned long btnTouchStart = 0;
+
+bool topGestureActive = false;
+bool topSwipeTriggered = false;
+uint16_t topStartX = 0, topStartY = 0;
+
+// Biến cảm ứng bảng điều chỉnh âm lượng
+bool shadeWaitRelease = false;
+bool shadeTouching = false;
+bool shadeDraggingSlider = false;
+uint16_t shadeStartY = 0;
 
 // Biến Setup Wi-Fi & Bàn phím
 #define MAX_WIFIS 5
@@ -226,6 +241,24 @@ void stopSpeakingNow() {
   digitalWrite(AUDIO_PA_PIN, LOW);
 }
 
+void applyAudioVolume(uint8_t v, bool markDirty = true) {
+  if (v > 21) v = 21;
+  audioVolume = v;
+  if (v > 0) lastNonZeroVol = v;
+  audio.setVolume(audioVolume);
+  if (audioVolume == 0) {
+    stopSpeakingNow();
+  }
+  if (markDirty) volDirty = true;
+}
+
+void persistVolumeIfNeeded() {
+  if (volDirty) {
+    volDirty = false;
+    es3Prefs.putUChar("vol", audioVolume);
+  }
+}
+
 void startTtsWiFiNonBlocking() {
   if (ttsWifiSsid == "" || uiState == UI_WAITING) return;
   if (WiFi.status() == WL_CONNECTED && WiFi.SSID() == ttsWifiSsid) return;
@@ -238,13 +271,14 @@ void startTtsWiFiNonBlocking() {
 
 void speakVietnamese(String text) {
   text.trim();
-  if (text.length() == 0 || uiState == UI_WAITING) return;
+  if (text.length() == 0 || uiState == UI_WAITING || audioVolume == 0) return;
   if (WiFi.status() != WL_CONNECTED) {
     startTtsWiFiNonBlocking();
     return;
   }
 
   audio.stopSong();
+  audio.setVolume(audioVolume);
   digitalWrite(AUDIO_PA_PIN, HIGH);
   delay(15); // Chờ ampli NS4150B ổn định
 
@@ -324,6 +358,7 @@ void drawClockFrame() {
   tft.fillScreen(COL_BG);
   tft.fillRect(0, 0, 320, 42, COL_HEADER);
   tft.drawFastHLine(0, 42, 320, COL_BORDER);
+  tft.fillRoundRect(142, 3, 36, 3, 1, COL_BORDER); // Thanh gợi ý kéo xuống chỉnh loa
   tft.fillRoundRect(12, 12, 5, 18, 2, COL_CYAN);
   tft.setTextColor(COL_TEXT_MAIN, COL_HEADER);
   tft.setTextDatum(ML_DATUM);
@@ -366,6 +401,106 @@ void drawClockScreen(String dateStr, String timeStr, String modeTag) {
     linkLostShown = false;
     drawFooter("Moi quet the RFID...", COL_TEXT_MUTED, COL_CYAN);
   }
+}
+
+// ===== BẢNG KÉO TỪ TRÊN XUỐNG: ĐIỀU CHỈNH ÂM LƯỢNG LOA =====
+void drawVolumeControlsOnly() {
+  int pct = (audioVolume * 100 + 10) / 21;
+  bool muted = (audioVolume == 0);
+  uint16_t activeCol = muted ? COL_ERR : COL_CYAN;
+
+  // Cập nhật số phần trăm
+  tft.fillRect(156, 16, 108, 26, COL_CARD);
+  tft.setTextDatum(MR_DATUM);
+  tft.setTextColor(activeCol, COL_CARD);
+  tft.drawString(muted ? "TAT TIENG" : (String(pct) + "%"), 260, 29, &fonts::Font2);
+
+  // Vẽ lại thanh trượt mượt (không chớp cả màn hình)
+  const int trackX = 28;
+  const int trackY = 76;
+  const int trackW = 264;
+  const int trackH = 14;
+  int fillW = (trackW * audioVolume) / 21;
+  int knobX = trackX + fillW;
+
+  tft.fillRect(14, 62, 292, 42, COL_CARD);
+  tft.fillRoundRect(trackX, trackY, trackW, trackH, 7, COL_BG);
+  tft.drawRoundRect(trackX, trackY, trackW, trackH, 7, COL_BORDER);
+  if (fillW >= 8) {
+    tft.fillRoundRect(trackX, trackY, fillW, trackH, 7, activeCol);
+  } else if (fillW > 0) {
+    tft.fillRect(trackX + 2, trackY + 2, fillW, trackH - 4, activeCol);
+  }
+
+  tft.fillCircle(knobX, trackY + trackH / 2, 12, COL_TEXT_MAIN);
+  tft.drawCircle(knobX, trackY + trackH / 2, 12, activeCol);
+  tft.fillCircle(knobX, trackY + trackH / 2, 5, activeCol);
+
+  // Cập nhật nút Tắt tiếng / Bật loa
+  uint16_t mBg  = muted ? COL_ERR_DARK : COL_KEY;
+  uint16_t mCol = muted ? COL_ERR : COL_TEXT_MAIN;
+  tft.fillRoundRect(78, 122, 92, 36, 8, mBg);
+  tft.drawRoundRect(78, 122, 92, 36, 8, muted ? COL_ERR : COL_BORDER);
+  tft.setTextDatum(MC_DATUM);
+  tft.setTextColor(mCol, mBg);
+  tft.drawString(muted ? "Bat loa" : "Tat tieng", 124, 140, &fonts::Font2);
+}
+
+void drawVolumeShade() {
+  uiState = UI_VOLUME_SHADE;
+  showingMsg = false;
+  shadeWaitRelease = true;
+  shadeTouching = false;
+  shadeDraggingSlider = false;
+
+  tft.fillScreen(COL_BG);
+
+  // Thẻ điều khiển kéo từ cạnh trên xuống
+  tft.fillRoundRect(10, 8, 300, 180, 14, COL_CARD);
+  tft.drawRoundRect(10, 8, 300, 180, 14, COL_CYAN);
+
+  tft.fillRoundRect(22, 20, 5, 18, 2, COL_CYAN);
+  tft.setTextDatum(ML_DATUM);
+  tft.setTextColor(COL_TEXT_MAIN, COL_CARD);
+  tft.drawString("AM LUONG LOA", 34, 29, &fonts::Font2);
+
+  // Nút X đóng nhanh
+  tft.fillRoundRect(272, 16, 28, 24, 6, COL_ERR_DARK);
+  tft.drawRoundRect(272, 16, 28, 24, 6, COL_ERR);
+  tft.setTextDatum(MC_DATUM);
+  tft.setTextColor(COL_ERR, COL_ERR_DARK);
+  tft.drawString("X", 286, 28, &fonts::Font2);
+
+  tft.drawFastHLine(22, 48, 276, COL_BORDER);
+
+  // Nút giảm (-)
+  tft.fillRoundRect(22, 122, 48, 36, 8, COL_KEY);
+  tft.drawRoundRect(22, 122, 48, 36, 8, COL_BORDER);
+  tft.setTextDatum(MC_DATUM);
+  tft.setTextColor(COL_TEXT_MAIN, COL_KEY);
+  tft.drawString("-", 46, 140, &fonts::Font4);
+
+  // Nút thử loa
+  tft.fillRoundRect(178, 122, 68, 36, 8, COL_SYS_DARK);
+  tft.drawRoundRect(178, 122, 68, 36, 8, COL_SYS);
+  tft.setTextColor(COL_TEXT_MAIN, COL_SYS_DARK);
+  tft.drawString("Thu loa", 212, 140, &fonts::Font2);
+
+  // Nút tăng (+)
+  tft.fillRoundRect(254, 122, 44, 36, 8, COL_KEY);
+  tft.drawRoundRect(254, 122, 44, 36, 8, COL_BORDER);
+  tft.setTextColor(COL_TEXT_MAIN, COL_KEY);
+  tft.drawString("+", 276, 140, &fonts::Font4);
+
+  // Thanh tay cầm vuốt lên
+  tft.fillRoundRect(136, 174, 48, 4, 2, COL_BORDER);
+
+  // Ghi chú đóng phía dưới
+  tft.setTextDatum(MC_DATUM);
+  tft.setTextColor(COL_TEXT_MUTED, COL_BG);
+  tft.drawString("Vuot len hoac cham day de dong", 160, 214, &fonts::Font2);
+
+  drawVolumeControlsOnly();
 }
 
 void drawStatusIcon(int type, int cx, int cy, uint16_t col, uint16_t bgCol) {
@@ -917,6 +1052,7 @@ void openKeyboard(UiState targetState, String title, String initialText = "") {
 }
 
 void returnToClock() {
+  persistVolumeIfNeeded();
   uiState = UI_CLOCK;
   showingMsg = false;
   lastDate = "";
@@ -1066,23 +1202,38 @@ void handleTouch() {
   uint16_t tx = 0, ty = 0;
   bool touched = tft.getTouch(&tx, &ty);
 
-  // 1. Màn hình đồng hồ: Nút bánh răng & Nút ONLINE/OFFLINE
+  // 1. Màn hình đồng hồ: Vuốt từ cạnh trên xuống chỉnh loa, nút bánh răng & ONLINE/OFFLINE
   if (uiState == UI_CLOCK) {
     if (showingMsg) return;
     if (touched) {
-      if (!btnTouching && tx >= 184 && tx <= 221 && ty <= 48) {
-        kbWasTouched = true;
-        lastTouchMs = millis();
-        Serial1.println("CMD|INFO");
-        drawSettingsMenu();
-        return;
-      }
-      if (!btnTouching && tx >= 224 && tx <= 320 && ty <= 48) {
-        btnTouching = true;
-        btnLongTriggered = false;
-        btnTouchStart = millis();
-        if (lastMode != "") drawModeBadge(lastMode, true);
+      if (!btnTouching && !topGestureActive) {
+        if (ty <= 48) {
+          if (tx >= 224) {
+            btnTouching = true;
+            btnLongTriggered = false;
+            btnTouchStart = millis();
+            topStartY = ty;
+            if (lastMode != "") drawModeBadge(lastMode, true);
+          } else {
+            topGestureActive = true;
+            topSwipeTriggered = false;
+            topStartX = tx;
+            topStartY = ty;
+          }
+        }
+      } else if (topGestureActive && !topSwipeTriggered) {
+        if ((int)ty - (int)topStartY >= 34) {
+          topSwipeTriggered = true;
+          topGestureActive = false;
+          drawVolumeShade();
+          return;
+        }
       } else if (btnTouching && !btnLongTriggered) {
+        if ((int)ty - (int)topStartY >= 38) {
+          btnTouching = false;
+          drawVolumeShade();
+          return;
+        }
         if (millis() - btnTouchStart >= 3000) {
           btnLongTriggered = true;
           Serial1.println("CMD|SETUP");
@@ -1090,14 +1241,91 @@ void handleTouch() {
           drawWifiListScreen(true);
         }
       }
-    } else if (btnTouching) {
-      unsigned long dur = millis() - btnTouchStart;
-      if (!btnLongTriggered && dur >= 40 && dur < 1500) {
-        Serial1.println("CMD|TOGGLE");
+    } else {
+      if (topGestureActive) {
+        if (!topSwipeTriggered && topStartX >= 184 && topStartX <= 221) {
+          kbWasTouched = true;
+          lastTouchMs = millis();
+          Serial1.println("CMD|INFO");
+          drawSettingsMenu();
+        }
+        topGestureActive = false;
+        topSwipeTriggered = false;
       }
-      if (!showingMsg && lastMode != "") drawModeBadge(lastMode, false);
-      btnTouching = false;
-      btnLongTriggered = false;
+      if (btnTouching) {
+        unsigned long dur = millis() - btnTouchStart;
+        if (!btnLongTriggered && dur >= 40 && dur < 1500) {
+          Serial1.println("CMD|TOGGLE");
+        }
+        if (!showingMsg && lastMode != "") drawModeBadge(lastMode, false);
+        btnTouching = false;
+        btnLongTriggered = false;
+      }
+    }
+    return;
+  }
+
+  // 1B. Bảng kéo từ trên xuống: Điều chỉnh âm lượng loa
+  if (uiState == UI_VOLUME_SHADE) {
+    if (shadeWaitRelease) {
+      if (!touched) shadeWaitRelease = false;
+      return;
+    }
+
+    if (touched) {
+      if (!shadeTouching) {
+        shadeTouching = true;
+        shadeStartY = ty;
+        shadeDraggingSlider = (ty >= 56 && ty <= 112 && tx >= 14 && tx <= 306);
+
+        if (!shadeDraggingSlider) {
+          // Chạm nút X hoặc vùng dưới để đóng
+          if ((tx >= 266 && ty <= 48) || ty >= 192) {
+            shadeTouching = false;
+            returnToClock();
+            return;
+          }
+          // Hàng nút nhanh (-, Tắt tiếng, Thử loa, +)
+          if (ty >= 118 && ty <= 164 && (millis() - lastTouchMs >= 160)) {
+            lastTouchMs = millis();
+            if (tx >= 20 && tx <= 72) {
+              applyAudioVolume(audioVolume > 1 ? audioVolume - 2 : 0);
+              drawVolumeControlsOnly();
+            } else if (tx >= 76 && tx <= 172) {
+              applyAudioVolume(audioVolume > 0 ? 0 : (lastNonZeroVol > 0 ? lastNonZeroVol : 15));
+              drawVolumeControlsOnly();
+            } else if (tx >= 176 && tx <= 248) {
+              if (audioVolume == 0) {
+                applyAudioVolume(lastNonZeroVol > 0 ? lastNonZeroVol : 15);
+                drawVolumeControlsOnly();
+              }
+              int pct = (audioVolume * 100 + 10) / 21;
+              speakVietnamese("Âm lượng " + String(pct) + " phần trăm");
+            } else if (tx >= 252 && tx <= 302) {
+              applyAudioVolume(audioVolume <= 19 ? audioVolume + 2 : 21);
+              drawVolumeControlsOnly();
+            }
+          }
+        }
+      }
+
+      if (shadeDraggingSlider) {
+        int clampedX = constrain((int)tx, 28, 292);
+        uint8_t newVol = (uint8_t)((((clampedX - 28) * 21) + 132) / 264);
+        if (newVol != audioVolume) {
+          applyAudioVolume(newVol);
+          drawVolumeControlsOnly();
+        }
+      } else if ((int)shadeStartY - (int)ty >= 30) {
+        // Vuốt lên để đóng bảng
+        shadeTouching = false;
+        returnToClock();
+        return;
+      }
+    } else if (shadeTouching) {
+      shadeTouching = false;
+      shadeDraggingSlider = false;
+      persistVolumeIfNeeded();
     }
     return;
   }
@@ -1255,11 +1483,6 @@ void setup() {
   tft.setRotation(1);
   tft.setBrightness(255);
 
-  // Khởi tạo ES8311 (dùng chung bus I2C 0 với cảm ứng) và I2S loa
-  initES8311();
-  audio.setPinout(I2S_BCLK, I2S_LRCK, I2S_DOUT, I2S_MCLK);
-  audio.setVolume(21); // 0..21
-
   es3FfatReady = FFat.begin(true);
   es3Prefs.begin("es3_cfg", false);
   if (es3Prefs.getString("last_fw", "") != String(ES3_FW_VERSION)) {
@@ -1270,6 +1493,15 @@ void setup() {
   if (es3FfatReady && FFat.exists(ES3_OTA_FILE)) {
     es3SavedVer = es3Prefs.getString("saved_ver", "");
   }
+
+  // Đọc mức âm lượng đã lưu và khởi tạo ES8311 + I2S loa
+  audioVolume = es3Prefs.getUChar("vol", 18);
+  if (audioVolume > 21) audioVolume = 21;
+  if (audioVolume > 0) lastNonZeroVol = audioVolume;
+
+  initES8311();
+  audio.setPinout(I2S_BCLK, I2S_LRCK, I2S_DOUT, I2S_MCLK);
+  audio.setVolume(audioVolume);
 
   ttsWifiSsid = es3Prefs.getString("wifi_ssid", "");
   ttsWifiPass = es3Prefs.getString("wifi_pass", "");
