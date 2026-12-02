@@ -426,6 +426,132 @@
     .cm-find-match { background: rgba(234, 179, 8, 0.28); border-radius: 2px; }
     .cm-find-match-active { background: rgba(249, 115, 22, 0.58); outline: 1px solid #fb923c; border-radius: 2px; }
 
+    /* ===== MODAL QUẢN LÝ & NẠP LIBRARY (CLOUD) ===== */
+    .lib-modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 2500;
+      background: rgba(0, 0, 0, 0.65);
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .lib-modal-backdrop.open { display: flex; }
+    .lib-modal {
+      width: 580px;
+      max-width: 100%;
+      max-height: 88vh;
+      background: #252526;
+      border: 1px solid #454545;
+      border-radius: 10px;
+      box-shadow: 0 20px 50px rgba(0,0,0,.75);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      color: #e2e8f0;
+    }
+    .lib-modal-head {
+      padding: 12px 16px;
+      background: #2b2d30;
+      border-bottom: 1px solid #3c3c3c;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 700;
+      font-size: 14px;
+      color: #2dd4bf;
+    }
+    .lib-modal-body {
+      padding: 14px 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .lib-section {
+      background: #1e1e1e;
+      border: 1px solid #333;
+      border-radius: 8px;
+      padding: 12px;
+    }
+    .lib-sec-title {
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .5px;
+      color: #38bdf8;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .lib-add-row { display: flex; gap: 6px; }
+    .lib-add-row input {
+      margin-top: 0 !important;
+      padding: 7px 10px !important;
+      font-size: 12.5px !important;
+      border-radius: 6px !important;
+      background: #2d2d30 !important;
+      border: 1px solid #484b4e !important;
+      font-family: Consolas, 'Courier New', monospace;
+    }
+    .lib-btn-primary {
+      background: #00878f; border: none; color: #fff;
+      padding: 7px 12px; border-radius: 6px; font-size: 12px; font-weight: 700;
+      cursor: pointer; white-space: nowrap;
+    }
+    .lib-btn-primary:hover { background: #00aeb8; }
+    .lib-btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
+    .lib-presets {
+      display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px;
+    }
+    .lib-chip {
+      background: #2b2d30; border: 1px solid #454545; color: #cbd5e1;
+      padding: 3px 8px; border-radius: 99px; font-size: 11.5px; cursor: pointer;
+    }
+    .lib-chip:hover { border-color: #2dd4bf; color: #2dd4bf; background: rgba(45, 212, 191, 0.1); }
+    .lib-zip-zone {
+      border: 1.5px dashed #00aeb8;
+      background: rgba(0, 174, 184, 0.08);
+      border-radius: 8px;
+      padding: 12px;
+      text-align: center;
+      cursor: pointer;
+      font-size: 12.5px;
+      color: #cbd5e1;
+      transition: .18s;
+    }
+    .lib-zip-zone:hover { background: rgba(0, 174, 184, 0.16); color: #fff; }
+    .lib-list {
+      display: flex; flex-direction: column; gap: 6px;
+      max-height: 190px; overflow-y: auto;
+    }
+    .lib-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      background: #252526; border: 1px solid #383838; border-radius: 6px;
+      padding: 6px 10px; font-size: 12px;
+    }
+    .lib-item-main { min-width: 0; flex: 1; }
+    .lib-item-name {
+      color: #f1f5f9; font-family: Consolas, 'Courier New', monospace;
+      word-break: break-all; font-weight: 600;
+    }
+    .lib-item-tag {
+      display: inline-block; font-size: 10px; padding: 1px 5px; border-radius: 4px;
+      margin-right: 6px; font-weight: 700; vertical-align: middle;
+    }
+    .lib-tag-git { background: rgba(56, 189, 248, 0.18); color: #38bdf8; }
+    .lib-tag-reg { background: rgba(16, 185, 129, 0.18); color: #34d399; }
+    .lib-tag-zip { background: rgba(245, 158, 11, 0.2); color: #fbbf24; }
+    .lib-del-btn {
+      background: transparent; border: 1px solid #555; color: #f87171;
+      border-radius: 4px; padding: 3px 7px; font-size: 11px; cursor: pointer; flex-shrink: 0;
+    }
+    .lib-del-btn:hover { background: #dc2626; border-color: #ef4444; color: #fff; }
+    .lib-status { font-size: 12px; min-height: 18px; color: #38bdf8; font-weight: 600; }
+    .lib-empty { font-size: 12px; color: #64748b; text-align: center; padding: 10px 0; }
+
     /* Thanh tiến độ bên trong IDE */
     .ide-progress-bar-wrap {
       display: none;
@@ -604,12 +730,16 @@
         <div class="ide-menu-links">
           <button type="button" onclick="document.getElementById('inoFile').click()">File: Mở .ino</button>
           <button type="button" onclick="saveSourceOnly()">Lưu GitHub</button>
+          <button type="button" onclick="openLibraryModal()">Library</button>
           <button type="button" onclick="openFindReplace(false)">Tìm/Thay thế</button>
 
           <!-- MENU TOOLS -->
           <div class="tools-wrap" id="toolsMenuWrap">
             <button type="button" class="tools-trigger" id="btnToolsTrigger" onclick="toggleToolsMenu(event)">Tools ▾</button>
             <div class="tools-dropdown" id="toolsDropdown" onclick="event.stopPropagation()">
+              <button type="button" class="tools-action" onclick="openLibraryModal(); closeToolsMenu();">
+                <span>Manage Libraries (Nạp & Quản lý Library)</span><span class="tools-shortcut">ZIP / Git</span>
+              </button>
               <button type="button" class="tools-action" onclick="openFindReplace(false); closeToolsMenu();">
                 <span>Find & Replace (Tìm & Thay thế)</span><span class="tools-shortcut">Ctrl+F / H</span>
               </button>
@@ -618,9 +748,6 @@
               </button>
               <button type="button" class="tools-action" onclick="downloadLocalIno(); closeToolsMenu();">
                 <span>Archive Sketch (Tải .ino về máy)</span><span class="tools-shortcut">.ino</span>
-              </button>
-              <button type="button" class="tools-action" onclick="showInstalledLibraries(); closeToolsMenu();">
-                <span>Manage Libraries (Thư viện Cloud)</span><span class="tools-shortcut">Info</span>
               </button>
               <button type="button" class="tools-action" onclick="fetchExistingVersions(true); closeToolsMenu();">
                 <span>Reload Board & Version Data</span><span class="tools-shortcut">Sync</span>
@@ -742,6 +869,7 @@
       </div>
 
       <div class="ide-toolbar-group" style="margin-left:auto;">
+        <button type="button" class="ide-tool-btn" id="btnLibManager" title="Nạp & Quản lý thư viện Arduino (Tên / Git URL / .ZIP)" onclick="openLibraryModal()">📚 Nạp Library</button>
         <button type="button" class="ide-tool-btn" id="btnFindToggle" title="Tìm và thay thế (Ctrl+F / Ctrl+H)" onclick="toggleFindReplace()">🔍 Tìm/Thay</button>
         <button type="button" class="ide-tool-btn" onclick="loadCodeFromGitHub(currentIdeTarget)">📥 Nạp từ GitHub</button>
         <button type="button" class="ide-tool-btn" onclick="autoFormatCode()">✨ Format</button>
@@ -753,6 +881,7 @@
     <div class="ide-main">
       <div class="ide-activitybar">
         <button type="button" class="ide-act-btn active" id="actFiles" title="Sketchbook" onclick="toggleSidebar()">📁</button>
+        <button type="button" class="ide-act-btn" title="Nạp & Quản lý Library" onclick="openLibraryModal()">📚</button>
         <button type="button" class="ide-act-btn" title="Tìm và thay thế (Ctrl+F)" onclick="toggleFindReplace()">🔍</button>
         <button type="button" class="ide-act-btn" title="Tải code từ GitHub" onclick="loadCodeFromGitHub(currentIdeTarget)">☁️</button>
         <button type="button" class="ide-act-btn" title="Cấu hình Tools" onclick="toggleToolsMenu(event)">⚙️</button>
@@ -845,6 +974,62 @@
     </div>
   </div>
 
+  <!-- ===== MODAL QUẢN LÝ & NẠP LIBRARY ===== -->
+  <div class="lib-modal-backdrop" id="libModalBackdrop" onclick="closeLibraryModal()">
+    <div class="lib-modal" onclick="event.stopPropagation()">
+      <div class="lib-modal-head">
+        <span>📚 Nạp & Quản Lý Thư Viện (Cloud Arduino CLI)</span>
+        <button type="button" class="find-btn close" onclick="closeLibraryModal()">✕</button>
+      </div>
+      <div class="lib-modal-body">
+        <!-- Thêm theo tên hoặc Git URL -->
+        <div class="lib-section">
+          <div class="lib-sec-title">
+            <span>1. Thêm bằng Tên thư viện hoặc Link GitHub (.git)</span>
+            <span style="font-size:10.5px; color:#94a3b8;">Lưu tại src/libraries.txt</span>
+          </div>
+          <div class="lib-add-row">
+            <input type="text" id="libInput" placeholder="VD: LovyanGFX hoặc https://github.com/schreibfaul1/ESP32-audioI2S.git" onkeydown="if(event.key==='Enter'){event.preventDefault();addLibraryEntry();}">
+            <button type="button" class="lib-btn-primary" id="btnAddLib" onclick="addLibraryEntry()">+ Nạp</button>
+          </div>
+          <div class="lib-presets">
+            <button type="button" class="lib-chip" onclick="quickAddLib('https://github.com/schreibfaul1/ESP32-audioI2S.git')">+ ESP32-audioI2S (TTS)</button>
+            <button type="button" class="lib-chip" onclick="quickAddLib('LovyanGFX')">+ LovyanGFX</button>
+            <button type="button" class="lib-chip" onclick="quickAddLib('Firebase Arduino Client Library for ESP8266 and ESP32')">+ Firebase ESP Client</button>
+            <button type="button" class="lib-chip" onclick="quickAddLib('MFRC522')">+ MFRC522</button>
+            <button type="button" class="lib-chip" onclick="quickAddLib('Rtc by Makuna')">+ Rtc by Makuna</button>
+            <button type="button" class="lib-chip" onclick="quickAddLib('ArduinoJson')">+ ArduinoJson</button>
+          </div>
+        </div>
+
+        <!-- Thêm file .ZIP -->
+        <div class="lib-section">
+          <div class="lib-sec-title">
+            <span>2. Nạp thư viện tệp .ZIP từ máy tính</span>
+            <span style="font-size:10.5px; color:#94a3b8;">Lưu tại libraries/*.zip</span>
+          </div>
+          <div class="lib-zip-zone" onclick="document.getElementById('libZipInput').click()">
+            📦 Bấm để chọn tệp <b>.zip</b> thư viện Arduino (tự đẩy lên GitHub)
+          </div>
+          <input type="file" id="libZipInput" accept=".zip" onchange="uploadZipLibrary(this)">
+        </div>
+
+        <!-- Danh sách thư viện đã cấu hình -->
+        <div class="lib-section">
+          <div class="lib-sec-title">
+            <span>Thư viện đang có trên GitHub (<span id="libTotalCount">0</span>)</span>
+            <button type="button" class="find-btn" onclick="loadLibrariesFromGitHub(true)">↻ Đồng bộ</button>
+          </div>
+          <div class="lib-list" id="libListContainer">
+            <div class="lib-empty">Đang tải danh sách thư viện...</div>
+          </div>
+        </div>
+
+        <div class="lib-status" id="libStatusMsg"></div>
+      </div>
+    </div>
+  </div>
+
   <input type="file" id="inoFile" accept=".ino,.cpp,.txt" onchange="loadLocalIno(this)">
 
   <script>
@@ -853,6 +1038,7 @@
     const GH_BRANCH   = "main";
     const WORKFLOW    = "build_ota.yml";
     const FB_OTA_BASE = "https://rfid-project-c315c-default-rtdb.asia-southeast1.firebasedatabase.app/OTA";
+    const LIB_TXT_PATH = "src/libraries.txt";
 
     const DEFAULT_BOARD_OPTS = {
       CDCOnBoot: "cdc",
@@ -886,6 +1072,10 @@
     let findMatches = [];
     let findActiveIdx = -1;
     let findMarkers = [];
+
+    // Biến Quản lý Library
+    let libEntries = []; // Danh sách tên / URL trong src/libraries.txt
+    let libZips    = []; // Danh sách file .zip trong libraries/
 
     window.addEventListener("DOMContentLoaded", () => {
       const savedTk = localStorage.getItem("gh_ota_token");
@@ -931,6 +1121,10 @@
       }
 
       document.addEventListener("keydown", (e) => {
+        if (document.getElementById("libModalBackdrop").classList.contains("open")) {
+          if (e.key === "Escape") { e.preventDefault(); closeLibraryModal(); }
+          return;
+        }
         if (!document.getElementById("ideOverlay").classList.contains("open")) return;
         const k = e.key.toLowerCase();
         if ((e.ctrlKey || e.metaKey) && k === "t") {
@@ -955,8 +1149,198 @@
       applyToolsUIForTarget(currentIdeTarget);
       onMainTargetChange(document.getElementById("target").value);
       fetchExistingVersions(false);
-      ideLog("Sẵn sàng. Chuyển tab <b>esp32.ino</b> / <b>es3.ino</b> để sửa, dùng <b>Ctrl+F</b> tìm/thay thế, bấm <b>→</b> nạp 1 mạch hoặc <b>⚡ Nạp cả 2</b>.", "info");
+      ideLog("Sẵn sàng. Dùng <b>📚 Nạp Library</b> để thêm thư viện, <b>Ctrl+F</b> tìm/thay thế, bấm <b>→</b> nạp 1 mạch hoặc <b>⚡ Nạp cả 2</b>.", "info");
     });
+
+    // ===== QUẢN LÝ & NẠP LIBRARY (CLOUD ARDUINO CLI) =====
+    function setLibStatus(msg, cls = "info") {
+      const el = document.getElementById("libStatusMsg");
+      el.style.color = (cls === "ok") ? "#4ade80" : (cls === "err" ? "#f87171" : "#38bdf8");
+      el.innerHTML = msg;
+    }
+
+    function openLibraryModal() {
+      closeToolsMenu();
+      document.getElementById("libModalBackdrop").classList.add("open");
+      setLibStatus("");
+      loadLibrariesFromGitHub(false);
+    }
+
+    function closeLibraryModal() {
+      document.getElementById("libModalBackdrop").classList.remove("open");
+    }
+
+    function renderLibraryList() {
+      const box = document.getElementById("libListContainer");
+      const total = libEntries.length + libZips.length;
+      document.getElementById("libTotalCount").innerText = total;
+
+      if (total === 0) {
+        box.innerHTML = '<div class="lib-empty">Chưa có thư viện tùy chỉnh nào. Hãy nhập tên, dán link GitHub hoặc tải tệp .ZIP ở trên.</div>';
+        return;
+      }
+
+      let html = "";
+      libEntries.forEach((item, idx) => {
+        const isGit = /^https?:\/\//i.test(item);
+        const tag = isGit ? '<span class="lib-item-tag lib-tag-git">GIT</span>' : '<span class="lib-item-tag lib-tag-reg">LIB</span>';
+        html += `<div class="lib-item">
+          <div class="lib-item-main">${tag}<span class="lib-item-name">${escapeHtml(item)}</span></div>
+          <button type="button" class="lib-del-btn" onclick="removeLibraryEntry(${idx})">Xóa</button>
+        </div>`;
+      });
+
+      libZips.forEach((z, idx) => {
+        const kb = z.size ? ` (${(z.size / 1024).toFixed(0)} KB)` : "";
+        html += `<div class="lib-item">
+          <div class="lib-item-main"><span class="lib-item-tag lib-tag-zip">ZIP</span><span class="lib-item-name">${escapeHtml(z.name)}${kb}</span></div>
+          <button type="button" class="lib-del-btn" onclick="removeZipLibrary(${idx})">Xóa</button>
+        </div>`;
+      });
+
+      box.innerHTML = html;
+    }
+
+    async function loadLibrariesFromGitHub(showLog = false) {
+      const token = document.getElementById("ghToken").value.trim();
+      const headers = { "Accept": "application/vnd.github+json" };
+      if (token) headers["Authorization"] = `Bearer ${token}`;
+
+      document.getElementById("libListContainer").innerHTML = '<div class="lib-empty">Đang đồng bộ danh sách thư viện từ GitHub...</div>';
+
+      try {
+        // 1. Đọc src/libraries.txt
+        const txt = await ghGetTextFile(token, LIB_TXT_PATH);
+        libEntries = txt
+          ? txt.split(/\r?\n/).map(s => s.trim()).filter(s => s && !s.startsWith("#"))
+          : [];
+
+        // 2. Đọc thư mục libraries/*.zip
+        libZips = [];
+        const res = await fetch(`https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/contents/libraries?ref=${GH_BRANCH}`, {
+          headers, cache: "no-store"
+        });
+        if (res.ok) {
+          const items = await res.json();
+          if (Array.isArray(items)) {
+            libZips = items
+              .filter(f => f.type === "file" && f.name.toLowerCase().endsWith(".zip"))
+              .map(f => ({ name: f.name, path: f.path, sha: f.sha, size: f.size }));
+          }
+        }
+
+        renderLibraryList();
+        if (showLog) {
+          setLibStatus(`✓ Đã đồng bộ ${libEntries.length + libZips.length} thư viện từ GitHub.`, "ok");
+          ideLog(`✓ Đồng bộ danh sách thư viện (${libEntries.length} tên/Git, ${libZips.length} tệp .ZIP).`, "ok");
+        }
+      } catch (e) {
+        setLibStatus("✕ Lỗi đọc thư viện từ GitHub: " + e.message, "err");
+      }
+    }
+
+    async function saveLibEntriesToGitHub(commitMsg) {
+      const token = document.getElementById("ghToken").value.trim();
+      if (!token) throw new Error("Chưa có GitHub Token! Đóng IDE và nhập Token ở màn hình chính.");
+      const content = libEntries.join("\n") + (libEntries.length ? "\n" : "");
+      await ghPutFile(token, LIB_TXT_PATH, utf8ToBase64(content), commitMsg);
+    }
+
+    async function addLibraryEntry(presetValue = null) {
+      const inp = document.getElementById("libInput");
+      const val = (presetValue !== null ? presetValue : inp.value).trim();
+      if (!val) return setLibStatus("✕ Nhập tên thư viện hoặc link GitHub trước!", "err");
+
+      if (libEntries.some(x => x.toLowerCase() === val.toLowerCase())) {
+        return setLibStatus(`Thư viện "${escapeHtml(val)}" đã có sẵn trong danh sách.`, "info");
+      }
+
+      const btn = document.getElementById("btnAddLib");
+      btn.disabled = true;
+      setLibStatus(`Đang lưu "${escapeHtml(val)}" lên GitHub...`, "info");
+
+      try {
+        libEntries.push(val);
+        await saveLibEntriesToGitHub(`Add library: ${val}`);
+        if (presetValue === null) inp.value = "";
+        renderLibraryList();
+        setLibStatus(`✓ Đã nạp <b>${escapeHtml(val)}</b> vào ${LIB_TXT_PATH}. Lần build tiếp theo sẽ tự cài!`, "ok");
+        ideLog(`✓ Đã nạp thư viện <b>${escapeHtml(val)}</b> lên GitHub.`, "ok");
+      } catch (e) {
+        libEntries.pop();
+        setLibStatus("✕ " + e.message, "err");
+        ideLog("✕ Nạp thư viện thất bại: " + e.message, "err");
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function quickAddLib(val) {
+      addLibraryEntry(val);
+    }
+
+    async function removeLibraryEntry(idx) {
+      const removed = libEntries[idx];
+      if (!removed) return;
+      setLibStatus(`Đang xóa "${escapeHtml(removed)}"...`, "info");
+      const prev = [...libEntries];
+      libEntries.splice(idx, 1);
+
+      try {
+        await saveLibEntriesToGitHub(`Remove library: ${removed}`);
+        renderLibraryList();
+        setLibStatus(`✓ Đã xóa <b>${escapeHtml(removed)}</b> khỏi ${LIB_TXT_PATH}.`, "ok");
+        ideLog(`✓ Đã xóa thư viện <b>${escapeHtml(removed)}</b>.`, "info");
+      } catch (e) {
+        libEntries = prev;
+        renderLibraryList();
+        setLibStatus("✕ " + e.message, "err");
+      }
+    }
+
+    async function uploadZipLibrary(input) {
+      const file = input.files && input.files[0];
+      input.value = "";
+      if (!file) return;
+
+      const token = document.getElementById("ghToken").value.trim();
+      if (!token) return setLibStatus("✕ Chưa có GitHub Token! Đóng IDE và nhập Token ở màn hình chính.", "err");
+
+      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+      const filePath = `libraries/${safeName}`;
+      setLibStatus(`Đang đọc & tải ${safeName} (${(file.size / 1024).toFixed(0)} KB) lên GitHub...`, "info");
+
+      try {
+        const b64 = await fileToBase64(file);
+        await ghPutFile(token, filePath, b64, `Add ZIP library ${safeName}`, (r) => {
+          setLibStatus(`Đang tải ${safeName} lên GitHub... ${Math.round(r * 100)}%`, "info");
+        });
+        await loadLibrariesFromGitHub(false);
+        setLibStatus(`✓ Đã nạp tệp thư viện <b>${escapeHtml(safeName)}</b> lên ${filePath}!`, "ok");
+        ideLog(`✓ Đã tải thư viện ZIP <b>${escapeHtml(safeName)}</b> lên GitHub.`, "ok");
+      } catch (e) {
+        setLibStatus("✕ Tải .ZIP thất bại: " + e.message, "err");
+        ideLog("✕ Tải thư viện .ZIP thất bại: " + e.message, "err");
+      }
+    }
+
+    async function removeZipLibrary(idx) {
+      const z = libZips[idx];
+      if (!z) return;
+      const token = document.getElementById("ghToken").value.trim();
+      if (!token) return setLibStatus("✕ Chưa có GitHub Token!", "err");
+
+      setLibStatus(`Đang xóa ${escapeHtml(z.name)} khỏi GitHub...`, "info");
+      try {
+        await ghDeleteFile(token, z.path, z.sha, `Remove ZIP library ${z.name}`);
+        libZips.splice(idx, 1);
+        renderLibraryList();
+        setLibStatus(`✓ Đã xóa tệp <b>${escapeHtml(z.name)}</b> khỏi GitHub.`, "ok");
+        ideLog(`✓ Đã xóa thư viện ZIP <b>${escapeHtml(z.name)}</b>.`, "info");
+      } catch (e) {
+        setLibStatus("✕ Xóa thất bại: " + e.message, "err");
+      }
+    }
 
     // ===== TÌM & THAY THẾ TRONG WEB IDE =====
     function isFindBarOpen() {
@@ -1254,14 +1638,6 @@
       `;
       document.getElementById("ideStatusLeft").innerText =
         `ESP32S3 Dev Module [${o.FlashSize}, ${o.PSRAM.toUpperCase()}, ${o.PartitionScheme}] — src/${target}/${target}.ino`;
-    }
-
-    function showInstalledLibraries() {
-      if (currentIdeTarget === "esp32") {
-        ideLog("Thư viện cho esp32.ino trên Cloud: <b>Firebase ESP Client</b>, <b>MFRC522</b>, <b>Rtc by Makuna</b>, WiFi, SD_MMC, FFat, HTTPUpdate.", "info");
-      } else {
-        ideLog("Thư viện cho es3.ino trên Cloud: <b>LovyanGFX</b>, WiFi, FFat, HTTPClient, HTTPUpdate.", "info");
-      }
     }
 
     // ===== QUẢN LÝ PHIÊN BẢN & CHỐNG TRÙNG ĐỘC LẬP TỪNG MẠCH =====
@@ -1700,6 +2076,7 @@
 
     function closeIdeWindow() {
       closeToolsMenu();
+      closeLibraryModal();
       document.getElementById("ideOverlay").classList.remove("open");
       document.body.style.overflow = "";
     }
@@ -1839,7 +2216,9 @@
     async function ghGetTextFile(token, filePath) {
       const headers = { "Accept": "application/vnd.github+json" };
       if (token) headers["Authorization"] = `Bearer ${token}`;
-      const res = await fetch(`https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/contents/${filePath}?ref=${GH_BRANCH}`, { headers });
+      const res = await fetch(`https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/contents/${filePath}?ref=${GH_BRANCH}`, {
+        headers, cache: "no-store"
+      });
       if (!res.ok) return null;
       const data = await res.json();
       return base64ToUtf8(data.content);
@@ -1880,6 +2259,23 @@
         xhr.onerror = () => reject(new Error("Lỗi mạng khi gửi lên GitHub"));
         xhr.send(JSON.stringify(bodyData));
       });
+    }
+
+    async function ghDeleteFile(token, filePath, sha, commitMsg) {
+      const apiUrl = `https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/contents/${filePath}`;
+      const res = await fetch(apiUrl, {
+        method: "DELETE",
+        headers: {
+          "Authorization": `Bearer ${token}`,
+          "Accept": "application/vnd.github+json",
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ message: commitMsg, sha, branch: GH_BRANCH })
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.message || `GitHub HTTP ${res.status}`);
+      }
     }
 
     async function dispatchWorkflow(token, inputs) {
@@ -1941,7 +2337,6 @@
           const item = tasks[idx];
           const basePct = idx * stepSpan;
 
-          // 1. Nếu có chọn tệp .ino → lưu lên GitHub & cập nhật ngay sang Web IDE
           if (item.inoFile) {
             const srcPath = `src/${item.target}/${item.target}.ino`;
             setMainProgress(basePct + 2, `[${idx + 1}/${tasks.length}] Đang đọc ${item.inoFile.name}...`);
@@ -1957,7 +2352,6 @@
             syncedInoTargets.push(`${item.target}.ino`);
           }
 
-          // 2. Nếu có chọn tệp .bin → tải lên firmware/
           if (item.binFile) {
             const filePath = `firmware/${item.target}_v${item.ver}.bin`;
             item.rawUrl = `https://raw.githubusercontent.com/${GH_OWNER}/${GH_REPO}/${GH_BRANCH}/${filePath}`;
@@ -1974,7 +2368,6 @@
           }
         }
 
-        // 3. Ghi Firebase cho các mạch đã có sẵn .bin
         if (binTasks.length > 0) {
           setMainProgress(hasCloudBuild ? 24 : 90, "Đang gửi thông báo OTA xuống Firebase...");
           for (const item of binTasks) {
@@ -1992,7 +2385,6 @@
           }
         }
 
-        // 4. Kích hoạt GitHub Actions cho các mạch chỉ tải lên .ino (chưa có .bin)
         let actionLink = "";
         if (hasCloudBuild) {
           const prevRunId = await getLatestRunId(token);
@@ -2026,7 +2418,6 @@
           actionLink = buildResult.link || "";
         }
 
-        // 5. Cập nhật phiên bản & tự động làm mới toàn bộ ô chọn file
         for (const item of tasks) {
           if (!existingVersions[item.target].includes(item.ver)) {
             existingVersions[item.target].push(item.ver);
