@@ -7,7 +7,7 @@
 #include <Update.h>
 #include <Preferences.h>
 #include "Audio.h"
-#define ES3_FW_VERSION "26.6"
+#define ES3_FW_VERSION "26.7"
 class LGFX : public lgfx::LGFX_Device {
   lgfx::Panel_ILI9341 _panel_instance;
   lgfx::Bus_SPI       _bus_instance;
