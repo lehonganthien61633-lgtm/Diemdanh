@@ -707,6 +707,37 @@
     body.light-theme .lib-item { background: #ffffff; border-color: #cbd5e1; }
     body.light-theme .lib-item-name { color: #0f172a; }
     body.light-theme .lib-chip { background: #ffffff; border-color: #cbd5e1; color: #334155; }
+    /* ===== NÚT & MODAL NẠP ESP MỚI QUA CÁP USB ===== */
+    .tab-btn.usb-launch {
+      background: rgba(245, 158, 11, 0.16); color: #fbbf24;
+      border: 1px solid rgba(245, 158, 11, 0.4);
+    }
+    .tab-btn.usb-launch:hover { background: #d97706; color: #fff; }
+
+    .usb-info-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+      margin-top: 8px; font-size: 12px;
+    }
+    .usb-kv {
+      background: #252526; border: 1px solid #383838; border-radius: 6px; padding: 6px 9px;
+    }
+    .usb-kv span { display: block; font-size: 10.5px; color: #94a3b8; text-transform: uppercase; }
+    .usb-kv b { color: #2dd4bf; font-family: Consolas, monospace; font-size: 12.5px; }
+    .usb-code-preview {
+      width: 100%; height: 120px; margin-top: 8px; padding: 8px; border-radius: 6px;
+      background: #141414; border: 1px solid #3c3c3c; color: #cbd5e1;
+      font-family: Consolas, monospace; font-size: 11.5px; resize: vertical;
+    }
+    .usb-log {
+      margin-top: 8px; height: 95px; overflow-y: auto; padding: 7px 9px; border-radius: 6px;
+      background: #141414; border: 1px solid #333;
+      font-family: Consolas, monospace; font-size: 11.5px; line-height: 1.5; color: #cbd5e1;
+    }
+    body.light-theme .usb-kv { background: #ffffff; border-color: #cbd5e1; }
+    body.light-theme .usb-kv b { color: #0f766e; }
+    body.light-theme .usb-code-preview, body.light-theme .usb-log {
+      background: #f8fafc; border-color: #cbd5e1; color: #0f172a;
+    }
   </style>
 </head>
 <body>
@@ -768,6 +799,7 @@
     <div class="mode-tabs">
       <button type="button" class="tab-btn active">📁 Tải tệp từ máy tính</button>
       <button type="button" class="tab-btn ide-launch" onclick="openIdeWindow()">💻 Mở Arduino Web IDE</button>
+      <button type="button" class="tab-btn usb-launch" onclick="openUsbFlashModal()">🔌 Nạp ESP mới (USB)</button>
     </div>
 
     <!-- CHỌN 1 MẠCH (GOM .BIN & .INO) -->
@@ -1133,7 +1165,93 @@
       </div>
     </div>
   </div>
+  <!-- ===== MODAL NẠP CHO ESP MỚI (CẮM DÂY USB) ===== -->
+  <div class="lib-modal-backdrop" id="usbModalBackdrop" onclick="closeUsbFlashModal()">
+    <div class="lib-modal" style="width:620px;" onclick="event.stopPropagation()">
+      <div class="lib-modal-head" style="color:#fbbf24;">
+        <span>🔌 Nạp Mạch ESP Mới (Qua Cáp USB — Web Serial)</span>
+        <button type="button" class="find-btn close" onclick="closeUsbFlashModal()">✕</button>
+      </div>
+      <div class="lib-modal-body">
+        <!-- Bước 1: Kết nối & Tự xác định mạch / COM -->
+        <div class="lib-section">
+          <div class="lib-sec-title">
+            <span>1. Cắm cáp USB & Tự xác định mạch + Cổng COM</span>
+            <span id="usbConnBadge" style="font-size:11px; color:#94a3b8;">Chưa kết nối</span>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="lib-btn-primary" id="btnUsbDetect" onclick="connectAndDetectEsp()" style="background:#d97706;">
+              🔍 Chọn cổng COM & Nhận diện mạch
+            </button>
+            <button type="button" class="find-btn" id="btnUsbDisconn" onclick="disconnectUsbEsp()" style="display:none;">
+              Ngắt kết nối
+            </button>
+          </div>
+          <div class="usb-info-grid">
+            <div class="usb-kv"><span>Loại chip phát hiện</span><b id="usbChipName">Chưa quét</b></div>
+            <div class="usb-kv"><span>Bộ nhớ Flash</span><b id="usbFlashSize">-</b></div>
+            <div class="usb-kv"><span>Cổng USB / Bridge</span><b id="usbPortInfo">-</b></div>
+            <div class="usb-kv"><span>Địa chỉ MAC</span><b id="usbMacAddr">-</b></div>
+          </div>
+          <div style="margin-top:8px; font-size:11.5px; color:#94a3b8;">
+            FQBN tự động: <code id="usbFqbnPreview" style="color:#2dd4bf;">Chưa xác định</code>
+          </div>
+        </div>
 
+        <!-- Bước 2: Cấu hình & Code OTA tự sinh -->
+        <div class="lib-section">
+          <div class="lib-sec-title">
+            <span>2. Tự động tạo Code OTA phù hợp cho thiết bị</span>
+            <button type="button" class="find-btn" onclick="toggleUsbCodePreview()">👁 Xem code OTA</button>
+          </div>
+          <div class="grid-2">
+            <div>
+              <label style="margin-top:0;">Vai trò thiết bị đích</label>
+              <select id="usbRole" onchange="onUsbConfigChange()">
+                <option value="esp32">ESP32-S3 RFID (Mạch chính)</option>
+                <option value="es3">ES3C28P (Màn hình cảm ứng)</option>
+              </select>
+            </div>
+            <div>
+              <label style="margin-top:0;">Chế độ tạo & nạp</label>
+              <select id="usbFlashMode" onchange="onUsbConfigChange()">
+                <option value="bootstrap">Tự tạo Code OTA mồi → Build & Nạp USB</option>
+                <option value="full_latest">Nạp bản Full mới nhất (merged.bin)</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid-2" id="usbWifiRow" style="margin-top:6px;">
+            <div>
+              <label style="margin-top:4px;">Wi-Fi tự kết nối (Để trống = phát AP)</label>
+              <input type="text" id="usbWifiSsid" placeholder="Tên Wi-Fi..." oninput="refreshBootstrapPreview()">
+            </div>
+            <div>
+              <label style="margin-top:4px;">Mật khẩu Wi-Fi</label>
+              <input type="password" id="usbWifiPass" placeholder="Mật khẩu..." oninput="refreshBootstrapPreview()">
+            </div>
+          </div>
+          <textarea id="usbCodePreview" class="usb-code-preview" style="display:none;" readonly></textarea>
+        </div>
+
+        <!-- Bước 3: Biên dịch & Nạp USB -->
+        <div class="lib-section">
+          <button type="button" class="btn-main" id="btnUsbFlashNow" style="margin-top:0;" disabled onclick="startUsbFlashWorkflow()">
+            ⚡ Tự Tạo Code OTA & Nạp Qua USB (0x0)
+          </button>
+          <div class="progress-box" id="usbProgressBox" style="margin-top:10px;">
+            <div class="progress-head">
+              <span id="usbProgressText">Sẵn sàng...</span>
+              <span class="progress-pct" id="usbProgressPct">0%</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" id="usbProgressFill"></div>
+            </div>
+          </div>
+          <div class="usb-log" id="usbLog">Cắm cáp USB vào máy tính (dùng Chrome hoặc Edge) rồi bấm "Chọn cổng COM & Nhận diện mạch".</div>
+        </div>
+      </div>
+    </div>
+  </div>
   <input type="file" id="inoFile" accept=".ino,.cpp,.txt" onchange="loadLocalIno(this)">
 
   <script>
@@ -1380,6 +1498,464 @@ initTheme();
         cmEditor.focus();
       } else {
         ideLog("Đặt con trỏ sát dấu ngoặc <b>{ }</b>, <b>( )</b> hoặc <b>[ ]</b> để xem và nhảy tới dấu đối ứng.", "info");
+      }
+    }
+    // ===== NẠP CHO ESP MỚI QUA CÁP USB (WEB SERIAL + ESPTOOL-JS) =====
+    let usbPort = null;
+    let usbTransport = null;
+    let usbLoader = null;
+    let usbDetected = null; // { chipName, chipDesc, flashMB, mac, bridge, fqbn }
+    let usbFlashing = false;
+
+    function usbLog(html, cls = "") {
+      const box = document.getElementById("usbLog");
+      const now = new Date().toTimeString().slice(0, 8);
+      const color = cls === "ok" ? "#4ade80" : cls === "err" ? "#f87171" : cls === "warn" ? "#fbbf24" : "#38bdf8";
+      const line = document.createElement("div");
+      line.innerHTML = `<span style="color:#64748b;">[${now}]</span> <span style="color:${cls ? color : 'inherit'}">${html}</span>`;
+      box.appendChild(line);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function usbSetProgress(pct, text, state = "run") {
+      const box = document.getElementById("usbProgressBox");
+      const fill = document.getElementById("usbProgressFill");
+      box.classList.add("show");
+      document.getElementById("usbProgressText").innerText = text;
+      document.getElementById("usbProgressPct").innerText = `${Math.round(pct)}%`;
+      fill.style.width = `${Math.min(100, Math.max(0, pct))}%`;
+      fill.classList.remove("done", "fail");
+      if (state === "done") fill.classList.add("done");
+      if (state === "fail") fill.classList.add("fail");
+    }
+
+    function openUsbFlashModal() {
+      const mainT = document.getElementById("target").value;
+      if (mainT === "esp32" || mainT === "es3") {
+        document.getElementById("usbRole").value = mainT;
+      }
+      document.getElementById("usbWifiSsid").value = localStorage.getItem("usb_boot_ssid") || "";
+      document.getElementById("usbWifiPass").value = localStorage.getItem("usb_boot_pass") || "";
+      document.getElementById("usbModalBackdrop").classList.add("open");
+      onUsbConfigChange();
+    }
+
+    function closeUsbFlashModal() {
+      if (usbFlashing) return;
+      document.getElementById("usbModalBackdrop").classList.remove("open");
+    }
+
+    function toggleUsbCodePreview() {
+      const el = document.getElementById("usbCodePreview");
+      el.style.display = (el.style.display === "none") ? "block" : "none";
+      if (el.style.display === "block") refreshBootstrapPreview();
+    }
+
+    function identifyUsbBridge(info) {
+      const vid = info?.usbVendorId;
+      const pid = info?.usbProductId;
+      if (!vid) return "Cổng COM nối tiếp";
+      const hex = `0x${vid.toString(16).toUpperCase()}:0x${(pid || 0).toString(16).toUpperCase()}`;
+      if (vid === 0x303A) return `Espressif USB JTAG/CDC (${hex})`;
+      if (vid === 0x1A86) return `WCH CH340/CH9102 (${hex})`;
+      if (vid === 0x10C4) return `Silicon Labs CP210x (${hex})`;
+      if (vid === 0x0403) return `FTDI USB-UART (${hex})`;
+      return `USB Serial (${hex})`;
+    }
+
+    function buildAutoFqbnForDetected(det, mode) {
+      const chip = (det?.chipName || "ESP32-S3").toUpperCase();
+      const mb   = det?.flashMB || 16;
+
+      if (chip.includes("ESP32-S3")) {
+        const fSize = mb >= 16 ? "16M" : (mb >= 8 ? "8M" : "4M");
+        const part  = mb >= 16 ? "app3M_fat9M_16MB" : (mb >= 8 ? "default_8MB" : "min_spiffs");
+        // Code OTA mồi tắt PSRAM để chạy được trên mọi biến thể S3 (N4/N8/N16R8); bản Full dùng cấu hình OPI
+        const psram = (mode === "bootstrap") ? "disabled" : (mb >= 16 ? "opi" : "disabled");
+        return `esp32:esp32:esp32s3:CDCOnBoot=cdc,CPUFreq=240,DebugLevel=none,EventsCore=1,FlashMode=qio,FlashSize=${fSize},LoopCore=1,PartitionScheme=${part},PSRAM=${psram},USBMode=hwcdc`;
+      }
+      if (chip.includes("ESP32-C6")) return "esp32:esp32:esp32c6:CDCOnBoot=cdc,PartitionScheme=min_spiffs";
+      if (chip.includes("ESP32-C3")) return "esp32:esp32:esp32c3:CDCOnBoot=cdc,PartitionScheme=min_spiffs";
+      if (chip.includes("ESP32-S2")) return "esp32:esp32:esp32s2:CDCOnBoot=cdc,PartitionScheme=min_spiffs";
+      const fSize = mb >= 16 ? "16M" : (mb >= 8 ? "8M" : "4M");
+      const part  = mb >= 8 ? "default_8MB" : "min_spiffs";
+      return `esp32:esp32:esp32:FlashSize=${fSize},PartitionScheme=${part}`;
+    }
+
+    function generateOtaBootstrapCode() {
+      const role = document.getElementById("usbRole").value;
+      const ssid = document.getElementById("usbWifiSsid").value.trim().replace(/\\/g, "\\\\").replace(/"/g, '\\"');
+      const pass = document.getElementById("usbWifiPass").value.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
+      const chip = usbDetected?.chipName || "ESP32-S3";
+      const mb   = usbDetected?.flashMB || 16;
+
+      return `// Tự động tạo bởi OTA Firmware Manager cho ${chip} (${mb}MB Flash) - Vai trò: ${role.toUpperCase()}
+#include <WiFi.h>
+#include <WiFiClientSecure.h>
+#include <HTTPClient.h>
+#include <Update.h>
+#include <WebServer.h>
+#include <Preferences.h>
+
+#define OTA_ROLE     "${role}"
+#define FB_OTA_URL   "${FB_OTA_BASE}/${role}.json"
+#define DEFAULT_SSID "${ssid}"
+#define DEFAULT_PASS "${pass}"
+
+Preferences prefs;
+WebServer server(80);
+bool apMode = false;
+unsigned long lastCheck = 0;
+
+String extractJsonStr(const String &json, const String &key) {
+  String pat = "\\"" + key + "\\":\\"";
+  int s = json.indexOf(pat);
+  if (s < 0) return "";
+  s += pat.length();
+  int e = json.indexOf("\\"", s);
+  return (e > s) ? json.substring(s, e) : "";
+}
+
+void startPortal() {
+  if (apMode) return;
+  apMode = true;
+  WiFi.mode(WIFI_AP_STA);
+  WiFi.softAP("ESP-OTA-Setup");
+  server.on("/", []() {
+    server.send(200, "text/html",
+      "<html><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
+      "<body style='font-family:sans-serif;background:#0b1120;color:#fff;padding:20px;max-width:380px;margin:auto;'>"
+      "<h3>Cấu hình Wi-Fi nạp OTA (" OTA_ROLE ")</h3>"
+      "<form method='POST' action='/save'>Wi-Fi:<br><input name='s' style='width:100%;padding:8px'><br><br>"
+      "Mật khẩu:<br><input name='p' type='password' style='width:100%;padding:8px'><br><br>"
+      "<button style='width:100%;padding:10px;background:#06b6d4;border:0;color:#fff;font-weight:bold'>Lưu & Nạp OTA</button>"
+      "</form></body></html>");
+  });
+  server.on("/save", HTTP_POST, []() {
+    prefs.putString("ssid", server.arg("s"));
+    prefs.putString("pass", server.arg("p"));
+    server.send(200, "text/plain", "Da luu! Dang khoi dong lai de nap OTA...");
+    delay(800);
+    ESP.restart();
+  });
+  server.begin();
+  Serial.println("[OTA-BOOT] Phat Wi-Fi 'ESP-OTA-Setup' (192.168.4.1) de nhap Wi-Fi.");
+}
+
+bool doFlashUrl(const String &url) {
+  Serial.println("[OTA-BOOT] Dang tai firmware: " + url);
+  WiFiClientSecure client;
+  client.setInsecure();
+  HTTPClient http;
+  http.setTimeout(20000);
+  http.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
+  if (!http.begin(client, url)) return false;
+  int code = http.GET();
+  if (code != HTTP_CODE_OK) { http.end(); return false; }
+
+  int total = http.getSize();
+  if (!Update.begin(total > 0 ? total : UPDATE_SIZE_UNKNOWN)) { http.end(); return false; }
+
+  WiFiClient *stream = http.getStreamPtr();
+  uint8_t buf[1024];
+  int rem = total;
+  size_t written = 0;
+  unsigned long lastMs = millis();
+
+  while ((http.connected() || stream->available() > 0) && (rem > 0 || rem == -1)) {
+    size_t av = stream->available();
+    if (av) {
+      int c = stream->readBytes(buf, av > sizeof(buf) ? sizeof(buf) : av);
+      if (c > 0) {
+        if (Update.write(buf, c) != (size_t)c) break;
+        written += c;
+        if (rem > 0) rem -= c;
+        lastMs = millis();
+      }
+    } else if (millis() - lastMs > 15000) break;
+    delay(1);
+  }
+  http.end();
+
+  bool ok = ((total <= 0) ? (written > 0) : (rem == 0 && written == (size_t)total)) && Update.end(true);
+  if (!ok) { Update.abort(); return false; }
+
+  // Tắt cờ notify sau khi nạp xong
+  HTTPClient fb;
+  if (fb.begin(client, "${FB_OTA_BASE}/" OTA_ROLE "/notify.json")) {
+    fb.PUT("false");
+    fb.end();
+  }
+  Serial.println("[OTA-BOOT] Nap thanh cong! Dang khoi dong lai...");
+  delay(800);
+  ESP.restart();
+  return true;
+}
+
+void checkAndInstallOta() {
+  WiFiClientSecure client;
+  client.setInsecure();
+  HTTPClient http;
+  http.setTimeout(10000);
+  if (!http.begin(client, FB_OTA_URL)) return;
+  if (http.GET() == HTTP_CODE_OK) {
+    String body = http.getString();
+    String url = extractJsonStr(body, "url");
+    http.end();
+    if (url.startsWith("http")) {
+      doFlashUrl(url);
+    }
+    return;
+  }
+  http.end();
+}
+
+void setup() {
+  Serial.begin(115200);
+  prefs.begin("ota_boot", false);
+  String s = prefs.getString("ssid", DEFAULT_SSID);
+  String p = prefs.getString("pass", DEFAULT_PASS);
+  if (s == "") { startPortal(); return; }
+
+  WiFi.mode(WIFI_STA);
+  WiFi.begin(s.c_str(), p.c_str());
+  unsigned long t0 = millis();
+  while (WiFi.status() != WL_CONNECTED && millis() - t0 < 15000) delay(250);
+  if (WiFi.status() != WL_CONNECTED) startPortal();
+  else checkAndInstallOta();
+}
+
+void loop() {
+  if (apMode) { server.handleClient(); return; }
+  if (WiFi.status() == WL_CONNECTED && millis() - lastCheck > 15000) {
+    lastCheck = millis();
+    checkAndInstallOta();
+  }
+}
+`;
+    }
+
+    function refreshBootstrapPreview() {
+      const box = document.getElementById("usbCodePreview");
+      if (box) box.value = generateOtaBootstrapCode();
+    }
+
+    function onUsbConfigChange() {
+      const mode = document.getElementById("usbFlashMode").value;
+      const role = document.getElementById("usbRole").value;
+      document.getElementById("usbWifiRow").style.display = (mode === "bootstrap") ? "grid" : "none";
+      const btn = document.getElementById("btnUsbFlashNow");
+      btn.innerText = (mode === "bootstrap")
+        ? `⚡ Tự Tạo Code OTA (${role.toUpperCase()}) & Nạp USB (0x0)`
+        : `⚡ Nạp Bản Full ${role.toUpperCase()} Mới Nhất Qua USB (0x0)`;
+
+      if (usbDetected) {
+        usbDetected.fqbn = buildAutoFqbnForDetected(usbDetected, mode);
+        document.getElementById("usbFqbnPreview").innerText = usbDetected.fqbn;
+      }
+      refreshBootstrapPreview();
+    }
+
+    async function disconnectUsbEsp() {
+      try { if (usbTransport) await usbTransport.disconnect(); } catch (e) {}
+      try { if (usbPort) await usbPort.close(); } catch (e) {}
+      usbPort = null; usbTransport = null; usbLoader = null; usbDetected = null;
+      document.getElementById("usbConnBadge").innerText = "Chưa kết nối";
+      document.getElementById("usbConnBadge").style.color = "#94a3b8";
+      document.getElementById("usbChipName").innerText = "Chưa quét";
+      document.getElementById("usbFlashSize").innerText = "-";
+      document.getElementById("usbPortInfo").innerText = "-";
+      document.getElementById("usbMacAddr").innerText = "-";
+      document.getElementById("usbFqbnPreview").innerText = "Chưa xác định";
+      document.getElementById("btnUsbDisconn").style.display = "none";
+      document.getElementById("btnUsbFlashNow").disabled = true;
+    }
+
+    async function connectAndDetectEsp() {
+      if (!("serial" in navigator)) {
+        return usbLog("✕ Trình duyệt này không hỗ trợ Web Serial! Hãy mở bằng <b>Chrome</b> hoặc <b>Edge</b> trên máy tính.", "err");
+      }
+
+      const btn = document.getElementById("btnUsbDetect");
+      btn.disabled = true;
+      await disconnectUsbEsp();
+
+      try {
+        usbLog("Đang mở danh sách cổng COM — hãy chọn mạch ESP vừa cắm dây...", "info");
+        usbPort = await navigator.serial.requestPort();
+        const bridge = identifyUsbBridge(usbPort.getInfo());
+        document.getElementById("usbPortInfo").innerText = bridge;
+
+        usbLog("Đang tải trình nạp esptool-js & kết nối bootloader...", "info");
+        const esptool = await import("https://cdn.jsdelivr.net/npm/esptool-js@0.4.5/+esm");
+        usbTransport = new esptool.Transport(usbPort, true);
+        const espTerminal = {
+          clean() {},
+          writeLine(d) { if (d && d.trim()) usbLog(escapeHtml(d.trim())); },
+          write() {}
+        };
+
+        usbLoader = new esptool.ESPLoader({
+          transport: usbTransport,
+          baudrate: 460800,
+          romBaudrate: 115200,
+          terminal: espTerminal
+        });
+
+        const chipDesc = await usbLoader.main();
+        const chipName = usbLoader.chip?.CHIP_NAME || chipDesc || "ESP32-S3";
+
+        let flashMB = 4;
+        try {
+          const kb = await usbLoader.getFlashSize();
+          if (kb >= 16384) flashMB = 16;
+          else if (kb >= 8192) flashMB = 8;
+          else if (kb >= 4096) flashMB = 4;
+          else flashMB = Math.max(2, Math.round(kb / 1024));
+        } catch (e) {}
+
+        let mac = "Không đọc được";
+        try { mac = (await usbLoader.chip.readMac(usbLoader)).toUpperCase(); } catch (e) {}
+
+        usbDetected = { chipName, chipDesc, flashMB, mac, bridge, fqbn: "" };
+        usbDetected.fqbn = buildAutoFqbnForDetected(usbDetected, document.getElementById("usbFlashMode").value);
+
+        document.getElementById("usbChipName").innerText = chipName;
+        document.getElementById("usbFlashSize").innerText = `${flashMB} MB`;
+        document.getElementById("usbMacAddr").innerText = mac;
+        document.getElementById("usbFqbnPreview").innerText = usbDetected.fqbn;
+        document.getElementById("usbConnBadge").innerText = `✓ Đã kết nối (${chipName})`;
+        document.getElementById("usbConnBadge").style.color = "#4ade80";
+        document.getElementById("btnUsbDisconn").style.display = "inline-block";
+        document.getElementById("btnUsbFlashNow").disabled = false;
+
+        refreshBootstrapPreview();
+        usbLog(`✓ Đã nhận diện: <b>${chipName}</b> | Flash <b>${flashMB}MB</b> | MAC <b>${mac}</b>.`, "ok");
+      } catch (e) {
+        usbLog("✕ Không kết nối được mạch: " + escapeHtml(e.message || String(e)) + " (nếu mạch không tự vào nạp, hãy giữ nút BOOT rồi bấm lại).", "err");
+        await disconnectUsbEsp();
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function uint8ToBinaryString(u8) {
+      let out = "";
+      const CHUNK = 0x8000;
+      for (let i = 0; i < u8.length; i += CHUNK) {
+        out += String.fromCharCode.apply(null, u8.subarray(i, i + CHUNK));
+      }
+      return out;
+    }
+
+    async function fetchMergedBinBytes(token, filePath) {
+      const apiUrl = `https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/contents/${filePath}?ref=${GH_BRANCH}&t=${Date.now()}`;
+      const res = await fetch(apiUrl, {
+        headers: { "Authorization": `Bearer ${token}`, "Accept": "application/vnd.github.raw" },
+        cache: "no-store"
+      });
+      if (res.ok) return new Uint8Array(await res.arrayBuffer());
+
+      // Dự phòng tải trực tiếp từ raw.githubusercontent.com nếu tệp quá lớn
+      const rawRes = await fetch(`https://raw.githubusercontent.com/${GH_OWNER}/${GH_REPO}/${GH_BRANCH}/${filePath}?t=${Date.now()}`, {
+        cache: "no-store"
+      });
+      if (!rawRes.ok) return null;
+      return new Uint8Array(await rawRes.arrayBuffer());
+    }
+
+    async function startUsbFlashWorkflow() {
+      const token = document.getElementById("ghToken").value.trim();
+      if (!token) return usbLog("✕ Chưa có GitHub Token! Hãy đóng hộp thoại để dán Token ở trang chính.", "err");
+      if (!usbLoader || !usbDetected) return usbLog("✕ Hãy kết nối & nhận diện mạch USB trước!", "err");
+
+      const mode = document.getElementById("usbFlashMode").value;
+      const role = document.getElementById("usbRole").value;
+      const fqbn = buildAutoFqbnForDetected(usbDetected, mode);
+
+      localStorage.setItem("gh_ota_token", token);
+      localStorage.setItem("usb_boot_ssid", document.getElementById("usbWifiSsid").value.trim());
+      localStorage.setItem("usb_boot_pass", document.getElementById("usbWifiPass").value);
+
+      usbFlashing = true;
+      document.getElementById("btnUsbFlashNow").disabled = true;
+      document.getElementById("btnUsbDetect").disabled = true;
+
+      try {
+        let binPath = "";
+
+        if (mode === "bootstrap") {
+          const bootCode = generateOtaBootstrapCode();
+          usbSetProgress(8, "Đang đẩy mã nguồn OTA phù hợp lên GitHub...");
+          usbLog(`1/3 Tự động tạo <b>src/bootstrap/bootstrap.ino</b> cho ${usbDetected.chipName} (${role.toUpperCase()})...`, "info");
+          await ghPutFile(token, "src/bootstrap/bootstrap.ino", utf8ToBase64(bootCode), `Auto-generate OTA bootstrap (${role} / ${usbDetected.chipName})`);
+
+          const prevRunId = await getLatestRunId(token);
+          usbSetProgress(18, "Đang biên dịch mã OTA gộp (bootloader + partition + app)...");
+          usbLog(`2/3 Biên dịch với FQBN: <code>${fqbn}</code>`, "info");
+          await dispatchWorkflow(token, { target: "bootstrap", version: "boot", fqbn });
+
+          const buildRes = await pollWorkflowRun(token, prevRunId, {
+            onProgress: (p, txt, st) => usbSetProgress(Math.round(p * 0.72), txt, st),
+            onLog: (h, c) => usbLog(h, c)
+          });
+          if (!buildRes.ok) throw new Error(buildRes.error || "Biên dịch OTA bootstrap thất bại");
+          binPath = "firmware/bootstrap_merged.bin";
+        } else {
+          binPath = `firmware/${role}_merged.bin`;
+          usbSetProgress(20, `Đang kiểm tra bản gộp ${binPath} trên GitHub...`);
+          let check = await fetchMergedBinBytes(token, binPath);
+          if (!check) {
+            usbLog(`Chưa có ${binPath} — đang kích hoạt biên dịch bản Full...`, "warn");
+            const prevRunId = await getLatestRunId(token);
+            const ver = resolveVersionOf(role);
+            await dispatchWorkflow(token, { target: role, version: ver, fqbn });
+            const buildRes = await pollWorkflowRun(token, prevRunId, {
+              onProgress: (p, txt, st) => usbSetProgress(Math.round(p * 0.72), txt, st),
+              onLog: (h, c) => usbLog(h, c)
+            });
+            if (!buildRes.ok) throw new Error(buildRes.error || "Biên dịch bản Full thất bại");
+          }
+        }
+
+        usbSetProgress(76, `Đang tải ${binPath} về trình duyệt...`);
+        const binBytes = await fetchMergedBinBytes(token, binPath);
+        if (!binBytes || binBytes.length < 4096) {
+          throw new Error(`Không tải được tệp ${binPath} (kiểm tra lại workflow build_ota.yml).`);
+        }
+
+        usbLog(`3/3 Đang nạp <b>${binPath}</b> (${(binBytes.length / 1024).toFixed(1)} KB) vào Flash tại <code>0x0</code>...`, "info");
+        const binStr = uint8ToBinaryString(binBytes);
+
+        await usbLoader.writeFlash({
+          fileArray: [{ data: binStr, address: 0x0 }],
+          flashSize: "keep",
+          flashMode: "keep",
+          flashFreq: "keep",
+          eraseAll: false,
+          compress: true,
+          reportProgress: (_idx, written, total) => {
+            const p = 78 + (written / total) * 20;
+            usbSetProgress(p, `Đang ghi Flash USB: ${Math.round((written / total) * 100)}%`);
+          }
+        });
+
+        // Reset cứng mạch để chạy ngay
+        await usbTransport.setDTR(false);
+        await usbTransport.setRTS(true);
+        await new Promise(r => setTimeout(r, 120));
+        await usbTransport.setRTS(false);
+
+        usbSetProgress(100, "Hoàn tất nạp USB! Mạch đang khởi động lại.", "done");
+        usbLog("✓ Nạp thành công 100%! Thiết bị mới đã sẵn sàng nhận OTA.", "ok");
+        await disconnectUsbEsp();
+      } catch (e) {
+        usbSetProgress(100, "Lỗi: " + e.message, "fail");
+        usbLog("✕ Thất bại: " + escapeHtml(e.message || String(e)), "err");
+      } finally {
+        usbFlashing = false;
+        document.getElementById("btnUsbDetect").disabled = false;
+        document.getElementById("btnUsbFlashNow").disabled = !usbLoader;
       }
     }
     // ===== QUẢN LÝ Ô CHỌN TỆP GỘP (.BIN / .INO) =====
