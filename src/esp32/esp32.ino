@@ -19,7 +19,7 @@
 #include <Update.h>
 const char* LOCAL_OTA_FILE = "/fw_pending.bin";
 bool ffatReady = false;
-#define RFID_FW_VERSION "26.8"
+#define RFID_FW_VERSION "26.9"
 struct OtaSlot {
   bool pending = false;
   String version = "";
