@@ -2,3 +2,4 @@ https://github.com/schreibfaul1/ESP32-audioI2S.git
 LovyanGFX
 Firebase Arduino Client Library for ESP8266 and ESP32
 MFRC522
+Rtc by Makuna
