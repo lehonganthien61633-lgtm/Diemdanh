@@ -19,7 +19,7 @@
 #include <Update.h>
 const char* LOCAL_OTA_FILE = "/fw_pending.bin";
 bool ffatReady = false;
-#define RFID_FW_VERSION "26.6"
+#define RFID_FW_VERSION "26.7"
 struct OtaSlot {
   bool pending = false;
   String version = "";
@@ -131,8 +131,7 @@ void lcdShowMessage(String line1, String line2, int durationMs = 2000) {
 }
 const byte DNS_PORT = 53; 
 DNSServer dnsServer;
-#define API_KEY "AIzaSyD8UhkdBIf2WF9EWXGaXRAgjLORrT3E450"
-#define DATABASE_URL "rfid-project-c315c-default-rtdb.asia-southeast1.firebasedatabase.app"
+#include "secrets.h"#define DATABASE_URL "rfid-project-c315c-default-rtdb.asia-southeast1.firebasedatabase.app"
 #define RST_PIN 9
 #define SS_PIN 13
 #define RGB_PIN 48   
@@ -651,7 +650,7 @@ void handleStatus() {
 void handleSaveAdmin() {
   String email = server.arg("email");
   String apass = server.arg("pass"); 
-  if (email == "admin@test.com" && apass == "12345678") {
+  if (email == ADMIN_EMAIL && apass == ADMIN_PASS) {
     prefs.putString("ssid", targetSSID);
     prefs.putString("pass", targetPASS);
     prefs.putBool("admin_ok", true);
@@ -1190,8 +1189,8 @@ void initOnlineServices() {
   saveTimeToDS1302();
   config.api_key = API_KEY;
   config.database_url = DATABASE_URL;
-  auth.user.email = "admin@test.com";
-  auth.user.password = "12345678";
+  auth.user.email = ADMIN_EMAIL;
+  auth.user.password = ADMIN_PASS;
   signupOK = true;
   config.token_status_callback = tokenStatusCallback;
   config.timeout.serverResponse = 3000;
@@ -1606,7 +1605,7 @@ void loop() {
         if (p > 0) {
           String email = uartCmdBuf.substring(10, p);
           String apass = uartCmdBuf.substring(p + 1);
-          if (email == "admin@test.com" && apass == "12345678") {
+          if (email == ADMIN_EMAIL && apass == ADMIN_PASS) {
             prefs.putString("ssid", targetSSID);
             prefs.putString("pass", targetPASS);
             prefs.putBool("admin_ok", true);
