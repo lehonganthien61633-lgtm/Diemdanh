@@ -248,6 +248,7 @@ body.theme-hungkings #festiveBanner {
     border: 2px solid #fcd34d;
 }
     </style>
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 </head>
 <body>
 <div id="festiveFX"></div>
@@ -324,6 +325,7 @@ body.theme-hungkings #festiveBanner {
                         <button id="btnCancelAdd" class="btn btn-cancel">❌ Hủy thêm</button>
                         <button id="btnToggleDelete" class="btn btn-delete">🗑️ Xóa thành viên</button>
                         <button id="btnConfirmDelete" class="btn btn-confirm">⚠️ Xác nhận xóa</button>
+                        <button type="button" class="btn" style="background-color: #16a085; margin-bottom: 15px; margin-left: 10px;" onclick="exportMembersPayrollExcel()">📊 Xuất Excel (DS & Lương)</button>
                     </div>
                     <p id="addStatus" style="color: #e67e22; font-weight: bold; display: none;">⏳ Đang chờ quét thẻ trên thiết bị (Đèn RGB đang nháy xanh)...</p>
                     <table>
@@ -353,6 +355,7 @@ body.theme-hungkings #festiveBanner {
                             Từ: <input type="date" id="globalStartDate"> Đến: <input type="date" id="globalEndDate">
                             <button class="btn btn-active" style="padding: 8px 15px;" onclick="applyGlobalFilter()">🔍 Lọc</button>
                             <button class="btn btn-cancel" style="display:inline-block; padding: 8px 15px; margin:0;" onclick="clearGlobalFilter()">❌ Xóa lọc</button>
+                            <button type="button" class="btn" style="background-color: #16a085; padding: 8px 15px; margin: 0;" onclick="exportGlobalHistoryExcel()">📊 Xuất Excel</button>
                         </div>
                     </div>
                     <table>
@@ -539,6 +542,7 @@ body.theme-hungkings #festiveBanner {
             <input type="date" id="uViewStartDate"> - <input type="date" id="uViewEndDate">
             <button class="btn btn-active" style="padding: 6px 12px; font-size: 13px;" onclick="applyUViewFilter()">Lọc</button>
             <button class="btn btn-cancel" style="display:inline-block; padding: 6px 12px; font-size: 13px; margin:0;" onclick="clearUViewFilter()">Xóa</button>
+            <button type="button" class="btn" style="background-color: #16a085; padding: 6px 12px; font-size: 13px; margin: 0;" onclick="exportPersonalExcel('user')">📊 Excel</button>
         </div>
     </div>
                         <div class="history-container" style="flex: 1; overflow-y: auto; border: 1px solid #bdc3c7; border-top: none; min-height: 0;">
@@ -740,6 +744,7 @@ body.theme-hungkings #festiveBanner {
             <input type="date" id="personalStartDate"> - <input type="date" id="personalEndDate">
             <button class="btn btn-active" style="padding: 6px 12px; font-size: 13px;" onclick="applyPersonalFilter()">Lọc</button>
             <button class="btn btn-cancel" style="display:inline-block; padding: 6px 12px; font-size: 13px; margin:0;" onclick="clearPersonalFilter()">Xóa</button>
+            <button type="button" class="btn" style="background-color: #16a085; padding: 6px 12px; font-size: 13px; margin: 0;" onclick="exportPersonalExcel('admin')">📊 Excel</button>
         </div>
     </div>
                         <div class="history-container" style="flex: 1; overflow-y: auto; border: 1px solid #bdc3c7; border-top: none; min-height: 0;">
@@ -3753,7 +3758,111 @@ window.setTheme = function(themeChoice, isManual = false) {
         banner.style.display = 'none';
     }
 };
+// ================= XUẤT DỮ LIỆU RA FILE EXCEL (.XLSX) =================
+        function getTodayTag() {
+            return new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().split('T')[0];
+        }
 
+        // 1. Xuất Lịch Sử Tổng (theo đúng khoảng ngày đang lọc)
+        window.exportGlobalHistoryExcel = function() {
+            if (!window.XLSX) return alert("Chưa tải xong thư viện Excel!");
+            if (!filteredGlobalAtt || filteredGlobalAtt.length === 0) return alert("Không có dữ liệu để xuất!");
+
+            const rows = filteredGlobalAtt.map((att, idx) => {
+                let action = att.status, cond = "Đúng giờ";
+                if (att.status && att.status.includes('(')) {
+                    const parts = att.status.split('(');
+                    action = parts[0].trim();
+                    cond = parts[1].replace(')', '').trim();
+                }
+                return {
+                    "STT": idx + 1,
+                    "Thời Gian": att.timeString || "",
+                    "Họ và Tên": att.name || "",
+                    "UID Thẻ": att.uid || "",
+                    "Vào/Ra": action,
+                    "Tình Trạng": cond,
+                    "Lý Do": att.reason || ""
+                };
+            });
+
+            const ws = XLSX.utils.json_to_sheet(rows);
+            ws['!cols'] = [{ wch: 5 }, { wch: 20 }, { wch: 24 }, { wch: 14 }, { wch: 10 }, { wch: 26 }, { wch: 28 }];
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "LichSuTong");
+            XLSX.writeFile(wb, `LichSuDiemDanh_${getTodayTag()}.xlsx`);
+        };
+
+        // 2. Xuất Danh Sách Thành Viên + Tổng Hợp Công & Lương Kỳ Này
+        window.exportMembersPayrollExcel = function() {
+            if (!window.XLSX) return alert("Chưa tải xong thư viện Excel!");
+            const entries = Object.entries(membersData || {});
+            if (entries.length === 0) return alert("Chưa có thành viên nào!");
+
+            const nowStr = getTodayTag();
+            const curMonth = nowStr.substring(0, 7);
+
+            const rows = entries.map(([uid, info], idx) => {
+                const attList = info.Attendance ? Object.values(info.Attendance) : [];
+                const days = groupAttendanceByDay(attList, info);
+                let monthWork = 0, monthOT = 0;
+                days.forEach(d => {
+                    if (d.date.substring(0, 7) === curMonth) {
+                        monthWork += d.workedHours;
+                        monthOT += d.otHours;
+                    }
+                });
+                return {
+                    "STT": idx + 1,
+                    "Họ và Tên": info.name || "",
+                    "Mã Số (ID)": info.id || "",
+                    "UID Thẻ": uid,
+                    "Email": info.email || "",
+                    "Ngày Sinh": info.dob || "",
+                    "Ca Đang Áp Dụng": getActiveShiftText(info),
+                    "Lương Cơ Bản (VNĐ)": parseFloat(info.baseSalary) || 0,
+                    "Giờ Làm Tháng Này (h)": Number(monthWork.toFixed(2)),
+                    "Tăng Ca Tháng Này (h)": Number(monthOT.toFixed(2)),
+                    "Lương Kỳ Này (VNĐ)": calcCycleSalary(days, info)
+                };
+            });
+
+            const ws = XLSX.utils.json_to_sheet(rows);
+            ws['!cols'] = [
+                { wch: 5 }, { wch: 24 }, { wch: 14 }, { wch: 14 }, { wch: 24 },
+                { wch: 12 }, { wch: 28 }, { wch: 18 }, { wch: 20 }, { wch: 20 }, { wch: 18 }
+            ];
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "DanhSach_BangLuong");
+            XLSX.writeFile(wb, `DanhSach_BangLuong_${getTodayTag()}.xlsx`);
+        };
+
+        // 3. Xuất Nhật Ký Công Việc Cá Nhân (Admin hoặc User)
+        window.exportPersonalExcel = function(source) {
+            if (!window.XLSX) return alert("Chưa tải xong thư viện Excel!");
+            const list = (source === 'user') ? groupedUserDays : groupedAdminDays;
+            if (!list || list.length === 0) return alert("Không có dữ liệu để xuất!");
+
+            const name = (source === 'user')
+                ? (currentUser?.name || "CaNhan")
+                : (document.getElementById('editName')?.value || "CaNhan");
+
+            const rows = list.map((d, idx) => ({
+                "STT": idx + 1,
+                "Ngày Làm Việc": d.date,
+                "Giờ Vào": d.firstIn,
+                "Giờ Ra": d.isLive ? "Đang làm việc" : d.lastOut,
+                "Tăng Ca (h)": Number(d.otHours.toFixed(2)),
+                "Giờ Đã Làm (h)": Number(d.workedHours.toFixed(2))
+            }));
+
+            const ws = XLSX.utils.json_to_sheet(rows);
+            ws['!cols'] = [{ wch: 5 }, { wch: 15 }, { wch: 12 }, { wch: 15 }, { wch: 14 }, { wch: 16 }];
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "NhatKyCongViec");
+            const safeName = name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9]/g, '_');
+            XLSX.writeFile(wb, `NhatKy_${safeName}_${getTodayTag()}.xlsx`);
+        };
 // Khởi tạo ngôn ngữ & giao diện khi vừa mở web
 setLanguage(currentLang);
         </script>
