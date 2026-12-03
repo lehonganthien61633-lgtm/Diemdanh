@@ -8,7 +8,7 @@
 #include <Preferences.h>
 #include "Audio.h" // Thư viện schreibfaul1/ESP32-audioI2S
 
-#define ES3_FW_VERSION "26.1" // Tự động cập nhật khi build trên ota.html
+#define ES3_FW_VERSION "26.2" // Tự động cập nhật khi build trên ota.html
 
 // ===== CẤU HÌNH MÀN HÌNH & CẢM ỨNG ES3C28P (ILI9341 + FT6336U) =====
 class LGFX : public lgfx::LGFX_Device {
@@ -215,25 +215,32 @@ String getEs3FlashStr() {
 const char* kbRow0[3] = { "qwertyuiop", "QWERTYUIOP", "1234567890" };
 const char* kbRow1[3] = { "asdfghjkl",  "ASDFGHJKL",  "@#$%&*-_+"  };
 const char* kbRow2[3] = { "zxcvbnm",    "ZXCVBNM",    "!?.,/:="    };
-
 // ===== KHỞI TẠO CODEC ES8311 & ĐỌC GIỌNG NÓI TTS =====
-void es8311WriteReg(uint8_t reg, uint8_t val) {
+bool es8311Ok = false;
+
+bool es8311WriteReg(uint8_t reg, uint8_t val) {
   uint8_t buf[2] = { reg, val };
-  lgfx::i2c::transactionWrite(0, ES8311_ADDR, buf, 2, 400000);
+  return lgfx::i2c::transactionWrite(0, ES8311_ADDR, buf, 2, 100000).has_value();
 }
 
 void initES8311() {
   pinMode(AUDIO_PA_PIN, OUTPUT);
   digitalWrite(AUDIO_PA_PIN, LOW);
 
-  es8311WriteReg(0x00, 0x1F); // Soft reset
+  es8311Ok = es8311WriteReg(0x00, 0x1F); // Soft reset & kiểm tra I2C ES8311
   delay(20);
-  es8311WriteReg(0x00, 0x80); // Power up, Slave mode
-  es8311WriteReg(0x01, 0x3F); // Bật MCLK, BCLK, DAC clock
+  es8311WriteReg(0x45, 0x00);
+  es8311WriteReg(0x01, 0x30);
   es8311WriteReg(0x02, 0x00); // MCLK pre-div = 1
   es8311WriteReg(0x03, 0x10); // Single-speed mode
   es8311WriteReg(0x04, 0x10); // DAC OSR
   es8311WriteReg(0x05, 0x00); // Clock divider = 1
+  es8311WriteReg(0x0B, 0x00);
+  es8311WriteReg(0x0C, 0x00);
+  es8311WriteReg(0x10, 0x1F); // Bật VMID / bias analog
+  es8311WriteReg(0x11, 0x7F); // Nguồn analog nội bộ
+  es8311WriteReg(0x00, 0x80); // Power up, Slave mode
+  es8311WriteReg(0x01, 0x3F); // Bật MCLK (chân MCLK), BCLK, DAC clock
   es8311WriteReg(0x06, 0x03); // BCLK divider
   es8311WriteReg(0x07, 0x00);
   es8311WriteReg(0x08, 0xFF);
@@ -242,11 +249,13 @@ void initES8311() {
   es8311WriteReg(0x0D, 0x01); // Bật khối analog
   es8311WriteReg(0x0E, 0x02); // Bật bias/DAC analog
   es8311WriteReg(0x12, 0x00); // Bật DAC
-  es8311WriteReg(0x13, 0x10); // Bật ngõ ra loa
+  es8311WriteReg(0x13, 0x10); // Bật ngõ ra loa (HPSW)
   es8311WriteReg(0x14, 0x1A); // Cấu hình analog
   es8311WriteReg(0x31, 0x00); // Bỏ tắt tiếng DAC
-  es8311WriteReg(0x32, 0xC8); // Mức âm lượng DAC (0xBF = 0dB, tăng lên 0xD5 nếu muốn to hơn)
+  es8311WriteReg(0x32, 0xC8); // Mức âm lượng DAC (+4.5dB)
   es8311WriteReg(0x37, 0x08); // DAC ramp
+  es8311WriteReg(0x44, 0x08);
+  es8311WriteReg(0x44, 0x58); // Cấu hình ổn định nội bộ ES8311
 }
 
 void stopSpeakingNow() {
@@ -286,28 +295,34 @@ void startTtsWiFiNonBlocking() {
   lastTtsWifiRetry = millis();
 }
 
-void speakVietnamese(String text) {
+// Trả về: 0=OK, -1=Rỗng/Tắt tiếng, -2=Lỗi I2C ES8311, -3=Chưa có Wi-Fi, -4=Lỗi TTS
+int speakVietnamese(String text) {
   text.trim();
-  if (text.length() == 0 || uiState == UI_WAITING || audioVolume == 0) return;
+  if (text.length() == 0 || uiState == UI_WAITING || audioVolume == 0) return -1;
+  if (!es8311Ok) {
+    initES8311();
+    if (!es8311Ok) return -2;
+  }
   if (WiFi.status() != WL_CONNECTED) {
-    startTtsWiFiNonBlocking();
-    return;
+    if (ttsWifiSsid == "") Serial1.println("CMD|INFO");
+    else startTtsWiFiNonBlocking();
+    return -3;
   }
 
   audio.stopSong();
   audio.setVolume(audioVolume);
   digitalWrite(AUDIO_PA_PIN, HIGH);
-  delay(15); // Chờ ampli NS4150B ổn định
+  delay(20); // Chờ ampli NS4150B ổn định
 
   if (audio.connecttospeech(text.c_str(), "vi")) {
     isSpeaking = true;
     speakStartMs = millis();
     speakEndAt = 0;
-  } else {
-    digitalWrite(AUDIO_PA_PIN, LOW);
+    return 0;
   }
+  digitalWrite(AUDIO_PA_PIN, LOW);
+  return -4;
 }
-
 // ===== TIỆN ÍCH ĐỊNH DẠNG =====
 String formatByteSize(String raw) {
   raw.trim();
@@ -419,41 +434,57 @@ void drawClockScreen(String dateStr, String timeStr, String modeTag) {
     drawFooter("Moi quet the RFID...", COL_TEXT_MUTED, COL_CYAN);
   }
 }
-
 // ===== BẢNG KÉO TỪ TRÊN XUỐNG: ĐIỀU CHỈNH ÂM LƯỢNG LOA =====
+LGFX_Sprite volSpr(&tft);
+
+void drawVolumeShadeFooter(String msg, uint16_t col) {
+  tft.startWrite();
+  tft.setTextDatum(MC_DATUM);
+  tft.setTextColor(col, COL_BG);
+  tft.setTextPadding(304);
+  tft.drawString(msg, 160, 214, &fonts::Font2);
+  tft.setTextPadding(0);
+  tft.endWrite();
+}
+
 void drawVolumeControlsOnly() {
   int pct = (audioVolume * 100 + 10) / 21;
   bool muted = (audioVolume == 0);
   uint16_t activeCol = muted ? COL_ERR : COL_CYAN;
 
-  // Cập nhật số phần trăm
-  tft.fillRect(156, 16, 108, 26, COL_CARD);
-  tft.setTextDatum(MR_DATUM);
-  tft.setTextColor(activeCol, COL_CARD);
-  tft.drawString(muted ? "TAT TIENG" : (String(pct) + "%"), 260, 29, &fonts::Font2);
+  if (volSpr.width() == 0) {
+    volSpr.setColorDepth(16);
+    volSpr.createSprite(292, 42);
+  }
 
-  // Vẽ lại thanh trượt mượt (không chớp cả màn hình)
-  const int trackX = 28;
-  const int trackY = 76;
+  const int trackX = 14; // Tọa độ trong Sprite (28 - 14)
+  const int trackY = 14; // Tọa độ trong Sprite (76 - 62)
   const int trackW = 264;
   const int trackH = 14;
   int fillW = (trackW * audioVolume) / 21;
   int knobX = trackX + fillW;
 
-  tft.fillRect(14, 62, 292, 42, COL_CARD);
-  tft.fillRoundRect(trackX, trackY, trackW, trackH, 7, COL_BG);
-  tft.drawRoundRect(trackX, trackY, trackW, trackH, 7, COL_BORDER);
+  volSpr.fillSprite(COL_CARD);
+  volSpr.fillRoundRect(trackX, trackY, trackW, trackH, 7, COL_BG);
+  volSpr.drawRoundRect(trackX, trackY, trackW, trackH, 7, COL_BORDER);
   if (fillW >= 8) {
-    tft.fillRoundRect(trackX, trackY, fillW, trackH, 7, activeCol);
+    volSpr.fillRoundRect(trackX, trackY, fillW, trackH, 7, activeCol);
   } else if (fillW > 0) {
-    tft.fillRect(trackX + 2, trackY + 2, fillW, trackH - 4, activeCol);
+    volSpr.fillRect(trackX + 2, trackY + 2, fillW, trackH - 4, activeCol);
   }
+  volSpr.fillCircle(knobX, trackY + trackH / 2, 12, COL_TEXT_MAIN);
+  volSpr.drawCircle(knobX, trackY + trackH / 2, 12, activeCol);
+  volSpr.fillCircle(knobX, trackY + trackH / 2, 5, activeCol);
 
-  tft.fillCircle(knobX, trackY + trackH / 2, 12, COL_TEXT_MAIN);
-  tft.drawCircle(knobX, trackY + trackH / 2, 12, activeCol);
-  tft.fillCircle(knobX, trackY + trackH / 2, 5, activeCol);
+  tft.startWrite();
+  tft.setTextDatum(MR_DATUM);
+  tft.setTextColor(activeCol, COL_CARD);
+  tft.setTextPadding(108);
+  tft.drawString(muted ? "TAT TIENG" : (String(pct) + "%"), 260, 29, &fonts::Font2);
+  tft.setTextPadding(0);
 
-  // Cập nhật nút Tắt tiếng / Bật loa
+  volSpr.pushSprite(14, 62);
+
   uint16_t mBg  = muted ? COL_ERR_DARK : COL_KEY;
   uint16_t mCol = muted ? COL_ERR : COL_TEXT_MAIN;
   tft.fillRoundRect(78, 122, 92, 36, 8, mBg);
@@ -461,6 +492,7 @@ void drawVolumeControlsOnly() {
   tft.setTextDatum(MC_DATUM);
   tft.setTextColor(mCol, mBg);
   tft.drawString(muted ? "Bat loa" : "Tat tieng", 124, 140, &fonts::Font2);
+  tft.endWrite();
 }
 
 void drawVolumeShade() {
@@ -470,9 +502,8 @@ void drawVolumeShade() {
   shadeTouching = false;
   shadeDraggingSlider = false;
 
+  tft.startWrite();
   tft.fillScreen(COL_BG);
-
-  // Thẻ điều khiển kéo từ cạnh trên xuống
   tft.fillRoundRect(10, 8, 300, 180, 14, COL_CARD);
   tft.drawRoundRect(10, 8, 300, 180, 14, COL_CYAN);
 
@@ -481,7 +512,6 @@ void drawVolumeShade() {
   tft.setTextColor(COL_TEXT_MAIN, COL_CARD);
   tft.drawString("AM LUONG LOA", 34, 29, &fonts::Font2);
 
-  // Nút X đóng nhanh
   tft.fillRoundRect(272, 16, 28, 24, 6, COL_ERR_DARK);
   tft.drawRoundRect(272, 16, 28, 24, 6, COL_ERR);
   tft.setTextDatum(MC_DATUM);
@@ -490,36 +520,32 @@ void drawVolumeShade() {
 
   tft.drawFastHLine(22, 48, 276, COL_BORDER);
 
-  // Nút giảm (-)
   tft.fillRoundRect(22, 122, 48, 36, 8, COL_KEY);
   tft.drawRoundRect(22, 122, 48, 36, 8, COL_BORDER);
   tft.setTextDatum(MC_DATUM);
   tft.setTextColor(COL_TEXT_MAIN, COL_KEY);
   tft.drawString("-", 46, 140, &fonts::Font4);
 
-  // Nút thử loa
   tft.fillRoundRect(178, 122, 68, 36, 8, COL_SYS_DARK);
   tft.drawRoundRect(178, 122, 68, 36, 8, COL_SYS);
   tft.setTextColor(COL_TEXT_MAIN, COL_SYS_DARK);
   tft.drawString("Thu loa", 212, 140, &fonts::Font2);
 
-  // Nút tăng (+)
   tft.fillRoundRect(254, 122, 44, 36, 8, COL_KEY);
   tft.drawRoundRect(254, 122, 44, 36, 8, COL_BORDER);
   tft.setTextColor(COL_TEXT_MAIN, COL_KEY);
   tft.drawString("+", 276, 140, &fonts::Font4);
 
-  // Thanh tay cầm vuốt lên
   tft.fillRoundRect(136, 174, 48, 4, 2, COL_BORDER);
+  tft.endWrite();
 
-  // Ghi chú đóng phía dưới
-  tft.setTextDatum(MC_DATUM);
-  tft.setTextColor(COL_TEXT_MUTED, COL_BG);
-  tft.drawString("Vuot len hoac cham day de dong", 160, 214, &fonts::Font2);
-
+  if (WiFi.status() == WL_CONNECTED) {
+    drawVolumeShadeFooter("Vuot len hoac cham day de dong", COL_TEXT_MUTED);
+  } else {
+    drawVolumeShadeFooter("ES3 chua co Wi-Fi (TTS can mang)", COL_WARN);
+  }
   drawVolumeControlsOnly();
 }
-
 void drawStatusIcon(int type, int cx, int cy, uint16_t col, uint16_t bgCol) {
   tft.fillCircle(cx, cy, 26, bgCol);
   tft.drawCircle(cx, cy, 26, col);
@@ -607,11 +633,11 @@ void drawSubHeader(String title, bool showBack) {
 }
 
 // ===== TRANG 1: MENU CÀI ĐẶT (BÁNH RĂNG - 3 MỤC) =====
-void drawSettingsMenu() {
+void drawSettingsMenu(bool full = true) {
   uiState = UI_SETTINGS_MENU;
   showingMsg = false;
-  drawSubHeader("CAI DAT HE THONG", false);
-
+  tft.startWrite();
+  if (full) drawSubHeader("CAI DAT HE THONG", false);
   bool hasLocal = (es3SavedVer != "" || rfidSavedVer != "");
 
   // Mục 1: Thông tin thiết bị (y: 46..100)
@@ -679,6 +705,7 @@ void drawSettingsMenu() {
   tft.setTextDatum(MR_DATUM);
   tft.setTextColor(COL_TEXT_MUTED, COL_CARD);
   tft.drawString(">", 294, 197, &fonts::Font4);
+  tft.endWrite();
 }
 
 // ===== TRANG 2: THÔNG TIN THIẾT BỊ (CHỌN TỪNG MẠCH) =====
@@ -694,10 +721,11 @@ void drawInfoRow(int y, String label, String val, uint16_t valCol = COL_TEXT_MAI
   if (divider) tft.drawFastHLine(22, y + 12, 276, COL_BORDER);
 }
 
-void drawDeviceInfoScreen() {
+void drawDeviceInfoScreen(bool full = true) {
   uiState = UI_DEV_INFO;
   showingMsg = false;
-  drawSubHeader("THONG TIN THIET BI", true);
+  tft.startWrite();
+  if (full) drawSubHeader("THONG TIN THIET BI", true);
 
   // 2 Tab chọn mạch (y: 44..70)
   uint16_t bg0 = (infoTab == 0) ? COL_SYS_DARK : COL_CARD;
@@ -736,14 +764,15 @@ void drawDeviceInfoScreen() {
     drawInfoRow(190, "Phien ban FW:", "v" + String(ES3_FW_VERSION), COL_WARN);
     drawInfoRow(215, "Bo nho Flash:", getEs3FlashStr(),          COL_CYAN, false);
   }
+  tft.endWrite();
 }
 
 // ===== TRANG 2B: MỤC WI-FI & ĐỔI WI-FI AN TOÀN =====
-void drawWifiMenuScreen() {
+void drawWifiMenuScreen(bool full = true) {
   uiState = UI_WIFI_MENU;
   showingMsg = false;
-  drawSubHeader("CAI DAT WI-FI", true);
-
+  tft.startWrite();
+  if (full) drawSubHeader("CAI DAT WI-FI", true);
   tft.fillRoundRect(12, 46, 296, 120, 12, COL_CARD);
   tft.drawRoundRect(12, 46, 296, 120, 12, COL_BORDER);
 
@@ -761,14 +790,15 @@ void drawWifiMenuScreen() {
   tft.setTextDatum(MC_DATUM);
   tft.setTextColor(COL_CYAN, COL_SYS_DARK);
   tft.drawString("Doi mang Wi-Fi moi", 160, 198, &fonts::Font2);
+  tft.endWrite();
 }
 
 // ===== TRANG 3: PHẦN MỀM - CHỌN TỪNG MẠCH HOẶC TẤT CẢ =====
-void drawSoftwareUpdateScreen() {
+void drawSoftwareUpdateScreen(bool full = true) {
   uiState = UI_SW_UPDATE;
   showingMsg = false;
-  drawSubHeader("BAN CAP NHAT PHAN MEM", true);
-
+  tft.startWrite();
+  if (full) drawSubHeader("BAN CAP NHAT PHAN MEM", true);
   // 3 Tab: RFID | ES3 | Tat ca (y: 44..70)
   const char* labels[3] = { "RFID", "ES3", "Tat ca" };
   int xs[3] = { 12, 112, 212 };
@@ -801,6 +831,7 @@ void drawSoftwareUpdateScreen() {
     tft.drawString("Dang kiem tra ban cap nhat...", 160, 146, &fonts::Font2);
     tft.setTextColor(COL_TEXT_MUTED, COL_CARD);
     tft.drawString("Vui long cho trong giay lat", 160, 170, &fonts::Font2);
+    tft.endWrite();
     return;
   }
 
@@ -844,6 +875,7 @@ void drawSoftwareUpdateScreen() {
     tft.drawRoundRect(24, 192, 272, 32, 8, COL_OK);
     tft.setTextColor(COL_OK, COL_OK_DARK);
     tft.drawString((otaTab == 2) ? "Cap nhat tat ca ngay" : "Cap nhat ngay", 160, 208, &fonts::Font2);
+    tft.endWrite();
     return;
   }
 
@@ -875,6 +907,7 @@ void drawSoftwareUpdateScreen() {
     tft.drawRoundRect(24, 192, 272, 32, 8, COL_ERR);
     tft.setTextColor(COL_ERR, COL_ERR_DARK);
     tft.drawString("Xoa ban da tai", 160, 208, &fonts::Font2);
+    tft.endWrite();
     return;
   }
 
@@ -893,6 +926,7 @@ void drawSoftwareUpdateScreen() {
   tft.drawRoundRect(36, 160, 248, 38, 9, COL_CYAN);
   tft.setTextColor(COL_CYAN, COL_SYS_DARK);
   tft.drawString("Kiem tra ban cap nhat", 160, 179, &fonts::Font2);
+  tft.endWrite();
 }
 
 // ===== OTA TRỰC TIẾP & LƯU FLASH NỘI CHO ES3C28P =====
@@ -1300,24 +1334,26 @@ void handleLine(String line) {
     int p5 = line.indexOf('|', p4 + 1);
     if (p1 > 0 && p2 > 0 && p3 > 0 && p4 > 0 && p5 > 0) {
       int p6 = line.indexOf('|', p5 + 1);
-      devNameStr = line.substring(5, p1);
-      devIdStr   = line.substring(p1 + 1, p2);
-      devSsidStr = line.substring(p2 + 1, p3);
-      devIpStr   = line.substring(p3 + 1, p4);
-      devMacStr  = line.substring(p4 + 1, p5);
-      if (p6 > 0) {
-        devFwStr = "v" + line.substring(p5 + 1, p6);
-        devSdStr = line.substring(p6 + 1);
-      } else {
-        devFwStr = "v" + line.substring(p5 + 1);
+      String nName = line.substring(5, p1);
+      String nId   = line.substring(p1 + 1, p2);
+      String nSsid = line.substring(p2 + 1, p3);
+      String nIp   = line.substring(p3 + 1, p4);
+      String nMac  = line.substring(p4 + 1, p5);
+      String nFw   = (p6 > 0) ? ("v" + line.substring(p5 + 1, p6)) : ("v" + line.substring(p5 + 1));
+      String nSd   = (p6 > 0) ? line.substring(p6 + 1) : devSdStr;
+
+      bool changed = (nName != devNameStr || nId != devIdStr || nSsid != devSsidStr ||
+                      nIp != devIpStr || nMac != devMacStr || nFw != devFwStr || nSd != devSdStr);
+      if (changed) {
+        devNameStr = nName; devIdStr = nId; devSsidStr = nSsid;
+        devIpStr = nIp; devMacStr = nMac; devFwStr = nFw; devSdStr = nSd;
+        if (uiState == UI_DEV_INFO) drawDeviceInfoScreen(false);
+        else if (uiState == UI_WIFI_MENU) drawWifiMenuScreen(false);
+        else if (uiState == UI_SETTINGS_MENU) drawSettingsMenu(false);
+        else if (uiState == UI_SW_UPDATE && !otaHasUpdate) drawSoftwareUpdateScreen(false);
       }
-      if (uiState == UI_DEV_INFO) drawDeviceInfoScreen();
-      else if (uiState == UI_WIFI_MENU) drawWifiMenuScreen();
-      else if (uiState == UI_SETTINGS_MENU) drawSettingsMenu();
-      else if (uiState == UI_SW_UPDATE && !otaHasUpdate) drawSoftwareUpdateScreen();
     }
   } else if (line.startsWith("OTA|ITEM|")) {
-    // Định dạng: OTA|ITEM|esp32/es3|1/0|ver|size
     int p1 = line.indexOf('|', 9);
     int p2 = line.indexOf('|', p1 + 1);
     int p3 = line.indexOf('|', p2 + 1);
@@ -1328,25 +1364,26 @@ void handleLine(String line) {
       String rawSz  = line.substring(p3 + 1);
       unsigned long szB = strtoul(rawSz.c_str(), NULL, 10);
 
+      bool changed = false;
       if (target == "esp32") {
-        otaRfidPending = pend;
-        otaRfidVer = ver;
-        otaRfidSizeBytes = szB;
-        otaRfidSize = formatByteSize(rawSz);
+        changed = (pend != otaRfidPending || ver != otaRfidVer || szB != otaRfidSizeBytes);
+        otaRfidPending = pend; otaRfidVer = ver;
+        otaRfidSizeBytes = szB; otaRfidSize = formatByteSize(rawSz);
       } else if (target == "es3") {
-        otaEs3Pending = pend;
-        otaEs3Ver = ver;
-        otaEs3SizeBytes = szB;
-        otaEs3Size = formatByteSize(rawSz);
+        changed = (pend != otaEs3Pending || ver != otaEs3Ver || szB != otaEs3SizeBytes);
+        otaEs3Pending = pend; otaEs3Ver = ver;
+        otaEs3SizeBytes = szB; otaEs3Size = formatByteSize(rawSz);
       }
       otaHasUpdate = (otaRfidPending || otaEs3Pending);
-      if (uiState == UI_CLOCK && !showingMsg) drawGearIcon();
-      else if (uiState == UI_SETTINGS_MENU) drawSettingsMenu();
-      else if (uiState == UI_SW_UPDATE && !otaChecking) drawSoftwareUpdateScreen();
+      if (changed) {
+        if (uiState == UI_CLOCK && !showingMsg) drawGearIcon();
+        else if (uiState == UI_SETTINGS_MENU) drawSettingsMenu(false);
+        else if (uiState == UI_SW_UPDATE && !otaChecking) drawSoftwareUpdateScreen(false);
+      }
     }
   } else if (line == "OTA|CHECK|DONE") {
     otaChecking = false;
-    if (uiState == UI_SW_UPDATE) drawSoftwareUpdateScreen();
+    if (uiState == UI_SW_UPDATE) drawSoftwareUpdateScreen(false);
   } else if (line == "OTA|CHECK|OFFLINE") {
     otaChecking = false;
     if (uiState == UI_SW_UPDATE) {
@@ -1383,15 +1420,22 @@ void handleLine(String line) {
                              line.substring(p2 + 1, p3), line.substring(p3 + 1));
     }
   } else if (line.startsWith("OTA|SAVED|esp32|")) {
-    rfidSavedVer = line.substring(16);
-    if (uiState == UI_CLOCK && !showingMsg) drawGearIcon();
-    else if (uiState == UI_SETTINGS_MENU && !otaHasUpdate) drawSettingsMenu();
-    else if (uiState == UI_SW_UPDATE && !otaHasUpdate) drawSoftwareUpdateScreen();
+    String nv = line.substring(16);
+    if (nv != rfidSavedVer) {
+      rfidSavedVer = nv;
+      if (uiState == UI_CLOCK && !showingMsg) drawGearIcon();
+      else if (uiState == UI_SETTINGS_MENU && !otaHasUpdate) drawSettingsMenu(false);
+      else if (uiState == UI_SW_UPDATE && !otaHasUpdate) drawSoftwareUpdateScreen(false);
+    }
   }
 }
 
 // ===== XỬ LÝ CẢM ỨNG =====
 void handleTouch() {
+  static unsigned long lastTouchPoll = 0;
+  if (millis() - lastTouchPoll < 20) return;
+  lastTouchPoll = millis();
+
   uint16_t tx = 0, ty = 0;
   bool touched = tft.getTouch(&tx, &ty);
 
@@ -1492,8 +1536,13 @@ void handleTouch() {
                 applyAudioVolume(lastNonZeroVol > 0 ? lastNonZeroVol : 15);
                 drawVolumeControlsOnly();
               }
+              drawVolumeShadeFooter("Dang ket noi thu loa...", COL_CYAN);
               int pct = (audioVolume * 100 + 10) / 21;
-              speakVietnamese("Âm lượng " + String(pct) + " phần trăm");
+              int st = speakVietnamese("Âm lượng " + String(pct) + " phần trăm");
+              if (st == 0)       drawVolumeShadeFooter("Dang phat thu loa...", COL_OK);
+              else if (st == -2) drawVolumeShadeFooter("Loi I2C chip loa ES8311!", COL_ERR);
+              else if (st == -3) drawVolumeShadeFooter("Chua co Wi-Fi! Dang lay lai...", COL_WARN);
+              else               drawVolumeShadeFooter("Loi TTS! Kiem tra Internet", COL_ERR);
             } else if (tx >= 252 && tx <= 302) {
               applyAudioVolume(audioVolume <= 19 ? audioVolume + 2 : 21);
               drawVolumeControlsOnly();
@@ -1558,7 +1607,7 @@ void handleTouch() {
       if (newTab != infoTab) {
         infoTab = newTab;
         if (infoTab == 0) Serial1.println("CMD|INFO");
-        drawDeviceInfoScreen();
+        drawDeviceInfoScreen(false);
       }
     }
     return;
@@ -1591,7 +1640,7 @@ void handleTouch() {
       int newTab = (tx < 110) ? 0 : ((tx < 210) ? 1 : 2);
       if (newTab != otaTab) {
         otaTab = newTab;
-        drawSoftwareUpdateScreen();
+       drawSoftwareUpdateScreen(false);
       }
       return;
     }
@@ -1748,9 +1797,9 @@ void setup() {
   if (audioVolume > 21) audioVolume = 21;
   if (audioVolume > 0) lastNonZeroVol = audioVolume;
 
-  initES8311();
   audio.setPinout(I2S_BCLK, I2S_LRCK, I2S_DOUT, I2S_MCLK);
-  audio.setVolume(audioVolume);
+initES8311();
+audio.setVolume(audioVolume);
 
   ttsWifiSsid = es3Prefs.getString("wifi_ssid", "");
   ttsWifiPass = es3Prefs.getString("wifi_pass", "");
@@ -1767,19 +1816,28 @@ void setup() {
 void loop() {
   audio.loop();
 
-  if (isSpeaking && (millis() - speakStartMs > 400)) {
-    if (!audio.isRunning()) {
-      if (speakEndAt == 0) {
-        speakEndAt = millis() + 200;
-      } else if (millis() >= speakEndAt) {
-        isSpeaking = false;
-        speakEndAt = 0;
-        digitalWrite(AUDIO_PA_PIN, LOW); // Tắt ampli tránh nhiễu nền
-      }
-    } else {
+  if (isSpeaking && (millis() - speakStartMs > 1500)) {
+  if (!audio.isRunning()) {
+    if (speakEndAt == 0) {
+      speakEndAt = millis() + 250;
+    } else if (millis() >= speakEndAt) {
+      isSpeaking = false;
       speakEndAt = 0;
+      digitalWrite(AUDIO_PA_PIN, LOW);
+      if (uiState == UI_VOLUME_SHADE) {
+        drawVolumeShadeFooter("Vuot len hoac cham day de dong", COL_TEXT_MUTED);
+      }
     }
+  } else {
+    speakEndAt = 0;
   }
+}
+
+static unsigned long lastWifiInfoReq = 0;
+if (uiState != UI_WAITING && ttsWifiSsid == "" && millis() - lastWifiInfoReq > 8000) {
+  lastWifiInfoReq = millis();
+  Serial1.println("CMD|INFO");
+}
 
   if (uiState != UI_WAITING && ttsWifiSsid != "" && WiFi.status() != WL_CONNECTED) {
     if (millis() - lastTtsWifiRetry > 20000) {
@@ -1801,7 +1859,7 @@ void loop() {
   handleTouch();
   if (otaChecking && millis() - otaCheckStartMs > 12000) {
     otaChecking = false;
-    if (uiState == UI_SW_UPDATE) drawSoftwareUpdateScreen();
+    if (uiState == UI_SW_UPDATE) drawSoftwareUpdateScreen(false);
   }
 
   if (uiState == UI_CLOCK && showingMsg && millis() > msgClearAt) {
