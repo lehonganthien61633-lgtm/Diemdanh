@@ -7,7 +7,7 @@
 #include <Update.h>
 #include <Preferences.h>
 #include "Audio.h"
-#define ES3_FW_VERSION "26.7"
+#define ES3_FW_VERSION "26.8"
 class LGFX : public lgfx::LGFX_Device {
   lgfx::Panel_ILI9341 _panel_instance;
   lgfx::Bus_SPI       _bus_instance;
@@ -1912,7 +1912,7 @@ audio.setVolume(audioVolume);
 void loop() {
   audio.loop();
 
-  if (isSpeaking && (millis() - speakStartMs > 1500)) {
+  if (isSpeaking && (millis() - speakStartMs > 4000)) {
   if (!audio.isRunning()) {
     if (speakEndAt == 0) {
       speakEndAt = millis() + 250;
