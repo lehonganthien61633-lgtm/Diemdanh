@@ -8,7 +8,7 @@
 #include <Preferences.h>
 #include "Audio.h" // Thư viện schreibfaul1/ESP32-audioI2S
 
-#define ES3_FW_VERSION "26.3" // Tự động cập nhật khi build trên ota.html
+#define ES3_FW_VERSION "26.4" // Tự động cập nhật khi build trên ota.html
 
 // ===== CẤU HÌNH MÀN HÌNH & CẢM ỨNG ES3C28P (ILI9341 + FT6336U) =====
 class LGFX : public lgfx::LGFX_Device {
@@ -141,16 +141,31 @@ enum UiState {
 UiState uiState = UI_CLOCK;
 // ===== CẤU HÌNH PIN & CHẾ ĐỘ NGUỒN (SẠC PIN / DÙNG PIN) =====
 #define BAT_ADC_PIN   9     // Chân đo áp pin trên ES3C28P (GPIO 9 - ADC1)
-#define BAT_DIVIDER   2.0f  // Cầu chia áp 1:2 (chỉnh lại nếu đo lệch vôn)
+#define BAT_DIVIDER   2.0f  // Chỉnh lại theo công thức: 2.0 * (V_dong_ho / V_man_hinh)
 #define DIM_AFTER_MS  20000 // Dùng pin: tự giảm sáng sau 20 giây không thao tác
 
-float batVolt = 4.20f;
+float batVolt = 4.00f;
 int   batPercent = 100;
-bool  isChargingMode = true;   // true: Sạc pin (sáng 100%), false: Dùng pin (tiết kiệm)
-bool  batManualMode  = false;  // true nếu người dùng tự bấm chọn chế độ
+bool  isChargingMode = true;   // Mặc định cắm sạc (sáng 100%), lưu vào Flash khi đổi
 bool  isScreenDimmed = false;
 unsigned long lastActivityMs = 0;
 unsigned long lastBatReadMs  = 0;
+
+// Nội suy % chuẩn theo đường xả thực tế của pin LiPo 3.7V
+int lipoVoltToPercent(float v) {
+  static const float vTable[] = { 3.30f, 3.50f, 3.62f, 3.70f, 3.75f, 3.80f, 3.85f, 3.92f, 4.00f, 4.10f, 4.18f };
+  static const int   pTable[] = {     0,    10,    20,    30,    40,    50,    60,    70,    80,    90,   100 };
+  const int n = sizeof(vTable) / sizeof(vTable[0]);
+  if (v <= vTable[0]) return 0;
+  if (v >= vTable[n - 1]) return 100;
+  for (int i = 0; i < n - 1; i++) {
+    if (v <= vTable[i + 1]) {
+      float ratio = (v - vTable[i]) / (vTable[i + 1] - vTable[i]);
+      return pTable[i] + (int)roundf(ratio * (pTable[i + 1] - pTable[i]));
+    }
+  }
+  return 100;
+}
 
 void wakeScreen() {
   lastActivityMs = millis();
@@ -175,33 +190,20 @@ void updateBacklightPower() {
 }
 
 void updateBatteryStatus(bool force = false) {
-  if (!force && millis() - lastBatReadMs < 3000) return;
+  if (!force && millis() - lastBatReadMs < 4000) return;
   lastBatReadMs = millis();
 
+  // Lấy mẫu 16 lần để khử nhiễu ADC khi Wi-Fi/Loa đang chạy
   uint32_t sumMv = 0;
-  for (int i = 0; i < 8; i++) sumMv += analogReadMilliVolts(BAT_ADC_PIN);
-  float v = (sumMv / 8.0f) * BAT_DIVIDER / 1000.0f;
+  for (int i = 0; i < 16; i++) sumMv += analogReadMilliVolts(BAT_ADC_PIN);
+  float v = (sumMv / 16.0f) * BAT_DIVIDER / 1000.0f;
 
-  // Lọc nhiễu mượt
-  batVolt = force ? v : (batVolt * 0.7f + v * 0.3f);
+  batVolt = force ? v : (batVolt * 0.85f + v * 0.15f);
 
-  // Quy đổi % pin Li-ion 3.7V (3.30V = 0%, 4.20V = 100%)
-  int pct = (int)roundf(((batVolt - 3.30f) / (4.20f - 3.30f)) * 100.0f);
-  batPercent = constrain(pct, 0, 100);
-
-  // Tự nhận diện đang cắm sạc nếu chưa khóa thủ công (áp > 4.22V hoặc không gắn pin)
-  if (!batManualMode) {
-    bool autoChg = (batVolt >= 4.22f || batVolt < 1.0f);
-    if (autoChg != isChargingMode) {
-      isChargingMode = autoChg;
-      if (isChargingMode) {
-        isScreenDimmed = false;
-        tft.setBrightness(255);
-      } else {
-        tft.setBrightness(185);
-        lastActivityMs = millis();
-      }
-    }
+  int newPct = lipoVoltToPercent(batVolt);
+  // Chỉ cập nhật khi lệch >= 2% (hoặc lần đầu) để tránh nhảy % qua lại
+  if (force || abs(newPct - batPercent) >= 2 || newPct == 0 || newPct == 100) {
+    batPercent = newPct;
   }
 }
 
@@ -1643,19 +1645,19 @@ void handleTouch() {
             }
           }
           // Chạm thanh chế độ Sạc pin / Dùng pin (y: 162..190)
-       if (ty >= 162 && ty <= 190 && (millis() - lastTouchMs >= 200)) {
-         lastTouchMs = millis();
-         batManualMode = true;
-         isChargingMode = !isChargingMode;
-         isScreenDimmed = false;
-         tft.setBrightness(isChargingMode ? 255 : 185);
-         lastActivityMs = millis();
-         drawVolumeControlsOnly();
-         drawVolumeShadeFooter(
-           isChargingMode ? "Che do SAC PIN: Luon sang 100%" : "Che do DUNG PIN: Tu giam sang 20s",
-           isChargingMode ? COL_OK : COL_WARN
-         );
-       }
+          if (ty >= 162 && ty <= 190 && (millis() - lastTouchMs >= 200)) {
+            lastTouchMs = millis();
+            isChargingMode = !isChargingMode;
+            es3Prefs.putBool("chg_mode", isChargingMode);
+            isScreenDimmed = false;
+            tft.setBrightness(isChargingMode ? 255 : 185);
+            lastActivityMs = millis();
+            drawVolumeControlsOnly();
+            drawVolumeShadeFooter(
+              isChargingMode ? "Che do SAC PIN: Luon sang 100%" : "Che do DUNG PIN: Tu giam sang 20s",
+              isChargingMode ? COL_OK : COL_WARN
+            );
+          }
         }
       }
 
@@ -1895,6 +1897,8 @@ updateBatteryStatus(true);
 
   es3FfatReady = FFat.begin(true);
   es3Prefs.begin("es3_cfg", false);
+  isChargingMode = es3Prefs.getBool("chg_mode", true);
+tft.setBrightness(isChargingMode ? 255 : 185);
   if (es3Prefs.getString("last_fw", "") != String(ES3_FW_VERSION)) {
     es3Prefs.putString("last_fw", ES3_FW_VERSION);
     if (es3FfatReady && FFat.exists(ES3_OTA_FILE)) FFat.remove(ES3_OTA_FILE);
