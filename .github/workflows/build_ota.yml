@@ -70,7 +70,6 @@ jobs:
           if [ "${{ inputs.target }}" = "es3" ] || [ "${{ inputs.target }}" = "both" ]; then
             arduino-cli lib install "LovyanGFX"
           fi
-
       - name: Install Custom Libraries (from Web IDE)
         run: |
           if [ -f "src/libraries.txt" ]; then
@@ -92,7 +91,7 @@ jobs:
               fi
             done
           fi
-        - name: Tao secrets.h tu GitHub Secrets
+          - name: Tao secrets.h tu GitHub Secrets
         env:
           FB_API_KEY: ${{ secrets.FB_API_KEY }}
           FB_ADMIN_EMAIL: ${{ secrets.FB_ADMIN_EMAIL }}
