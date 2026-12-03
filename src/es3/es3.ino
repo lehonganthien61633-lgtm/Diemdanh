@@ -8,7 +8,7 @@
 #include <Preferences.h>
 #include "Audio.h" // Thư viện schreibfaul1/ESP32-audioI2S
 
-#define ES3_FW_VERSION "26.2" // Tự động cập nhật khi build trên ota.html
+#define ES3_FW_VERSION "26.3" // Tự động cập nhật khi build trên ota.html
 
 // ===== CẤU HÌNH MÀN HÌNH & CẢM ỨNG ES3C28P (ILI9341 + FT6336U) =====
 class LGFX : public lgfx::LGFX_Device {
@@ -105,7 +105,71 @@ bool volDirty = false;
 String ttsWifiSsid = "";
 String ttsWifiPass = "";
 unsigned long lastTtsWifiRetry = 0;
+// ===== CẤU HÌNH PIN & CHẾ ĐỘ NGUỒN (SẠC PIN / DÙNG PIN) =====
+#define BAT_ADC_PIN   9     // Chân đo áp pin trên ES3C28P (GPIO 9 - ADC1)
+#define BAT_DIVIDER   2.0f  // Cầu chia áp 1:2 (chỉnh lại nếu đo lệch vôn)
+#define DIM_AFTER_MS  20000 // Dùng pin: tự giảm sáng sau 20 giây không thao tác
 
+float batVolt = 4.20f;
+int   batPercent = 100;
+bool  isChargingMode = true;   // true: Sạc pin (sáng 100%), false: Dùng pin (tiết kiệm)
+bool  batManualMode  = false;  // true nếu người dùng tự bấm chọn chế độ
+bool  isScreenDimmed = false;
+unsigned long lastActivityMs = 0;
+unsigned long lastBatReadMs  = 0;
+
+void wakeScreen() {
+  lastActivityMs = millis();
+  if (isScreenDimmed) {
+    isScreenDimmed = false;
+    tft.setBrightness(isChargingMode ? 255 : 185);
+  }
+}
+
+void updateBacklightPower() {
+  if (isChargingMode || uiState == UI_WAITING || uiState == UI_VOLUME_SHADE) {
+    if (isScreenDimmed) {
+      isScreenDimmed = false;
+      tft.setBrightness(255);
+    }
+    return;
+  }
+  if (!isScreenDimmed && (millis() - lastActivityMs > DIM_AFTER_MS)) {
+    isScreenDimmed = true;
+    tft.setBrightness(35); // Giảm sáng tiết kiệm pin
+  }
+}
+
+void updateBatteryStatus(bool force = false) {
+  if (!force && millis() - lastBatReadMs < 3000) return;
+  lastBatReadMs = millis();
+
+  uint32_t sumMv = 0;
+  for (int i = 0; i < 8; i++) sumMv += analogReadMilliVolts(BAT_ADC_PIN);
+  float v = (sumMv / 8.0f) * BAT_DIVIDER / 1000.0f;
+
+  // Lọc nhiễu mượt
+  batVolt = force ? v : (batVolt * 0.7f + v * 0.3f);
+
+  // Quy đổi % pin Li-ion 3.7V (3.30V = 0%, 4.20V = 100%)
+  int pct = (int)roundf(((batVolt - 3.30f) / (4.20f - 3.30f)) * 100.0f);
+  batPercent = constrain(pct, 0, 100);
+
+  // Tự nhận diện đang cắm sạc nếu chưa khóa thủ công (áp > 4.22V hoặc không gắn pin)
+  if (!batManualMode) {
+    bool autoChg = (batVolt >= 4.22f || batVolt < 1.0f);
+    if (autoChg != isChargingMode) {
+      isChargingMode = autoChg;
+      if (isChargingMode) {
+        isScreenDimmed = false;
+        tft.setBrightness(255);
+      } else {
+        tft.setBrightness(185);
+        lastActivityMs = millis();
+      }
+    }
+  }
+}
 // ===== BẢNG MÀU DARK-TECH (RGB565) =====
 #define COL_BG          0x0884
 #define COL_CARD        0x10E6
@@ -353,7 +417,25 @@ void drawFooter(String text, uint16_t textCol, uint16_t dotCol) {
   tft.setTextDatum(MC_DATUM);
   tft.drawString(text, 166, 213, &fonts::Font2);
 }
+void drawBatteryBadge() {
+  // Nằm gọn giữa tiêu đề và nút bánh răng (x: 142..186, y: 12..30)
+  uint16_t fillCol = isChargingMode ? COL_CYAN
+                   : (batPercent > 50 ? COL_OK : (batPercent > 20 ? COL_WARN : COL_ERR));
 
+  tft.fillRect(142, 11, 46, 20, COL_HEADER);
+  // Khung pin
+  tft.drawRoundRect(144, 14, 24, 14, 2, COL_TEXT_MAIN);
+  tft.fillRect(168, 17, 3, 8, COL_TEXT_MAIN); // Cực dương pin
+  tft.fillRect(146, 16, 20, 10, COL_BG);
+
+  int fillW = (20 * batPercent) / 100;
+  if (fillW > 0) tft.fillRect(146, 16, fillW, 10, fillCol);
+
+  // Ký hiệu "+" (đang sạc) hoặc số % rút gọn bên cạnh
+  tft.setTextDatum(ML_DATUM);
+  tft.setTextColor(fillCol, COL_HEADER);
+  tft.drawString(isChargingMode ? "CHG" : (String(batPercent) + "%"), 172, 21, &fonts::Font0);
+}
 void drawGearIcon() {
   int cx = 205, cy = 21;
   bool hasLocal = (es3SavedVer != "" || rfidSavedVer != "");
@@ -401,6 +483,7 @@ void drawClockFrame() {
   tft.drawFastHLine(36, 94, 248, COL_BORDER);
 
   drawFooter("Moi quet the RFID...", COL_TEXT_MUTED, COL_CYAN);
+  drawBatteryBadge();
   drawGearIcon();
   if (lastMode != "") drawModeBadge(lastMode);
 }
@@ -492,6 +575,16 @@ void drawVolumeControlsOnly() {
   tft.setTextDatum(MC_DATUM);
   tft.setTextColor(mCol, mBg);
   tft.drawString(muted ? "Bat loa" : "Tat tieng", 124, 140, &fonts::Font2);
+  // Thanh chế độ Nguồn (Sạc pin / Dùng pin) ở cuối thẻ (y: 162..184)
+uint16_t pBg  = isChargingMode ? COL_OK_DARK : 0x4180;
+uint16_t pCol = isChargingMode ? COL_OK : COL_WARN;
+String pTxt   = (isChargingMode ? "SAC PIN (" : "DUNG PIN (")
+              + String(batPercent) + "% - " + String(batVolt, 2) + "V)";
+tft.fillRoundRect(22, 162, 276, 22, 6, pBg);
+tft.drawRoundRect(22, 162, 276, 22, 6, pCol);
+tft.setTextDatum(MC_DATUM);
+tft.setTextColor(pCol, pBg);
+tft.drawString(pTxt, 160, 173, &fonts::Font2);
   tft.endWrite();
 }
 
@@ -504,7 +597,7 @@ void drawVolumeShade() {
 
   tft.startWrite();
   tft.fillScreen(COL_BG);
-  tft.fillRoundRect(10, 8, 300, 180, 14, COL_CARD);
+  tft.fillRoundRect(10, 8, 300, 188, 14, COL_CARD);
   tft.drawRoundRect(10, 8, 300, 180, 14, COL_CYAN);
 
   tft.fillRoundRect(22, 20, 5, 18, 2, COL_CYAN);
@@ -536,7 +629,7 @@ void drawVolumeShade() {
   tft.setTextColor(COL_TEXT_MAIN, COL_KEY);
   tft.drawString("+", 276, 140, &fonts::Font4);
 
-  tft.fillRoundRect(136, 174, 48, 4, 2, COL_BORDER);
+  tft.fillRoundRect(136, 188, 48, 4, 2, COL_BORDER);
   tft.endWrite();
 
   if (WiFi.status() == WL_CONNECTED) {
@@ -1263,6 +1356,7 @@ void handleLine(String line) {
       drawClockScreen(line.substring(4, p1), line.substring(p1 + 1, p2), line.substring(p2 + 1));
     }
   } else if (line.startsWith("MSG|")) {
+    wakeScreen();
     if (uiState != UI_CLOCK) return;
     int p1 = line.indexOf('|', 4);
     int p2 = line.indexOf('|', p1 + 1);
@@ -1438,7 +1532,7 @@ void handleTouch() {
 
   uint16_t tx = 0, ty = 0;
   bool touched = tft.getTouch(&tx, &ty);
-
+  if (touched) wakeScreen();
   // 1. Màn hình đồng hồ: Vuốt từ cạnh trên xuống chỉnh loa, nút bánh răng & ONLINE/OFFLINE
   if (uiState == UI_CLOCK) {
     if (showingMsg) return;
@@ -1517,7 +1611,7 @@ void handleTouch() {
 
         if (!shadeDraggingSlider) {
           // Chạm nút X hoặc vùng dưới để đóng
-          if ((tx >= 266 && ty <= 48) || ty >= 192) {
+          if ((tx >= 266 && ty <= 48) || ty >= 200) {
             shadeTouching = false;
             returnToClock();
             return;
@@ -1548,6 +1642,20 @@ void handleTouch() {
               drawVolumeControlsOnly();
             }
           }
+          // Chạm thanh chế độ Sạc pin / Dùng pin (y: 162..190)
+       if (ty >= 162 && ty <= 190 && (millis() - lastTouchMs >= 200)) {
+         lastTouchMs = millis();
+         batManualMode = true;
+         isChargingMode = !isChargingMode;
+         isScreenDimmed = false;
+         tft.setBrightness(isChargingMode ? 255 : 185);
+         lastActivityMs = millis();
+         drawVolumeControlsOnly();
+         drawVolumeShadeFooter(
+           isChargingMode ? "Che do SAC PIN: Luon sang 100%" : "Che do DUNG PIN: Tu giam sang 20s",
+           isChargingMode ? COL_OK : COL_WARN
+         );
+       }
         }
       }
 
@@ -1780,6 +1888,10 @@ void setup() {
   tft.init();
   tft.setRotation(1);
   tft.setBrightness(255);
+  analogReadResolution(12);
+analogSetAttenuation(ADC_11db);
+lastActivityMs = millis();
+updateBatteryStatus(true);
 
   es3FfatReady = FFat.begin(true);
   es3Prefs.begin("es3_cfg", false);
@@ -1857,6 +1969,15 @@ if (uiState != UI_WAITING && ttsWifiSsid == "" && millis() - lastWifiInfoReq > 8
   }
 
   handleTouch();
+  static int lastShownBat = -1;
+static bool lastShownChg = true;
+updateBatteryStatus(false);
+updateBacklightPower();
+if (uiState == UI_CLOCK && !showingMsg && (batPercent != lastShownBat || isChargingMode != lastShownChg)) {
+  lastShownBat = batPercent;
+  lastShownChg = isChargingMode;
+  drawBatteryBadge();
+}
   if (otaChecking && millis() - otaCheckStartMs > 12000) {
     otaChecking = false;
     if (uiState == UI_SW_UPDATE) drawSoftwareUpdateScreen(false);
