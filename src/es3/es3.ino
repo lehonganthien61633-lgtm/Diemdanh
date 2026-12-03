@@ -105,6 +105,40 @@ bool volDirty = false;
 String ttsWifiSsid = "";
 String ttsWifiPass = "";
 unsigned long lastTtsWifiRetry = 0;
+// ===== BẢNG MÀU DARK-TECH (RGB565) =====
+#define COL_BG          0x0884
+#define COL_CARD        0x10E6
+#define COL_BORDER      0x2189
+#define COL_HEADER      0x08C5
+#define COL_CYAN        0x05BA
+#define COL_TEXT_MAIN   0xF7BE
+#define COL_TEXT_MUTED  0x9517
+#define COL_KEY         0x1948
+#define COL_KEY_SPEC    0x29CA
+
+#define COL_OK          0x15D0
+#define COL_OK_DARK     0x09C7
+#define COL_ERR         0xEA28
+#define COL_ERR_DARK    0x3882
+#define COL_SYS         0x3C1F
+#define COL_SYS_DARK    0x0929
+#define COL_WARN        0xFBE0
+
+// ===== TRẠNG THÁI GIAO DIỆN =====
+enum UiState {
+  UI_CLOCK,
+  UI_VOLUME_SHADE,
+  UI_WIFI_LIST,
+  UI_KB_WIFI,
+  UI_KB_ADMIN,
+  UI_WAITING,
+  UI_SETTINGS_MENU,
+  UI_DEV_INFO,
+  UI_WIFI_MENU,
+  UI_SW_UPDATE
+};
+
+UiState uiState = UI_CLOCK;
 // ===== CẤU HÌNH PIN & CHẾ ĐỘ NGUỒN (SẠC PIN / DÙNG PIN) =====
 #define BAT_ADC_PIN   9     // Chân đo áp pin trên ES3C28P (GPIO 9 - ADC1)
 #define BAT_DIVIDER   2.0f  // Cầu chia áp 1:2 (chỉnh lại nếu đo lệch vôn)
@@ -170,40 +204,6 @@ void updateBatteryStatus(bool force = false) {
     }
   }
 }
-// ===== BẢNG MÀU DARK-TECH (RGB565) =====
-#define COL_BG          0x0884
-#define COL_CARD        0x10E6
-#define COL_BORDER      0x2189
-#define COL_HEADER      0x08C5
-#define COL_CYAN        0x05BA
-#define COL_TEXT_MAIN   0xF7BE
-#define COL_TEXT_MUTED  0x9517
-#define COL_KEY         0x1948
-#define COL_KEY_SPEC    0x29CA
-
-#define COL_OK          0x15D0
-#define COL_OK_DARK     0x09C7
-#define COL_ERR         0xEA28
-#define COL_ERR_DARK    0x3882
-#define COL_SYS         0x3C1F
-#define COL_SYS_DARK    0x0929
-#define COL_WARN        0xFBE0
-
-// ===== TRẠNG THÁI GIAO DIỆN =====
-enum UiState {
-  UI_CLOCK,
-  UI_VOLUME_SHADE,
-  UI_WIFI_LIST,
-  UI_KB_WIFI,
-  UI_KB_ADMIN,
-  UI_WAITING,
-  UI_SETTINGS_MENU,
-  UI_DEV_INFO,
-  UI_WIFI_MENU,
-  UI_SW_UPDATE
-};
-
-UiState uiState = UI_CLOCK;
 
 String rxBuf = "";
 bool showingMsg = false;
@@ -598,7 +598,7 @@ void drawVolumeShade() {
   tft.startWrite();
   tft.fillScreen(COL_BG);
   tft.fillRoundRect(10, 8, 300, 188, 14, COL_CARD);
-  tft.drawRoundRect(10, 8, 300, 180, 14, COL_CYAN);
+  tft.drawRoundRect(10, 8, 300, 188, 14, COL_CYAN);
 
   tft.fillRoundRect(22, 20, 5, 18, 2, COL_CYAN);
   tft.setTextDatum(ML_DATUM);
