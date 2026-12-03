@@ -131,7 +131,8 @@ void lcdShowMessage(String line1, String line2, int durationMs = 2000) {
 }
 const byte DNS_PORT = 53; 
 DNSServer dnsServer;
-#include "secrets.h"#define DATABASE_URL "rfid-project-c315c-default-rtdb.asia-southeast1.firebasedatabase.app"
+#include "secrets.h"
+#define DATABASE_URL "rfid-project-c315c-default-rtdb.asia-southeast1.firebasedatabase.app"
 #define RST_PIN 9
 #define SS_PIN 13
 #define RGB_PIN 48   
