@@ -19,7 +19,7 @@
 #include <Update.h>
 const char* LOCAL_OTA_FILE = "/fw_pending.bin";
 bool ffatReady = false;
-#define RFID_FW_VERSION "26.5"
+#define RFID_FW_VERSION "1.0.0"
 struct OtaSlot {
   bool pending = false;
   String version = "";
@@ -1261,15 +1261,64 @@ void lcdClockTask(void *pvParameters) {
     }
   }
 }
-String buildOtaNotifyPayload() {
-  if (otaEsp32.pending && otaEs3.pending) {
-    return "OTA|NOTIFY|both|R:" + otaEsp32.version + " E:" + otaEs3.version + "|" + String(otaEsp32.size + otaEs3.size) + "\n";
-  } else if (otaEsp32.pending) {
-    return "OTA|NOTIFY|esp32|" + otaEsp32.version + "|" + String(otaEsp32.size) + "\n";
-  } else if (otaEs3.pending) {
-    return "OTA|NOTIFY|es3|" + otaEs3.version + "|" + String(otaEs3.size) + "\n";
+String getSdCapacityStr() {
+  if (SD_MMC.cardType() == CARD_NONE) return "Khong co the";
+  uint64_t totalB = SD_MMC.totalBytes();
+  uint64_t usedB  = SD_MMC.usedBytes();
+  if (totalB >= 1073741824ULL) {
+    return String(usedB / 1073741824.0f, 2) + "/" + String(totalB / 1073741824.0f, 1) + " GB";
   }
-  return "";
+  return String(usedB / 1048576.0f, 1) + "/" + String(totalB / 1048576.0f, 1) + " MB";
+}
+
+String buildOtaItemsPayload() {
+  String s = "OTA|ITEM|esp32|" + String(otaEsp32.pending ? "1" : "0") + "|" + otaEsp32.version + "|" + String(otaEsp32.size) + "\n";
+  s += "OTA|ITEM|es3|" + String(otaEs3.pending ? "1" : "0") + "|" + otaEs3.version + "|" + String(otaEs3.size) + "\n";
+  return s;
+}
+
+void fetchOtaFromFirebase(bool sendCheckDone) {
+  if (WiFi.status() != WL_CONNECTED || !Firebase.ready() || !signupOK) {
+    if (sendCheckDone) {
+      if (lcdMutex != NULL && xSemaphoreTake(lcdMutex, pdMS_TO_TICKS(100)) == pdTRUE) {
+        Serial1.println("OTA|CHECK|OFFLINE");
+        xSemaphoreGive(lcdMutex);
+      } else {
+        Serial1.println("OTA|CHECK|OFFLINE");
+      }
+    }
+    return;
+  }
+  if (Firebase.RTDB.getJSON(&fbdo, "/OTA")) {
+    FirebaseJson &otaNode = fbdo.jsonObject();
+    FirebaseJsonData oRes;
+
+    otaEsp32.pending = (otaNode.get(oRes, "esp32/notify") && oRes.success && oRes.boolValue);
+    if (otaEsp32.pending) {
+      if (otaNode.get(oRes, "esp32/version") && oRes.success) otaEsp32.version = oRes.stringValue;
+      if (otaNode.get(oRes, "esp32/url") && oRes.success)     otaEsp32.url = oRes.stringValue;
+      otaEsp32.size = (otaNode.get(oRes, "esp32/size") && oRes.success) ? (unsigned long)oRes.intValue : 0;
+    } else {
+      otaEsp32.version = ""; otaEsp32.url = ""; otaEsp32.size = 0;
+    }
+
+    otaEs3.pending = (otaNode.get(oRes, "es3/notify") && oRes.success && oRes.boolValue);
+    if (otaEs3.pending) {
+      if (otaNode.get(oRes, "es3/version") && oRes.success) otaEs3.version = oRes.stringValue;
+      if (otaNode.get(oRes, "es3/url") && oRes.success)     otaEs3.url = oRes.stringValue;
+      otaEs3.size = (otaNode.get(oRes, "es3/size") && oRes.success) ? (unsigned long)oRes.intValue : 0;
+    } else {
+      otaEs3.version = ""; otaEs3.url = ""; otaEs3.size = 0;
+    }
+  }
+  String payload = buildOtaItemsPayload();
+  if (sendCheckDone) payload += "OTA|CHECK|DONE\n";
+  if (lcdMutex != NULL && xSemaphoreTake(lcdMutex, pdMS_TO_TICKS(100)) == pdTRUE) {
+    Serial1.print(payload);
+    xSemaphoreGive(lcdMutex);
+  } else {
+    Serial1.print(payload);
+  }
 }
 bool downloadOtaToInternal(String url, String ver) {
   if (!ffatReady || WiFi.status() != WL_CONNECTED) return false;
@@ -1584,26 +1633,78 @@ void loop() {
         String curSsid = (WiFi.status() == WL_CONNECTED) ? WiFi.SSID() : (savedSSID != "" ? savedSSID + " (Off)" : "Chua cai dat");
         String curIp   = (WiFi.status() == WL_CONNECTED) ? WiFi.localIP().toString() : "Offline";
         String savedV  = (ffatReady && FFat.exists(LOCAL_OTA_FILE)) ? prefs.getString("ota_saved_ver", "") : "";
-        String infoMsg = "INFO|" + cleanName + "|" + deviceID + "|" + curSsid + "|" + curIp + "|" + WiFi.macAddress() + "|" + String(RFID_FW_VERSION) + "\n";
+        String sdInfo  = getSdCapacityStr();
+
+        String infoMsg = "INFO|" + cleanName + "|" + deviceID + "|" + curSsid + "|" + curIp + "|" + WiFi.macAddress() + "|" + String(RFID_FW_VERSION) + "|" + sdInfo + "\n";
         infoMsg += "OTA|SAVED|esp32|" + savedV + "\n";
-          infoMsg += buildOtaNotifyPayload();
-          sendWifiToES3();
+        infoMsg += buildOtaItemsPayload();
         if (lcdMutex != NULL && xSemaphoreTake(lcdMutex, pdMS_TO_TICKS(100)) == pdTRUE) {
           Serial1.print(infoMsg);
           xSemaphoreGive(lcdMutex);
         } else {
           Serial1.print(infoMsg);
         }
-      } else if (uartCmdBuf == "CMD|OTA|DOWNLOAD" && (otaEsp32.pending || otaEs3.pending)) {
-        bool doEs3 = otaEs3.pending;
-        bool doEsp = otaEsp32.pending;
-        otaEs3.pending = false;
-        otaEsp32.pending = false;
+        sendWifiToES3();
+      } else if (uartCmdBuf == "CMD|WIFI_SCAN_ONLY") {
+        scanAndSendWifiToES3();
+      } else if (uartCmdBuf.startsWith("CMD|WIFI_CHANGE|")) {
+        int p = uartCmdBuf.indexOf('|', 16);
+        if (p > 16) {
+          String newSsid = uartCmdBuf.substring(16, p);
+          String newPass = uartCmdBuf.substring(p + 1);
+          WiFi.disconnect(false);
+          delay(100);
+          WiFi.begin(newSsid.c_str(), newPass.c_str());
+          unsigned long t0 = millis();
+          while (WiFi.status() != WL_CONNECTED && millis() - t0 < 15000) {
+            delay(200);
+          }
+          if (WiFi.status() == WL_CONNECTED) {
+            savedSSID = newSsid;
+            savedPASS = newPass;
+            isOfflineMode = false;
+            prefs.putString("ssid", savedSSID);
+            prefs.putString("pass", savedPASS);
+            saveConfigToSD();
+            if (onlineInitialized && Firebase.ready() && signupOK) {
+              Firebase.RTDB.setString(&fbdo, "/Devices/" + deviceID + "/ip", WiFi.localIP().toString());
+              Firebase.RTDB.setString(&fbdo, "/Devices/" + deviceID + "/ssid", WiFi.SSID());
+            }
+            sendWifiToES3();
+            String okMsg = "WIFI_CHG|OK|" + savedSSID + "|" + WiFi.localIP().toString() + "\n";
+            if (lcdMutex != NULL && xSemaphoreTake(lcdMutex, pdMS_TO_TICKS(100)) == pdTRUE) {
+              Serial1.print(okMsg);
+              xSemaphoreGive(lcdMutex);
+            } else {
+              Serial1.print(okMsg);
+            }
+          } else {
+            WiFi.disconnect(false);
+            delay(100);
+            if (!isOfflineMode && savedSSID != "") {
+              WiFi.begin(savedSSID.c_str(), savedPASS.c_str());
+            }
+            if (lcdMutex != NULL && xSemaphoreTake(lcdMutex, pdMS_TO_TICKS(100)) == pdTRUE) {
+              Serial1.println("WIFI_CHG|FAIL");
+              xSemaphoreGive(lcdMutex);
+            } else {
+              Serial1.println("WIFI_CHG|FAIL");
+            }
+          }
+        }
+      } else if (uartCmdBuf == "CMD|OTA|CHECK") {
+        fetchOtaFromFirebase(true);
+      } else if (uartCmdBuf.startsWith("CMD|OTA|DOWNLOAD")) {
+        String t = (uartCmdBuf.length() > 17) ? uartCmdBuf.substring(17) : "both";
+        bool doEsp = (t == "esp32" || t == "both") && otaEsp32.pending;
+        bool doEs3 = (t == "es3"   || t == "both") && otaEs3.pending;
+        if (doEsp) otaEsp32.pending = false;
+        if (doEs3) otaEs3.pending = false;
         if (WiFi.status() == WL_CONNECTED && signupOK) {
           if (doEs3) Firebase.RTDB.setBool(&fbdo, "/OTA/es3/notify", false);
           if (doEsp) Firebase.RTDB.setBool(&fbdo, "/OTA/esp32/notify", false);
         }
-        String cmd = "OTA|CLEAR\n";
+        String cmd = buildOtaItemsPayload();
         if (doEs3) cmd += "OTA|SAVE|" + savedSSID + "|" + savedPASS + "|" + otaEs3.url + "|" + otaEs3.version + "\n";
         if (lcdMutex != NULL && xSemaphoreTake(lcdMutex, pdMS_TO_TICKS(100)) == pdTRUE) {
           Serial1.print(cmd);
@@ -1626,16 +1727,17 @@ void loop() {
             lcdShowMessage("Tai Flash That bai", "Kiem tra mang", 3000);
           }
         }
-      } else if (uartCmdBuf == "CMD|OTA|FLASH" && (otaEsp32.pending || otaEs3.pending)) {
-        bool doEs3 = otaEs3.pending;
-        bool doEsp = otaEsp32.pending;
-        otaEs3.pending = false;
-        otaEsp32.pending = false;
+      } else if (uartCmdBuf.startsWith("CMD|OTA|FLASH")) {
+        String t = (uartCmdBuf.length() > 14) ? uartCmdBuf.substring(14) : "both";
+        bool doEsp = (t == "esp32" || t == "both") && otaEsp32.pending;
+        bool doEs3 = (t == "es3"   || t == "both") && otaEs3.pending;
+        if (doEsp) otaEsp32.pending = false;
+        if (doEs3) otaEs3.pending = false;
         if (WiFi.status() == WL_CONNECTED && signupOK) {
           if (doEs3) Firebase.RTDB.setBool(&fbdo, "/OTA/es3/notify", false);
           if (doEsp) Firebase.RTDB.setBool(&fbdo, "/OTA/esp32/notify", false);
         }
-        String otaCmd = "OTA|CLEAR\n";
+        String otaCmd = buildOtaItemsPayload();
         if (doEs3) otaCmd += "OTA|DO|" + savedSSID + "|" + savedPASS + "|" + otaEs3.url + "\n";
         if (lcdMutex != NULL && xSemaphoreTake(lcdMutex, pdMS_TO_TICKS(100)) == pdTRUE) {
           Serial1.print(otaCmd);
@@ -1644,7 +1746,7 @@ void loop() {
           Serial1.print(otaCmd);
         }
         if (doEsp) {
-          if (doEs3) delay(300); // Đợi UART truyền xong lệnh cho ES3 rồi nạp song song
+          if (doEs3) delay(300);
           flashSelfOTA(otaEsp32.url);
         }
       } else if (uartCmdBuf == "CMD|OTA|INSTALL_RFID") {
@@ -1791,7 +1893,8 @@ void loop() {
                   WiFi.disconnect();
                   delay(100);
                   WiFi.begin(savedSSID.c_str(), savedPASS.c_str());
-                  while (WiFi.status() != WL_CONNECTED) { delay(500); Serial.print("."); }
+                  unsigned long rWait = millis();
+                  while (WiFi.status() != WL_CONNECTED && millis() - rWait < 10000) { delay(500); Serial.print("."); }
                   Firebase.RTDB.setString(&fbdo, "/Devices/" + deviceID + "/Command/action", "none");
                   Firebase.RTDB.setString(&fbdo, "/Devices/" + deviceID + "/Command/wifi_status", "fail");
                 }
@@ -1806,31 +1909,7 @@ void loop() {
             }
           }
         }
-        if (Firebase.RTDB.getJSON(&fbdo, "/OTA")) {
-          FirebaseJson &otaNode = fbdo.jsonObject();
-          FirebaseJsonData oRes;
-          otaEsp32.pending = (otaNode.get(oRes, "esp32/notify") && oRes.success && oRes.boolValue);
-          if (otaEsp32.pending) {
-            if (otaNode.get(oRes, "esp32/version") && oRes.success) otaEsp32.version = oRes.stringValue;
-            if (otaNode.get(oRes, "esp32/url") && oRes.success)     otaEsp32.url = oRes.stringValue;
-            otaEsp32.size = (otaNode.get(oRes, "esp32/size") && oRes.success) ? (unsigned long)oRes.intValue : 0;
-          }
-          otaEs3.pending = (otaNode.get(oRes, "es3/notify") && oRes.success && oRes.boolValue);
-          if (otaEs3.pending) {
-            if (otaNode.get(oRes, "es3/version") && oRes.success) otaEs3.version = oRes.stringValue;
-            if (otaNode.get(oRes, "es3/url") && oRes.success)     otaEs3.url = oRes.stringValue;
-            otaEs3.size = (otaNode.get(oRes, "es3/size") && oRes.success) ? (unsigned long)oRes.intValue : 0;
-          }
-          String notiMsg = buildOtaNotifyPayload();
-          if (notiMsg != "") {
-            if (lcdMutex != NULL && xSemaphoreTake(lcdMutex, pdMS_TO_TICKS(100)) == pdTRUE) {
-              Serial1.print(notiMsg);
-              xSemaphoreGive(lcdMutex);
-            } else {
-              Serial1.print(notiMsg);
-            }
-          }
-        }
+        fetchOtaFromFirebase(false);
         delay(15);
       }
     }
