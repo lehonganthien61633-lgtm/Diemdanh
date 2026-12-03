@@ -8,7 +8,7 @@
 #include <Preferences.h>
 #include "Audio.h" // Thư viện schreibfaul1/ESP32-audioI2S
 
-#define ES3_FW_VERSION "26.0" // Tự động cập nhật khi build trên ota.html
+#define ES3_FW_VERSION "1.0.0" // Tự động cập nhật khi build trên ota.html
 
 // ===== CẤU HÌNH MÀN HÌNH & CẢM ỨNG ES3C28P (ILI9341 + FT6336U) =====
 class LGFX : public lgfx::LGFX_Device {
@@ -135,6 +135,7 @@ enum UiState {
   UI_WAITING,
   UI_SETTINGS_MENU,
   UI_DEV_INFO,
+  UI_WIFI_MENU,
   UI_SW_UPDATE
 };
 
@@ -182,6 +183,11 @@ String devSsidStr = "-";
 String devIpStr   = "-";
 String devMacStr  = "-";
 String devFwStr   = "-";
+String devSdStr   = "-";
+
+int  infoTab = 0;          // 0: ESP32-S3 RFID, 1: ES3C28P LCD
+int  otaTab  = 0;          // 0: RFID, 1: ES3, 2: Tat ca
+bool wifiChangeMode = false;
 
 // Biến OTA & Lưu trữ Flash nội (FFat)
 Preferences es3Prefs;
@@ -190,10 +196,21 @@ const char* ES3_OTA_FILE = "/fw_pending.bin";
 String es3SavedVer  = "";
 String rfidSavedVer = "";
 
-bool otaHasUpdate = false;
-String otaTargetStr = "";
-String otaVerStr    = "";
-String otaSizeStr   = "Chua ro";
+bool otaHasUpdate   = false;
+bool otaRfidPending = false;
+bool otaEs3Pending  = false;
+String otaRfidVer   = "", otaEs3Ver  = "";
+String otaRfidSize  = "Chua ro", otaEs3Size = "Chua ro";
+unsigned long otaRfidSizeBytes = 0, otaEs3SizeBytes = 0;
+bool otaChecking = false;
+unsigned long otaCheckStartMs = 0;
+
+String getEs3FlashStr() {
+  if (!es3FfatReady) return "Khong co FFat";
+  float usedMB  = FFat.usedBytes() / 1048576.0f;
+  float totalMB = FFat.totalBytes() / 1048576.0f;
+  return String(usedMB, 2) + "/" + String(totalMB, 1) + " MB";
+}
 
 const char* kbRow0[3] = { "qwertyuiop", "QWERTYUIOP", "1234567890" };
 const char* kbRow1[3] = { "asdfghjkl",  "ASDFGHJKL",  "@#$%&*-_+"  };
@@ -589,7 +606,7 @@ void drawSubHeader(String title, bool showBack) {
   tft.drawString("X", 296, 19, &fonts::Font2);
 }
 
-// ===== TRANG 1: MENU CÀI ĐẶT (BÁNH RĂNG) =====
+// ===== TRANG 1: MENU CÀI ĐẶT (BÁNH RĂNG - 3 MỤC) =====
 void drawSettingsMenu() {
   uiState = UI_SETTINGS_MENU;
   showingMsg = false;
@@ -597,59 +614,74 @@ void drawSettingsMenu() {
 
   bool hasLocal = (es3SavedVer != "" || rfidSavedVer != "");
 
-  // Mục 1: Thông tin thiết bị (y: 52..116)
-  tft.fillRoundRect(14, 52, 292, 64, 10, COL_CARD);
-  tft.drawRoundRect(14, 52, 292, 64, 10, COL_BORDER);
-  tft.fillRoundRect(24, 64, 38, 40, 8, COL_SYS_DARK);
-  tft.drawRoundRect(24, 64, 38, 40, 8, COL_SYS);
+  // Mục 1: Thông tin thiết bị (y: 46..100)
+  tft.fillRoundRect(14, 46, 292, 54, 10, COL_CARD);
+  tft.drawRoundRect(14, 46, 292, 54, 10, COL_BORDER);
+  tft.fillRoundRect(24, 55, 36, 36, 8, COL_SYS_DARK);
+  tft.drawRoundRect(24, 55, 36, 36, 8, COL_SYS);
   tft.setTextColor(COL_SYS, COL_SYS_DARK);
   tft.setTextDatum(MC_DATUM);
-  tft.drawString("i", 43, 84, &fonts::Font4);
+  tft.drawString("i", 42, 73, &fonts::Font4);
 
   tft.setTextDatum(ML_DATUM);
   tft.setTextColor(COL_TEXT_MAIN, COL_CARD);
-  tft.drawString("Thong tin thiet bi", 72, 74, &fonts::Font2);
+  tft.drawString("Thong tin thiet bi", 70, 64, &fonts::Font2);
   tft.setTextColor(COL_TEXT_MUTED, COL_CARD);
-  tft.drawString("Ten, ID, Wi-Fi, IP, MAC, FW", 72, 95, &fonts::Font2);
+  tft.drawString("Xem tung mach (RFID / ES3)", 70, 83, &fonts::Font2);
+  tft.setTextDatum(MR_DATUM);
+  tft.drawString(">", 294, 73, &fonts::Font4);
+
+  // Mục 2: Mạng Wi-Fi (y: 108..162)
+  tft.fillRoundRect(14, 108, 292, 54, 10, COL_CARD);
+  tft.drawRoundRect(14, 108, 292, 54, 10, COL_BORDER);
+  tft.fillRoundRect(24, 117, 36, 36, 8, COL_OK_DARK);
+  tft.drawRoundRect(24, 117, 36, 36, 8, COL_OK);
+  tft.setTextColor(COL_OK, COL_OK_DARK);
+  tft.setTextDatum(MC_DATUM);
+  tft.drawString("WF", 42, 135, &fonts::Font2);
+
+  tft.setTextDatum(ML_DATUM);
+  tft.setTextColor(COL_TEXT_MAIN, COL_CARD);
+  tft.drawString("Mang Wi-Fi", 70, 126, &fonts::Font2);
+  tft.setTextColor(COL_OK, COL_CARD);
+  tft.drawString(clipText(devSsidStr, 22), 70, 145, &fonts::Font2);
   tft.setTextDatum(MR_DATUM);
   tft.setTextColor(COL_TEXT_MUTED, COL_CARD);
-  tft.drawString(">", 294, 84, &fonts::Font4);
+  tft.drawString(">", 294, 135, &fonts::Font4);
 
-  // Mục 2: Phần mềm (y: 128..192)
-  tft.fillRoundRect(14, 128, 292, 64, 10, COL_CARD);
-  tft.drawRoundRect(14, 128, 292, 64, 10, (otaHasUpdate || hasLocal) ? COL_CYAN : COL_BORDER);
-  tft.fillRoundRect(24, 140, 38, 40, 8, otaHasUpdate ? COL_OK_DARK : COL_SYS_DARK);
-  tft.drawRoundRect(24, 140, 38, 40, 8, otaHasUpdate ? COL_OK : COL_CYAN);
+  // Mục 3: Phần mềm (y: 170..224)
+  tft.fillRoundRect(14, 170, 292, 54, 10, COL_CARD);
+  tft.drawRoundRect(14, 170, 292, 54, 10, (otaHasUpdate || hasLocal) ? COL_CYAN : COL_BORDER);
+  tft.fillRoundRect(24, 179, 36, 36, 8, otaHasUpdate ? COL_OK_DARK : COL_SYS_DARK);
+  tft.drawRoundRect(24, 179, 36, 36, 8, otaHasUpdate ? COL_OK : COL_CYAN);
   tft.setTextColor(otaHasUpdate ? COL_OK : COL_CYAN, otaHasUpdate ? COL_OK_DARK : COL_SYS_DARK);
   tft.setTextDatum(MC_DATUM);
-  tft.drawString("FW", 43, 160, &fonts::Font2);
+  tft.drawString("FW", 42, 197, &fonts::Font2);
 
   tft.setTextDatum(ML_DATUM);
   tft.setTextColor(COL_TEXT_MAIN, COL_CARD);
-  tft.drawString("Phan mem", 72, 150, &fonts::Font2);
+  tft.drawString("Phan mem (OTA)", 70, 188, &fonts::Font2);
   if (otaHasUpdate) {
+    String badge = (otaRfidPending && otaEs3Pending) ? "Co ban moi: Ca 2 mach"
+                 : (otaRfidPending ? ("RFID: v" + clipText(otaRfidVer, 12))
+                                   : ("ES3: v" + clipText(otaEs3Ver, 12)));
     tft.setTextColor(COL_OK, COL_CARD);
-    tft.drawString("Co ban cap nhat: v" + clipText(otaVerStr, 10), 72, 171, &fonts::Font2);
-    tft.fillCircle(272, 160, 5, COL_ERR);
+    tft.drawString(badge, 70, 207, &fonts::Font2);
+    tft.fillCircle(272, 197, 5, COL_ERR);
   } else if (hasLocal) {
-    String savedV = (es3SavedVer != "") ? es3SavedVer : rfidSavedVer;
     tft.setTextColor(COL_WARN, COL_CARD);
-    tft.drawString("Da tai san: v" + clipText(savedV, 12), 72, 171, &fonts::Font2);
-    tft.fillCircle(272, 160, 5, COL_WARN);
+    tft.drawString("Co ban FW da tai san", 70, 207, &fonts::Font2);
+    tft.fillCircle(272, 197, 5, COL_WARN);
   } else {
     tft.setTextColor(COL_TEXT_MUTED, COL_CARD);
-    tft.drawString("Ban cap nhat phan mem (OTA)", 72, 171, &fonts::Font2);
+    tft.drawString("Kiem tra & cap nhat tung mach", 70, 207, &fonts::Font2);
   }
   tft.setTextDatum(MR_DATUM);
   tft.setTextColor(COL_TEXT_MUTED, COL_CARD);
-  tft.drawString(">", 294, 160, &fonts::Font4);
-
-  tft.setTextDatum(MC_DATUM);
-  tft.setTextColor(COL_TEXT_MUTED, COL_BG);
-  tft.drawString("ES3C28P v" + String(ES3_FW_VERSION) + "  |  Cham muc de mo", 160, 218, &fonts::Font2);
+  tft.drawString(">", 294, 197, &fonts::Font4);
 }
 
-// ===== TRANG 2: THÔNG TIN THIẾT BỊ =====
+// ===== TRANG 2: THÔNG TIN THIẾT BỊ (CHỌN TỪNG MẠCH) =====
 void drawInfoRow(int y, String label, String val, uint16_t valCol = COL_TEXT_MAIN, bool divider = true) {
   tft.setTextDatum(ML_DATUM);
   tft.setTextColor(COL_TEXT_MUTED, COL_CARD);
@@ -657,9 +689,9 @@ void drawInfoRow(int y, String label, String val, uint16_t valCol = COL_TEXT_MAI
 
   tft.setTextDatum(MR_DATUM);
   tft.setTextColor(valCol, COL_CARD);
-  tft.drawString(clipText(val, 22), 298, y, &fonts::Font2);
+  tft.drawString(clipText(val, 21), 298, y, &fonts::Font2);
 
-  if (divider) tft.drawFastHLine(22, y + 14, 276, COL_BORDER);
+  if (divider) tft.drawFastHLine(22, y + 12, 276, COL_BORDER);
 }
 
 void drawDeviceInfoScreen() {
@@ -667,77 +699,200 @@ void drawDeviceInfoScreen() {
   showingMsg = false;
   drawSubHeader("THONG TIN THIET BI", true);
 
-  tft.fillRoundRect(12, 46, 296, 184, 12, COL_CARD);
-  tft.drawRoundRect(12, 46, 296, 184, 12, COL_BORDER);
+  // 2 Tab chọn mạch (y: 44..70)
+  uint16_t bg0 = (infoTab == 0) ? COL_SYS_DARK : COL_CARD;
+  uint16_t bd0 = (infoTab == 0) ? COL_CYAN     : COL_BORDER;
+  uint16_t bg1 = (infoTab == 1) ? COL_SYS_DARK : COL_CARD;
+  uint16_t bd1 = (infoTab == 1) ? COL_CYAN     : COL_BORDER;
 
-  drawInfoRow(64,  "Ten thiet bi:", devNameStr, COL_CYAN);
-  drawInfoRow(93,  "Ma thiet bi:",  devIdStr,   COL_TEXT_MAIN);
-  drawInfoRow(122, "Mang Wi-Fi:",   devSsidStr, COL_OK);
-  drawInfoRow(151, "Dia chi IP:",   devIpStr,   COL_TEXT_MAIN);
-  drawInfoRow(180, "MAC RFID:",     devMacStr,  COL_TEXT_MAIN);
-  drawInfoRow(209, "FW LCD/RFID:",  "v" + String(ES3_FW_VERSION) + " / " + devFwStr, COL_WARN, false);
+  tft.fillRoundRect(12, 44, 144, 26, 7, bg0);
+  tft.drawRoundRect(12, 44, 144, 26, 7, bd0);
+  tft.setTextDatum(MC_DATUM);
+  tft.setTextColor((infoTab == 0) ? COL_CYAN : COL_TEXT_MUTED, bg0);
+  tft.drawString("ESP32-S3 RFID", 84, 57, &fonts::Font2);
+
+  tft.fillRoundRect(164, 44, 144, 26, 7, bg1);
+  tft.drawRoundRect(164, 44, 144, 26, 7, bd1);
+  tft.setTextColor((infoTab == 1) ? COL_CYAN : COL_TEXT_MUTED, bg1);
+  tft.drawString("ES3C28P LCD", 236, 57, &fonts::Font2);
+
+  // Bảng 6 trường thông tin (y: 76..232)
+  tft.fillRoundRect(12, 76, 296, 156, 10, COL_CARD);
+  tft.drawRoundRect(12, 76, 296, 156, 10, COL_BORDER);
+
+  if (infoTab == 0) {
+    drawInfoRow(90,  "Ten thiet bi:", devNameStr, COL_CYAN);
+    drawInfoRow(115, "Ma thiet bi:",  devIdStr,   COL_TEXT_MAIN);
+    drawInfoRow(140, "Dia chi MAC:",  devMacStr,  COL_TEXT_MAIN);
+    drawInfoRow(165, "Dia chi IP:",   devIpStr,   COL_OK);
+    drawInfoRow(190, "Phien ban FW:", devFwStr,   COL_WARN);
+    drawInfoRow(215, "Dung luong SD:", devSdStr,  COL_CYAN, false);
+  } else {
+    String es3Ip = (WiFi.status() == WL_CONNECTED) ? WiFi.localIP().toString() : "Offline";
+    drawInfoRow(90,  "Ten thiet bi:", "Man hinh ES3C28P",        COL_CYAN);
+    drawInfoRow(115, "Ma thiet bi:",  devIdStr + "-LCD",         COL_TEXT_MAIN);
+    drawInfoRow(140, "Dia chi MAC:",  WiFi.macAddress(),         COL_TEXT_MAIN);
+    drawInfoRow(165, "Dia chi IP:",   es3Ip,                     COL_OK);
+    drawInfoRow(190, "Phien ban FW:", "v" + String(ES3_FW_VERSION), COL_WARN);
+    drawInfoRow(215, "Bo nho Flash:", getEs3FlashStr(),          COL_CYAN, false);
+  }
 }
 
-// ===== TRANG 3: PHẦN MỀM - BẢN CẬP NHẬT PHẦN MỀM =====
+// ===== TRANG 2B: MỤC WI-FI & ĐỔI WI-FI AN TOÀN =====
+void drawWifiMenuScreen() {
+  uiState = UI_WIFI_MENU;
+  showingMsg = false;
+  drawSubHeader("CAI DAT WI-FI", true);
+
+  tft.fillRoundRect(12, 46, 296, 120, 12, COL_CARD);
+  tft.drawRoundRect(12, 46, 296, 120, 12, COL_BORDER);
+
+  bool rfidOnline = (devIpStr != "-" && devIpStr != "Offline");
+  String es3Ip = (WiFi.status() == WL_CONNECTED) ? WiFi.localIP().toString() : "Offline";
+
+  drawInfoRow(64,  "Wi-Fi hien tai:", devSsidStr,                          COL_CYAN);
+  drawInfoRow(91,  "Trang thai:",     rfidOnline ? "Da ket noi" : "Offline", rfidOnline ? COL_OK : COL_WARN);
+  drawInfoRow(118, "IP Mach RFID:",   devIpStr,                            COL_TEXT_MAIN);
+  drawInfoRow(145, "IP Man hinh:",    es3Ip,                               COL_TEXT_MAIN, false);
+
+  // Nút Đổi Wi-Fi (y: 178..218)
+  tft.fillRoundRect(24, 178, 272, 40, 10, COL_SYS_DARK);
+  tft.drawRoundRect(24, 178, 272, 40, 10, COL_CYAN);
+  tft.setTextDatum(MC_DATUM);
+  tft.setTextColor(COL_CYAN, COL_SYS_DARK);
+  tft.drawString("Doi mang Wi-Fi moi", 160, 198, &fonts::Font2);
+}
+
+// ===== TRANG 3: PHẦN MỀM - CHỌN TỪNG MẠCH HOẶC TẤT CẢ =====
 void drawSoftwareUpdateScreen() {
   uiState = UI_SW_UPDATE;
   showingMsg = false;
   drawSubHeader("BAN CAP NHAT PHAN MEM", true);
 
-  bool hasLocal = (es3SavedVer != "" || rfidSavedVer != "");
-  tft.fillRoundRect(12, 46, 296, 184, 12, COL_CARD);
-  tft.drawRoundRect(12, 46, 296, 184, 12, (otaHasUpdate || hasLocal) ? COL_CYAN : COL_BORDER);
+  // 3 Tab: RFID | ES3 | Tat ca (y: 44..70)
+  const char* labels[3] = { "RFID", "ES3", "Tat ca" };
+  int xs[3] = { 12, 112, 212 };
+  bool dots[3] = { otaRfidPending, otaEs3Pending, (otaRfidPending || otaEs3Pending) };
 
-  if (otaHasUpdate) {
-    String devLabel = (otaTargetStr == "both") ? "Ca 2 (RFID + ES3)"
-                    : (otaTargetStr == "es3")  ? "Man hinh ES3C28P"
-                                               : "Mach ESP32-S3 RFID";
-    String verLabel = (otaTargetStr == "both") ? otaVerStr : ("v" + otaVerStr);
-    drawInfoRow(64,  "Thiet bi:",   devLabel,   COL_CYAN);
-    drawInfoRow(91,  "Phien ban:",  verLabel,   COL_OK);
-    drawInfoRow(118, "Dung luong:", otaSizeStr, COL_WARN, true);
+  for (int i = 0; i < 3; i++) {
+    uint16_t bg = (otaTab == i) ? COL_SYS_DARK : COL_CARD;
+    uint16_t bd = (otaTab == i) ? COL_CYAN     : COL_BORDER;
+    tft.fillRoundRect(xs[i], 44, 94, 26, 7, bg);
+    tft.drawRoundRect(xs[i], 44, 94, 26, 7, bd);
+    tft.setTextDatum(MC_DATUM);
+    tft.setTextColor((otaTab == i) ? COL_CYAN : COL_TEXT_MUTED, bg);
+    tft.drawString(labels[i], xs[i] + 47, 57, &fonts::Font2);
+    if (dots[i]) tft.fillCircle(xs[i] + 85, 51, 3, COL_ERR);
+  }
 
-    tft.fillRoundRect(24, 142, 272, 36, 9, COL_SYS_DARK);
-    tft.drawRoundRect(24, 142, 272, 36, 9, COL_SYS);
+  bool tabPending = (otaTab == 0) ? otaRfidPending
+                  : (otaTab == 1) ? otaEs3Pending
+                                  : (otaRfidPending || otaEs3Pending);
+  bool tabLocal   = (otaTab == 0) ? (rfidSavedVer != "")
+                  : (otaTab == 1) ? (es3SavedVer != "")
+                                  : (rfidSavedVer != "" || es3SavedVer != "");
+
+  tft.fillRoundRect(12, 76, 296, 156, 10, COL_CARD);
+  tft.drawRoundRect(12, 76, 296, 156, 10, (tabPending || tabLocal) ? COL_CYAN : COL_BORDER);
+
+  if (otaChecking) {
+    tft.setTextDatum(MC_DATUM);
+    tft.setTextColor(COL_CYAN, COL_CARD);
+    tft.drawString("Dang kiem tra ban cap nhat...", 160, 146, &fonts::Font2);
+    tft.setTextColor(COL_TEXT_MUTED, COL_CARD);
+    tft.drawString("Vui long cho trong giay lat", 160, 170, &fonts::Font2);
+    return;
+  }
+
+  if (tabPending) {
+    String devLabel, verLabel, szLabel;
+    if (otaTab == 0) {
+      devLabel = "Mach ESP32-S3 RFID";
+      verLabel = "v" + otaRfidVer;
+      szLabel  = otaRfidSize;
+    } else if (otaTab == 1) {
+      devLabel = "Man hinh ES3C28P";
+      verLabel = "v" + otaEs3Ver;
+      szLabel  = otaEs3Size;
+    } else {
+      if (otaRfidPending && otaEs3Pending) {
+        devLabel = "Ca 2 (RFID + ES3)";
+        verLabel = "R:" + otaRfidVer + " E:" + otaEs3Ver;
+        szLabel  = formatByteSize(String(otaRfidSizeBytes + otaEs3SizeBytes));
+      } else if (otaRfidPending) {
+        devLabel = "Chi co RFID moi";
+        verLabel = "v" + otaRfidVer;
+        szLabel  = otaRfidSize;
+      } else {
+        devLabel = "Chi co ES3 moi";
+        verLabel = "v" + otaEs3Ver;
+        szLabel  = otaEs3Size;
+      }
+    }
+
+    drawInfoRow(92,  "Thiet bi:",   devLabel, COL_CYAN);
+    drawInfoRow(115, "Phien ban:",  verLabel, COL_OK);
+    drawInfoRow(138, "Dung luong:", szLabel,  COL_WARN, true);
+
+    tft.fillRoundRect(24, 154, 272, 32, 8, COL_SYS_DARK);
+    tft.drawRoundRect(24, 154, 272, 32, 8, COL_SYS);
     tft.setTextDatum(MC_DATUM);
     tft.setTextColor(COL_TEXT_MAIN, COL_SYS_DARK);
-    tft.drawString("Chi tai ve bo nho may", 160, 160, &fonts::Font2);
+    tft.drawString("Chi tai ve bo nho may", 160, 170, &fonts::Font2);
 
-    tft.fillRoundRect(24, 185, 272, 36, 9, COL_OK_DARK);
-    tft.drawRoundRect(24, 185, 272, 36, 9, COL_OK);
+    tft.fillRoundRect(24, 192, 272, 32, 8, COL_OK_DARK);
+    tft.drawRoundRect(24, 192, 272, 32, 8, COL_OK);
     tft.setTextColor(COL_OK, COL_OK_DARK);
-    tft.drawString("Vua tai vua nap ngay", 160, 203, &fonts::Font2);
+    tft.drawString((otaTab == 2) ? "Cap nhat tat ca ngay" : "Cap nhat ngay", 160, 208, &fonts::Font2);
     return;
   }
 
-  if (hasLocal) {
-    bool bothLocal = (es3SavedVer != "" && rfidSavedVer != "");
-    String devLabel = bothLocal ? "Ca 2 (RFID + ES3)" : (es3SavedVer != "" ? "Man hinh ES3C28P" : "Mach ESP32-S3 RFID");
-    String verLabel = bothLocal ? ("R:" + rfidSavedVer + " E:" + es3SavedVer) : ("v" + (es3SavedVer != "" ? es3SavedVer : rfidSavedVer));
-    drawInfoRow(64,  "Thiet bi:",   devLabel,               COL_CYAN);
-    drawInfoRow(91,  "Da tai san:", verLabel,               COL_OK);
-    drawInfoRow(118, "Luu tru:",    "Bo nho trong (Flash)", COL_WARN, true);
+  if (tabLocal) {
+    String devLabel, verLabel;
+    if (otaTab == 0) {
+      devLabel = "Mach ESP32-S3 RFID";
+      verLabel = "v" + rfidSavedVer;
+    } else if (otaTab == 1) {
+      devLabel = "Man hinh ES3C28P";
+      verLabel = "v" + es3SavedVer;
+    } else {
+      bool bothL = (rfidSavedVer != "" && es3SavedVer != "");
+      devLabel = bothL ? "Ca 2 (RFID + ES3)" : (es3SavedVer != "" ? "Man hinh ES3C28P" : "Mach ESP32-S3 RFID");
+      verLabel = bothL ? ("R:" + rfidSavedVer + " E:" + es3SavedVer) : ("v" + (es3SavedVer != "" ? es3SavedVer : rfidSavedVer));
+    }
 
-    tft.fillRoundRect(24, 142, 272, 36, 9, COL_OK_DARK);
-    tft.drawRoundRect(24, 142, 272, 36, 9, COL_OK);
+    drawInfoRow(92,  "Thiet bi:",   devLabel,          COL_CYAN);
+    drawInfoRow(115, "Da tai san:", verLabel,          COL_OK);
+    drawInfoRow(138, "Luu tru:",    "Bo nho Flash",    COL_WARN, true);
+
+    tft.fillRoundRect(24, 154, 272, 32, 8, COL_OK_DARK);
+    tft.drawRoundRect(24, 154, 272, 32, 8, COL_OK);
     tft.setTextDatum(MC_DATUM);
     tft.setTextColor(COL_OK, COL_OK_DARK);
-    tft.drawString("Cai dat ngay (Tu bo nho)", 160, 160, &fonts::Font2);
+    tft.drawString("Cai dat ngay (Tu bo nho)", 160, 170, &fonts::Font2);
 
-    tft.fillRoundRect(24, 185, 272, 36, 9, COL_ERR_DARK);
-    tft.drawRoundRect(24, 185, 272, 36, 9, COL_ERR);
+    tft.fillRoundRect(24, 192, 272, 32, 8, COL_ERR_DARK);
+    tft.drawRoundRect(24, 192, 272, 32, 8, COL_ERR);
     tft.setTextColor(COL_ERR, COL_ERR_DARK);
-    tft.drawString("Xoa ban da tai", 160, 203, &fonts::Font2);
+    tft.drawString("Xoa ban da tai", 160, 208, &fonts::Font2);
     return;
   }
 
-  drawStatusIcon(0, 160, 96, COL_OK, COL_OK_DARK);
+  // Đã mới nhất + Nút Kiểm tra bản cập nhật
   tft.setTextDatum(MC_DATUM);
   tft.setTextColor(COL_OK, COL_CARD);
-  tft.drawString("Phan mem da moi nhat", 160, 146, &fonts::Font2);
+  tft.drawString("Phan mem da moi nhat", 160, 102, &fonts::Font2);
+
+  String curVerTxt = (otaTab == 0) ? ("RFID hien tai: " + devFwStr)
+                   : (otaTab == 1) ? ("ES3 hien tai: v" + String(ES3_FW_VERSION))
+                                   : ("RFID: " + devFwStr + " | ES3: v" + String(ES3_FW_VERSION));
   tft.setTextColor(COL_TEXT_MUTED, COL_CARD);
-  tft.drawString("ES3C28P: v" + String(ES3_FW_VERSION) + "  |  RFID: " + devFwStr, 160, 174, &fonts::Font2);
-  tft.drawString("Chua co ban cap nhat OTA moi", 160, 198, &fonts::Font2);
+  tft.drawString(curVerTxt, 160, 128, &fonts::Font2);
+
+  tft.fillRoundRect(36, 160, 248, 38, 9, COL_SYS_DARK);
+  tft.drawRoundRect(36, 160, 248, 38, 9, COL_CYAN);
+  tft.setTextColor(COL_CYAN, COL_SYS_DARK);
+  tft.drawString("Kiem tra ban cap nhat", 160, 179, &fonts::Font2);
 }
 
 // ===== OTA TRỰC TIẾP & LƯU FLASH NỘI CHO ES3C28P =====
@@ -1137,44 +1292,82 @@ void handleLine(String line) {
     delay(2000);
     openKeyboard(UI_KB_ADMIN, "MK Admin (admin@test.com):", "");
   } else if (line.startsWith("INFO|")) {
-    // Định dạng: INFO|name|id|ssid|ip|mac|fw
+    // Định dạng: INFO|name|id|ssid|ip|mac|fw|sdInfo
     int p1 = line.indexOf('|', 5);
     int p2 = line.indexOf('|', p1 + 1);
     int p3 = line.indexOf('|', p2 + 1);
     int p4 = line.indexOf('|', p3 + 1);
     int p5 = line.indexOf('|', p4 + 1);
     if (p1 > 0 && p2 > 0 && p3 > 0 && p4 > 0 && p5 > 0) {
+      int p6 = line.indexOf('|', p5 + 1);
       devNameStr = line.substring(5, p1);
       devIdStr   = line.substring(p1 + 1, p2);
       devSsidStr = line.substring(p2 + 1, p3);
       devIpStr   = line.substring(p3 + 1, p4);
       devMacStr  = line.substring(p4 + 1, p5);
-      devFwStr   = "v" + line.substring(p5 + 1);
+      if (p6 > 0) {
+        devFwStr = "v" + line.substring(p5 + 1, p6);
+        devSdStr = line.substring(p6 + 1);
+      } else {
+        devFwStr = "v" + line.substring(p5 + 1);
+      }
       if (uiState == UI_DEV_INFO) drawDeviceInfoScreen();
+      else if (uiState == UI_WIFI_MENU) drawWifiMenuScreen();
+      else if (uiState == UI_SETTINGS_MENU) drawSettingsMenu();
       else if (uiState == UI_SW_UPDATE && !otaHasUpdate) drawSoftwareUpdateScreen();
     }
-  } else if (line.startsWith("OTA|NOTIFY|")) {
-    int p1 = line.indexOf('|', 11);
-    if (p1 > 0) {
-      otaTargetStr = line.substring(11, p1);
-      int p2 = line.indexOf('|', p1 + 1);
-      if (p2 > 0) {
-        otaVerStr  = line.substring(p1 + 1, p2);
-        otaSizeStr = formatByteSize(line.substring(p2 + 1));
-      } else {
-        otaVerStr  = line.substring(p1 + 1);
-        otaSizeStr = "Chua ro";
+  } else if (line.startsWith("OTA|ITEM|")) {
+    // Định dạng: OTA|ITEM|esp32/es3|1/0|ver|size
+    int p1 = line.indexOf('|', 9);
+    int p2 = line.indexOf('|', p1 + 1);
+    int p3 = line.indexOf('|', p2 + 1);
+    if (p1 > 0 && p2 > 0 && p3 > 0) {
+      String target = line.substring(9, p1);
+      bool pend     = (line.substring(p1 + 1, p2) == "1");
+      String ver    = line.substring(p2 + 1, p3);
+      String rawSz  = line.substring(p3 + 1);
+      unsigned long szB = strtoul(rawSz.c_str(), NULL, 10);
+
+      if (target == "esp32") {
+        otaRfidPending = pend;
+        otaRfidVer = ver;
+        otaRfidSizeBytes = szB;
+        otaRfidSize = formatByteSize(rawSz);
+      } else if (target == "es3") {
+        otaEs3Pending = pend;
+        otaEs3Ver = ver;
+        otaEs3SizeBytes = szB;
+        otaEs3Size = formatByteSize(rawSz);
       }
-      otaHasUpdate = true;
+      otaHasUpdate = (otaRfidPending || otaEs3Pending);
       if (uiState == UI_CLOCK && !showingMsg) drawGearIcon();
       else if (uiState == UI_SETTINGS_MENU) drawSettingsMenu();
-      else if (uiState == UI_SW_UPDATE) drawSoftwareUpdateScreen();
+      else if (uiState == UI_SW_UPDATE && !otaChecking) drawSoftwareUpdateScreen();
     }
-  } else if (line == "OTA|CLEAR") {
-    otaHasUpdate = false;
-    if (uiState == UI_CLOCK && !showingMsg) drawGearIcon();
-    else if (uiState == UI_SETTINGS_MENU) drawSettingsMenu();
-    else if (uiState == UI_SW_UPDATE) drawSoftwareUpdateScreen();
+  } else if (line == "OTA|CHECK|DONE") {
+    otaChecking = false;
+    if (uiState == UI_SW_UPDATE) drawSoftwareUpdateScreen();
+  } else if (line == "OTA|CHECK|OFFLINE") {
+    otaChecking = false;
+    if (uiState == UI_SW_UPDATE) {
+      drawMessageScreen("Khong co Internet", "Kiem tra ket noi Wi-Fi", 2000, true);
+      delay(2000);
+      drawSoftwareUpdateScreen();
+    }
+  } else if (line.startsWith("WIFI_CHG|OK|")) {
+    wifiChangeMode = false;
+    int p = line.indexOf('|', 12);
+    if (p > 12) {
+      devSsidStr = line.substring(12, p);
+      devIpStr   = line.substring(p + 1);
+    }
+    drawMessageScreen("Doi Wi-Fi Thanh cong", devSsidStr, 2000, true);
+    delay(2000);
+    drawWifiMenuScreen();
+  } else if (line == "WIFI_CHG|FAIL") {
+    drawMessageScreen("Ket noi That bai", "Da giu lai Wi-Fi cu", 2200, true);
+    delay(2200);
+    openKeyboard(UI_KB_WIFI, "Doi Wi-Fi: " + selectedSsid, "");
   } else if (line.startsWith("OTA|DO|")) {
     int p1 = line.indexOf('|', 7);
     int p2 = line.indexOf('|', p1 + 1);
@@ -1338,82 +1531,139 @@ void handleTouch() {
   if (kbWasTouched || (millis() - lastTouchMs < 180)) return;
   kbWasTouched = true;
   lastTouchMs = millis();
-
-  // 2. Menu Cài đặt chính (Bánh răng)
+// 2. Menu Cài đặt chính (Bánh răng - 3 mục)
   if (uiState == UI_SETTINGS_MENU) {
     if (tx >= 272 && ty <= 44) {
       returnToClock();
-    } else if (tx >= 14 && tx <= 306 && ty >= 52 && ty <= 116) {
+    } else if (tx >= 14 && tx <= 306 && ty >= 46 && ty <= 100) {
       Serial1.println("CMD|INFO");
       drawDeviceInfoScreen();
-    } else if (tx >= 14 && tx <= 306 && ty >= 128 && ty <= 192) {
+    } else if (tx >= 14 && tx <= 306 && ty >= 108 && ty <= 162) {
+      Serial1.println("CMD|INFO");
+      drawWifiMenuScreen();
+    } else if (tx >= 14 && tx <= 306 && ty >= 170 && ty <= 224) {
       drawSoftwareUpdateScreen();
     }
     return;
   }
 
-  // 3. Trang Thông tin thiết bị
+  // 3. Trang Thông tin thiết bị (chuyển tab RFID / ES3)
   if (uiState == UI_DEV_INFO) {
     if (tx <= 52 && ty <= 44) {
       drawSettingsMenu();
     } else if (tx >= 272 && ty <= 44) {
       returnToClock();
+    } else if (ty >= 42 && ty <= 74) {
+      int newTab = (tx < 160) ? 0 : 1;
+      if (newTab != infoTab) {
+        infoTab = newTab;
+        if (infoTab == 0) Serial1.println("CMD|INFO");
+        drawDeviceInfoScreen();
+      }
     }
     return;
   }
 
-  // 4. Trang Phần mềm / Bản cập nhật phần mềm
-  if (uiState == UI_SW_UPDATE) {
+  // 3B. Trang Mạng Wi-Fi (Xem Wi-Fi hiện tại + Đổi Wi-Fi an toàn)
+  if (uiState == UI_WIFI_MENU) {
     if (tx <= 52 && ty <= 44) {
       drawSettingsMenu();
     } else if (tx >= 272 && ty <= 44) {
       returnToClock();
-    } else if (otaHasUpdate && tx >= 24 && tx <= 296) {
-      if (ty >= 140 && ty <= 180) {
-        Serial1.println("CMD|OTA|DOWNLOAD");
+    } else if (tx >= 24 && tx <= 296 && ty >= 176 && ty <= 220) {
+      wifiChangeMode = true;
+      wifiCount = 0;
+      drawWifiListScreen(true);
+      Serial1.println("CMD|WIFI_SCAN_ONLY");
+    }
+    return;
+  }
+
+  // 4. Trang Phần mềm / Bản cập nhật phần mềm (chọn từng mạch hoặc tất cả)
+  if (uiState == UI_SW_UPDATE) {
+    if (tx <= 52 && ty <= 44) {
+      otaChecking = false;
+      drawSettingsMenu();
+    } else if (tx >= 272 && ty <= 44) {
+      otaChecking = false;
+      returnToClock();
+    } else if (ty >= 42 && ty <= 74) {
+      int newTab = (tx < 110) ? 0 : ((tx < 210) ? 1 : 2);
+      if (newTab != otaTab) {
+        otaTab = newTab;
+        drawSoftwareUpdateScreen();
+      }
+      return;
+    }
+
+    if (otaChecking) return;
+
+    bool tabPending = (otaTab == 0) ? otaRfidPending
+                    : (otaTab == 1) ? otaEs3Pending
+                                    : (otaRfidPending || otaEs3Pending);
+    bool tabLocal   = (otaTab == 0) ? (rfidSavedVer != "")
+                    : (otaTab == 1) ? (es3SavedVer != "")
+                                    : (rfidSavedVer != "" || es3SavedVer != "");
+    String tgtArg   = (otaTab == 0) ? "esp32" : ((otaTab == 1) ? "es3" : "both");
+
+    if (tabPending && tx >= 24 && tx <= 296) {
+      if (ty >= 152 && ty <= 188) {
+        Serial1.println("CMD|OTA|DOWNLOAD|" + tgtArg);
         uiState = UI_CLOCK;
         drawMessageScreen("Dang gui lenh...", "Tai ve bo nho may", 3000);
-      } else if (ty >= 184 && ty <= 224) {
-        Serial1.println("CMD|OTA|FLASH");
+      } else if (ty >= 190 && ty <= 226) {
+        Serial1.println("CMD|OTA|FLASH|" + tgtArg);
         uiState = UI_CLOCK;
-        drawMessageScreen("Dang chuan bi...", "Vua tai vua nap OTA", 4000);
+        drawMessageScreen("Dang chuan bi...", "Cap nhat OTA", 4000);
       }
-    } else if ((es3SavedVer != "" || rfidSavedVer != "") && tx >= 24 && tx <= 296) {
-      if (ty >= 140 && ty <= 180) {
-        if (rfidSavedVer != "") Serial1.println("CMD|OTA|INSTALL_RFID");
-        if (es3SavedVer != "") {
-          if (rfidSavedVer != "") delay(200);
+    } else if (tabLocal && tx >= 24 && tx <= 296) {
+      bool doRfid = (otaTab == 0 || otaTab == 2) && (rfidSavedVer != "");
+      bool doEs3  = (otaTab == 1 || otaTab == 2) && (es3SavedVer != "");
+      if (ty >= 152 && ty <= 188) {
+        if (doRfid) Serial1.println("CMD|OTA|INSTALL_RFID");
+        if (doEs3) {
+          if (doRfid) delay(200);
           installSelfFromFlash();
         } else {
           uiState = UI_CLOCK;
           drawMessageScreen("Dang nap RFID...", "Tu bo nho Flash", 10000);
         }
-      } else if (ty >= 184 && ty <= 224) {
-        if (es3SavedVer != "") {
+      } else if (ty >= 190 && ty <= 226) {
+        if (doEs3) {
           if (es3FfatReady && FFat.exists(ES3_OTA_FILE)) FFat.remove(ES3_OTA_FILE);
           es3SavedVer = "";
           es3Prefs.putString("saved_ver", "");
         }
-        if (rfidSavedVer != "") {
+        if (doRfid) {
           Serial1.println("CMD|OTA|DELETE_RFID");
           rfidSavedVer = "";
         }
         drawSoftwareUpdateScreen();
       }
+    } else if (!tabPending && !tabLocal && tx >= 36 && tx <= 284 && ty >= 156 && ty <= 202) {
+      otaChecking = true;
+      otaCheckStartMs = millis();
+      drawSoftwareUpdateScreen();
+      Serial1.println("CMD|OTA|CHECK");
     }
     return;
   }
 
-  // 5. Màn hình chọn Wi-Fi
+  // 5. Màn hình chọn Wi-Fi (dùng chung cho Setup lần đầu & Đổi Wi-Fi)
   if (uiState == UI_WIFI_LIST) {
     if (ty <= 38) {
       if (tx >= 190 && tx <= 252) {
         wifiCount = 0;
         drawWifiListScreen(true);
-        Serial1.println("CMD|SCAN");
+        Serial1.println(wifiChangeMode ? "CMD|WIFI_SCAN_ONLY" : "CMD|SCAN");
       } else if (tx >= 258) {
-        Serial1.println("CMD|CANCEL_SETUP");
-        returnToClock();
+        if (wifiChangeMode) {
+          wifiChangeMode = false;
+          drawWifiMenuScreen();
+        } else {
+          Serial1.println("CMD|CANCEL_SETUP");
+          returnToClock();
+        }
       }
       return;
     }
@@ -1422,10 +1672,10 @@ void handleTouch() {
       selectedSsid = wifiSsids[idx];
       if (!wifiSecure[idx]) {
         uiState = UI_WAITING;
-        drawMessageScreen("Dang ket noi...", selectedSsid, 15000, true);
-        Serial1.println("CMD|WIFI|" + selectedSsid + "|");
+        drawMessageScreen("Dang ket noi...", selectedSsid, 16000, true);
+        Serial1.println((wifiChangeMode ? "CMD|WIFI_CHANGE|" : "CMD|WIFI|") + selectedSsid + "|");
       } else {
-        openKeyboard(UI_KB_WIFI, "Wi-Fi: " + selectedSsid, "");
+        openKeyboard(UI_KB_WIFI, (wifiChangeMode ? "Doi Wi-Fi: " : "Wi-Fi: ") + selectedSsid, "");
       }
     }
     return;
@@ -1464,7 +1714,7 @@ void handleTouch() {
         if (uiState == UI_KB_WIFI) {
           uiState = UI_WAITING;
           drawMessageScreen("Dang ket noi...", selectedSsid, 20000, true);
-          Serial1.println("CMD|WIFI|" + selectedSsid + "|" + kbText);
+          Serial1.println((wifiChangeMode ? "CMD|WIFI_CHANGE|" : "CMD|WIFI|") + selectedSsid + "|" + kbText);
         } else {
           uiState = UI_WAITING;
           drawMessageScreen("Dang xac thuc...", "admin@test.com", 5000, true);
@@ -1474,7 +1724,6 @@ void handleTouch() {
     }
   }
 }
-
 void setup() {
   Serial1.setRxBufferSize(1024);
   Serial1.begin(115200, SERIAL_8N1, RX_PIN, TX_PIN);
@@ -1550,6 +1799,10 @@ void loop() {
   }
 
   handleTouch();
+  if (otaChecking && millis() - otaCheckStartMs > 12000) {
+    otaChecking = false;
+    if (uiState == UI_SW_UPDATE) drawSoftwareUpdateScreen();
+  }
 
   if (uiState == UI_CLOCK && showingMsg && millis() > msgClearAt) {
     showingMsg = false;
