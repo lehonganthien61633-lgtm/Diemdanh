@@ -7,7 +7,7 @@
 #include <Update.h>
 #include <Preferences.h>
 #include "Audio.h"
-#define ES3_FW_VERSION "26.9"
+#define ES3_FW_VERSION "26.10"
 class LGFX : public lgfx::LGFX_Device {
   lgfx::Panel_ILI9341 _panel_instance;
   lgfx::Bus_SPI       _bus_instance;
@@ -1868,8 +1868,9 @@ void handleTouch() {
 void audio_info(const char *info) {
   if (uiState == UI_VOLUME_SHADE && info) {
     String s = String(info);
-    if (s.indexOf("fail") >= 0 || s.indexOf("err") >= 0 || s.indexOf("403") >= 0 || s.indexOf("404") >= 0) {
-      drawVolumeShadeFooter(clipText(s, 30), COL_ERR);
+    s.trim();
+    if (s.length() > 0) {
+      drawVolumeShadeFooter(clipText(s, 32), COL_WARN);
     }
   }
 }
@@ -1908,9 +1909,10 @@ tft.setBrightness(isChargingMode ? 255 : 185);
   if (audioVolume > 21) audioVolume = 21;
   if (audioVolume > 0) lastNonZeroVol = audioVolume;
 
+  initES8311();
   audio.setPinout(I2S_BCLK, I2S_LRCK, I2S_DOUT, I2S_MCLK);
-initES8311();
-audio.setVolume(audioVolume);
+  audio.forceMono(true);
+  audio.setVolume(audioVolume);
 
   ttsWifiSsid = es3Prefs.getString("wifi_ssid", "");
   ttsWifiPass = es3Prefs.getString("wifi_pass", "");
