@@ -8,7 +8,7 @@
 #include <Preferences.h>
 #include "Audio.h" // Thư viện schreibfaul1/ESP32-audioI2S
 
-#define ES3_FW_VERSION "26.4" // Tự động cập nhật khi build trên ota.html
+#define ES3_FW_VERSION "26.5" // Tự động cập nhật khi build trên ota.html
 
 // ===== CẤU HÌNH MÀN HÌNH & CẢM ỨNG ES3C28P (ILI9341 + FT6336U) =====
 class LGFX : public lgfx::LGFX_Device {
@@ -139,29 +139,39 @@ enum UiState {
 };
 
 UiState uiState = UI_CLOCK;
-// ===== CẤU HÌNH PIN & CHẾ ĐỘ NGUỒN (SẠC PIN / DÙNG PIN) =====
-#define BAT_ADC_PIN   9     // Chân đo áp pin trên ES3C28P (GPIO 9 - ADC1)
-#define BAT_DIVIDER   2.0f  // Chỉnh lại theo công thức: 2.0 * (V_dong_ho / V_man_hinh)
-#define DIM_AFTER_MS  20000 // Dùng pin: tự giảm sáng sau 20 giây không thao tác
+// ===== CẤU HÌNH PIN & THUẬT TOÁN TỰ HỌC NẠP/XẢ =====
+#define BAT_ADC_PIN   9
+#define BAT_DIVIDER   2.0f
+#define DIM_AFTER_MS  20000
+
+extern Preferences es3Prefs; // Dùng chung đối tượng Preferences khai báo phía dưới
 
 float batVolt = 4.00f;
+float batVMax = 4.18f; // Tự học khi sạc đầy (lưu NVS)
+float batVMin = 3.35f; // Tự học khi xả cạn (lưu NVS)
 int   batPercent = 100;
-bool  isChargingMode = true;   // Mặc định cắm sạc (sáng 100%), lưu vào Flash khi đổi
+bool  isChargingMode = true;
 bool  isScreenDimmed = false;
 unsigned long lastActivityMs = 0;
 unsigned long lastBatReadMs  = 0;
+unsigned long lastCalSaveMs  = 0;
 
-// Nội suy % chuẩn theo đường xả thực tế của pin LiPo 3.7V
-int lipoVoltToPercent(float v) {
-  static const float vTable[] = { 3.30f, 3.50f, 3.62f, 3.70f, 3.75f, 3.80f, 3.85f, 3.92f, 4.00f, 4.10f, 4.18f };
+// Nội suy % theo đường xả chuẩn của LiPo 3.7V dựa trên dải [batVMin .. batVMax] đã học
+int lipoNormToPercent(float v) {
+  float span = batVMax - batVMin;
+  if (span < 0.40f) span = 0.83f; // Chống chia sai nếu dữ liệu lỗi
+  float norm = (v - batVMin) / span; // Quy về 0.0 .. 1.0
+  if (norm <= 0.0f) return 0;
+  if (norm >= 1.0f) return 100;
+
+  // Đường cong xả thực tế của LiPo (đã chuẩn hóa 0..1)
+  static const float nTable[] = { 0.00f, 0.22f, 0.36f, 0.45f, 0.51f, 0.57f, 0.63f, 0.70f, 0.80f, 0.91f, 1.00f };
   static const int   pTable[] = {     0,    10,    20,    30,    40,    50,    60,    70,    80,    90,   100 };
-  const int n = sizeof(vTable) / sizeof(vTable[0]);
-  if (v <= vTable[0]) return 0;
-  if (v >= vTable[n - 1]) return 100;
+  const int n = sizeof(nTable) / sizeof(nTable[0]);
   for (int i = 0; i < n - 1; i++) {
-    if (v <= vTable[i + 1]) {
-      float ratio = (v - vTable[i]) / (vTable[i + 1] - vTable[i]);
-      return pTable[i] + (int)roundf(ratio * (pTable[i + 1] - pTable[i]));
+    if (norm <= nTable[i + 1]) {
+      float r = (norm - nTable[i]) / (nTable[i + 1] - nTable[i]);
+      return pTable[i] + (int)roundf(r * (pTable[i + 1] - pTable[i]));
     }
   }
   return 100;
@@ -185,7 +195,7 @@ void updateBacklightPower() {
   }
   if (!isScreenDimmed && (millis() - lastActivityMs > DIM_AFTER_MS)) {
     isScreenDimmed = true;
-    tft.setBrightness(35); // Giảm sáng tiết kiệm pin
+    tft.setBrightness(35);
   }
 }
 
@@ -193,17 +203,54 @@ void updateBatteryStatus(bool force = false) {
   if (!force && millis() - lastBatReadMs < 4000) return;
   lastBatReadMs = millis();
 
-  // Lấy mẫu 16 lần để khử nhiễu ADC khi Wi-Fi/Loa đang chạy
-  uint32_t sumMv = 0;
-  for (int i = 0; i < 16; i++) sumMv += analogReadMilliVolts(BAT_ADC_PIN);
-  float v = (sumMv / 16.0f) * BAT_DIVIDER / 1000.0f;
+  // Đọc 16 mẫu và bỏ giá trị lớn nhất / nhỏ nhất để khử gai nhiễu ADC
+  uint32_t sumMv = 0, minMv = 99999, maxMv = 0;
+  for (int i = 0; i < 16; i++) {
+    uint32_t mv = analogReadMilliVolts(BAT_ADC_PIN);
+    sumMv += mv;
+    if (mv < minMv) minMv = mv;
+    if (mv > maxMv) maxMv = mv;
+  }
+  float vRaw = ((sumMv - minMv - maxMv) / 14.0f) * BAT_DIVIDER / 1000.0f;
 
-  batVolt = force ? v : (batVolt * 0.85f + v * 0.15f);
+  // Bù nhẹ sụt áp nội trở khi đang tải nặng ở chế độ Dùng pin
+  if (!isChargingMode) {
+    if (!isScreenDimmed) vRaw += 0.03f;
+    if (isSpeaking)      vRaw += 0.04f;
+  }
 
-  int newPct = lipoVoltToPercent(batVolt);
-  // Chỉ cập nhật khi lệch >= 2% (hoặc lần đầu) để tránh nhảy % qua lại
-  if (force || abs(newPct - batPercent) >= 2 || newPct == 0 || newPct == 100) {
-    batPercent = newPct;
+  // Lọc EMA mượt
+  batVolt = force ? vRaw : (batVolt * 0.88f + vRaw * 0.12f);
+
+  // --- TỰ HỌC NGƯỠNG V_MAX / V_MIN QUA CÁC LẦN NẠP XẢ ---
+  bool calChanged = false;
+  if (isChargingMode && batVolt > batVMax && batVolt < 4.35f) {
+    // Học đỉnh sạc từ từ để tránh gai nhiễu
+    batVMax = batVMax * 0.8f + batVolt * 0.2f;
+    calChanged = true;
+  } else if (!isChargingMode && batVolt < batVMin && batVolt > 2.90f) {
+    // Học đáy xả trước khi sập nguồn
+    batVMin = batVMin * 0.8f + batVolt * 0.2f;
+    calChanged = true;
+  }
+
+  // Lưu ngưỡng mới vào Flash tối đa 60 giây/lần để bảo vệ tuổi thọ Flash
+  if (calChanged && (millis() - lastCalSaveMs > 60000)) {
+    lastCalSaveMs = millis();
+    es3Prefs.putFloat("bat_vmax", batVMax);
+    es3Prefs.putFloat("bat_vmin", batVMin);
+  }
+
+  int targetPct = lipoNormToPercent(batVolt);
+
+  if (force) {
+    batPercent = targetPct;
+  } else if (isChargingMode) {
+    // Đang sạc: chỉ cho phép tăng dần (mỗi nhịp tối đa +1%), không tụt ngược
+    if (targetPct > batPercent) batPercent++;
+  } else {
+    // Đang dùng pin: chỉ cho phép giảm dần (mỗi nhịp tối đa -1%), không nhảy tăng ngược
+    if (targetPct < batPercent) batPercent--;
   }
 }
 
@@ -1893,12 +1940,12 @@ void setup() {
   analogReadResolution(12);
 analogSetAttenuation(ADC_11db);
 lastActivityMs = millis();
-updateBatteryStatus(true);
-
   es3FfatReady = FFat.begin(true);
   es3Prefs.begin("es3_cfg", false);
   isChargingMode = es3Prefs.getBool("chg_mode", true);
 tft.setBrightness(isChargingMode ? 255 : 185);
+  updateBatteryStatus(true);
+
   if (es3Prefs.getString("last_fw", "") != String(ES3_FW_VERSION)) {
     es3Prefs.putString("last_fw", ES3_FW_VERSION);
     if (es3FfatReady && FFat.exists(ES3_OTA_FILE)) FFat.remove(ES3_OTA_FILE);
