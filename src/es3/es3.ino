@@ -6,11 +6,8 @@
 #include <FFat.h>
 #include <Update.h>
 #include <Preferences.h>
-#include "Audio.h" // Thư viện schreibfaul1/ESP32-audioI2S
-
-#define ES3_FW_VERSION "26.5" // Tự động cập nhật khi build trên ota.html
-
-// ===== CẤU HÌNH MÀN HÌNH & CẢM ỨNG ES3C28P (ILI9341 + FT6336U) =====
+#include "Audio.h"
+#define ES3_FW_VERSION "26.6"
 class LGFX : public lgfx::LGFX_Device {
   lgfx::Panel_ILI9341 _panel_instance;
   lgfx::Bus_SPI       _bus_instance;
@@ -78,14 +75,9 @@ public:
     setPanel(&_panel_instance);
   }
 };
-
 LGFX tft;
-
-// ===== CẤU HÌNH CHÂN UART =====
 #define RX_PIN 44
 #define TX_PIN 43
-
-// ===== CẤU HÌNH ÂM THANH ES3C28P (ES8311 + NS4150B) =====
 #define ES8311_ADDR  0x18
 #define AUDIO_PA_PIN 1
 #define I2S_MCLK     4
@@ -98,14 +90,14 @@ bool isSpeaking = false;
 unsigned long speakStartMs = 0;
 unsigned long speakEndAt = 0;
 
-uint8_t audioVolume = 18;    // Mức loa 0..21
-uint8_t lastNonZeroVol = 18; // Nhớ mức trước khi tắt tiếng
+uint8_t audioVolume = 18; 
+uint8_t lastNonZeroVol = 18;
 bool volDirty = false;
 
 String ttsWifiSsid = "";
 String ttsWifiPass = "";
 unsigned long lastTtsWifiRetry = 0;
-// ===== BẢNG MÀU DARK-TECH (RGB565) =====
+
 #define COL_BG          0x0884
 #define COL_CARD        0x10E6
 #define COL_BORDER      0x2189
@@ -124,7 +116,6 @@ unsigned long lastTtsWifiRetry = 0;
 #define COL_SYS_DARK    0x0929
 #define COL_WARN        0xFBE0
 
-// ===== TRẠNG THÁI GIAO DIỆN =====
 enum UiState {
   UI_CLOCK,
   UI_VOLUME_SHADE,
@@ -139,16 +130,15 @@ enum UiState {
 };
 
 UiState uiState = UI_CLOCK;
-// ===== CẤU HÌNH PIN & THUẬT TOÁN TỰ HỌC NẠP/XẢ =====
 #define BAT_ADC_PIN   9
 #define BAT_DIVIDER   2.0f
 #define DIM_AFTER_MS  20000
 
-extern Preferences es3Prefs; // Dùng chung đối tượng Preferences khai báo phía dưới
+extern Preferences es3Prefs;
 
 float batVolt = 4.00f;
-float batVMax = 4.18f; // Tự học khi sạc đầy (lưu NVS)
-float batVMin = 3.35f; // Tự học khi xả cạn (lưu NVS)
+float batVMax = 4.18f; 
+float batVMin = 3.35f;
 int   batPercent = 100;
 bool  isChargingMode = true;
 bool  isScreenDimmed = false;
@@ -156,15 +146,13 @@ unsigned long lastActivityMs = 0;
 unsigned long lastBatReadMs  = 0;
 unsigned long lastCalSaveMs  = 0;
 
-// Nội suy % theo đường xả chuẩn của LiPo 3.7V dựa trên dải [batVMin .. batVMax] đã học
 int lipoNormToPercent(float v) {
   float span = batVMax - batVMin;
-  if (span < 0.40f) span = 0.83f; // Chống chia sai nếu dữ liệu lỗi
-  float norm = (v - batVMin) / span; // Quy về 0.0 .. 1.0
+  if (span < 0.40f) span = 0.83f; 
+  float norm = (v - batVMin) / span; 
   if (norm <= 0.0f) return 0;
   if (norm >= 1.0f) return 100;
 
-  // Đường cong xả thực tế của LiPo (đã chuẩn hóa 0..1)
   static const float nTable[] = { 0.00f, 0.22f, 0.36f, 0.45f, 0.51f, 0.57f, 0.63f, 0.70f, 0.80f, 0.91f, 1.00f };
   static const int   pTable[] = {     0,    10,    20,    30,    40,    50,    60,    70,    80,    90,   100 };
   const int n = sizeof(nTable) / sizeof(nTable[0]);
@@ -203,7 +191,6 @@ void updateBatteryStatus(bool force = false) {
   if (!force && millis() - lastBatReadMs < 4000) return;
   lastBatReadMs = millis();
 
-  // Đọc 16 mẫu và bỏ giá trị lớn nhất / nhỏ nhất để khử gai nhiễu ADC
   uint32_t sumMv = 0, minMv = 99999, maxMv = 0;
   for (int i = 0; i < 16; i++) {
     uint32_t mv = analogReadMilliVolts(BAT_ADC_PIN);
@@ -213,28 +200,22 @@ void updateBatteryStatus(bool force = false) {
   }
   float vRaw = ((sumMv - minMv - maxMv) / 14.0f) * BAT_DIVIDER / 1000.0f;
 
-  // Bù nhẹ sụt áp nội trở khi đang tải nặng ở chế độ Dùng pin
   if (!isChargingMode) {
     if (!isScreenDimmed) vRaw += 0.03f;
     if (isSpeaking)      vRaw += 0.04f;
   }
 
-  // Lọc EMA mượt
   batVolt = force ? vRaw : (batVolt * 0.88f + vRaw * 0.12f);
 
-  // --- TỰ HỌC NGƯỠNG V_MAX / V_MIN QUA CÁC LẦN NẠP XẢ ---
   bool calChanged = false;
   if (isChargingMode && batVolt > batVMax && batVolt < 4.35f) {
-    // Học đỉnh sạc từ từ để tránh gai nhiễu
     batVMax = batVMax * 0.8f + batVolt * 0.2f;
     calChanged = true;
   } else if (!isChargingMode && batVolt < batVMin && batVolt > 2.90f) {
-    // Học đáy xả trước khi sập nguồn
     batVMin = batVMin * 0.8f + batVolt * 0.2f;
     calChanged = true;
   }
 
-  // Lưu ngưỡng mới vào Flash tối đa 60 giây/lần để bảo vệ tuổi thọ Flash
   if (calChanged && (millis() - lastCalSaveMs > 60000)) {
     lastCalSaveMs = millis();
     es3Prefs.putFloat("bat_vmax", batVMax);
@@ -246,10 +227,8 @@ void updateBatteryStatus(bool force = false) {
   if (force) {
     batPercent = targetPct;
   } else if (isChargingMode) {
-    // Đang sạc: chỉ cho phép tăng dần (mỗi nhịp tối đa +1%), không tụt ngược
     if (targetPct > batPercent) batPercent++;
   } else {
-    // Đang dùng pin: chỉ cho phép giảm dần (mỗi nhịp tối đa -1%), không nhảy tăng ngược
     if (targetPct < batPercent) batPercent--;
   }
 }
@@ -262,7 +241,6 @@ bool linkLostShown = false;
 
 String lastDate = "", lastTime = "", lastMode = "";
 
-// Biến cảm ứng màn hình đồng hồ & cử chỉ vuốt từ trên xuống
 bool btnTouching = false;
 bool btnLongTriggered = false;
 unsigned long btnTouchStart = 0;
@@ -271,13 +249,11 @@ bool topGestureActive = false;
 bool topSwipeTriggered = false;
 uint16_t topStartX = 0, topStartY = 0;
 
-// Biến cảm ứng bảng điều chỉnh âm lượng
 bool shadeWaitRelease = false;
 bool shadeTouching = false;
 bool shadeDraggingSlider = false;
 uint16_t shadeStartY = 0;
 
-// Biến Setup Wi-Fi & Bàn phím
 #define MAX_WIFIS 5
 String wifiSsids[MAX_WIFIS];
 bool wifiSecure[MAX_WIFIS];
@@ -285,11 +261,10 @@ int wifiCount = 0;
 String selectedSsid = "";
 
 String kbText = "";
-int kbMode = 0; // 0: chữ thường, 1: chữ hoa, 2: số & ký tự
+int kbMode = 0;
 bool kbWasTouched = false;
 unsigned long lastTouchMs = 0;
 
-// Biến Thông tin thiết bị (nhận từ ESP32-S3 qua UART)
 String devNameStr = "Dang tai...";
 String devIdStr   = "-";
 String devSsidStr = "-";
@@ -298,11 +273,10 @@ String devMacStr  = "-";
 String devFwStr   = "-";
 String devSdStr   = "-";
 
-int  infoTab = 0;          // 0: ESP32-S3 RFID, 1: ES3C28P LCD
-int  otaTab  = 0;          // 0: RFID, 1: ES3, 2: Tat ca
+int  infoTab = 0;          
+int  otaTab  = 0;    
 bool wifiChangeMode = false;
 
-// Biến OTA & Lưu trữ Flash nội (FFat)
 Preferences es3Prefs;
 bool es3FfatReady = false;
 const char* ES3_OTA_FILE = "/fw_pending.bin";
@@ -328,7 +302,6 @@ String getEs3FlashStr() {
 const char* kbRow0[3] = { "qwertyuiop", "QWERTYUIOP", "1234567890" };
 const char* kbRow1[3] = { "asdfghjkl",  "ASDFGHJKL",  "@#$%&*-_+"  };
 const char* kbRow2[3] = { "zxcvbnm",    "ZXCVBNM",    "!?.,/:="    };
-// ===== KHỞI TẠO CODEC ES8311 & ĐỌC GIỌNG NÓI TTS =====
 bool es8311Ok = false;
 
 bool es8311WriteReg(uint8_t reg, uint8_t val) {
@@ -340,35 +313,35 @@ void initES8311() {
   pinMode(AUDIO_PA_PIN, OUTPUT);
   digitalWrite(AUDIO_PA_PIN, LOW);
 
-  es8311Ok = es8311WriteReg(0x00, 0x1F); // Soft reset & kiểm tra I2C ES8311
+  es8311Ok = es8311WriteReg(0x00, 0x1F); 
   delay(20);
   es8311WriteReg(0x45, 0x00);
   es8311WriteReg(0x01, 0x30);
-  es8311WriteReg(0x02, 0x00); // MCLK pre-div = 1
-  es8311WriteReg(0x03, 0x10); // Single-speed mode
-  es8311WriteReg(0x04, 0x10); // DAC OSR
-  es8311WriteReg(0x05, 0x00); // Clock divider = 1
+  es8311WriteReg(0x02, 0x00); 
+  es8311WriteReg(0x03, 0x10); 
+  es8311WriteReg(0x04, 0x10); 
+  es8311WriteReg(0x05, 0x00);
   es8311WriteReg(0x0B, 0x00);
   es8311WriteReg(0x0C, 0x00);
-  es8311WriteReg(0x10, 0x1F); // Bật VMID / bias analog
-  es8311WriteReg(0x11, 0x7F); // Nguồn analog nội bộ
-  es8311WriteReg(0x00, 0x80); // Power up, Slave mode
-  es8311WriteReg(0x01, 0x3F); // Bật MCLK (chân MCLK), BCLK, DAC clock
-  es8311WriteReg(0x06, 0x03); // BCLK divider
+  es8311WriteReg(0x10, 0x1F);
+  es8311WriteReg(0x11, 0x7F);
+  es8311WriteReg(0x00, 0x80);
+  es8311WriteReg(0x01, 0x3F); 
+  es8311WriteReg(0x06, 0x03);
   es8311WriteReg(0x07, 0x00);
   es8311WriteReg(0x08, 0xFF);
-  es8311WriteReg(0x09, 0x0C); // DAC I2S 16-bit
-  es8311WriteReg(0x0A, 0x0C); // ADC I2S 16-bit
-  es8311WriteReg(0x0D, 0x01); // Bật khối analog
-  es8311WriteReg(0x0E, 0x02); // Bật bias/DAC analog
-  es8311WriteReg(0x12, 0x00); // Bật DAC
-  es8311WriteReg(0x13, 0x10); // Bật ngõ ra loa (HPSW)
-  es8311WriteReg(0x14, 0x1A); // Cấu hình analog
-  es8311WriteReg(0x31, 0x00); // Bỏ tắt tiếng DAC
-  es8311WriteReg(0x32, 0xC8); // Mức âm lượng DAC (+4.5dB)
-  es8311WriteReg(0x37, 0x08); // DAC ramp
+  es8311WriteReg(0x09, 0x0C);
+  es8311WriteReg(0x0A, 0x0C);
+  es8311WriteReg(0x0D, 0x01);
+  es8311WriteReg(0x0E, 0x02); 
+  es8311WriteReg(0x12, 0x00); 
+  es8311WriteReg(0x13, 0x10); 
+  es8311WriteReg(0x14, 0x1A); 
+  es8311WriteReg(0x31, 0x00); 
+  es8311WriteReg(0x32, 0xC8); 
+  es8311WriteReg(0x37, 0x08); 
   es8311WriteReg(0x44, 0x08);
-  es8311WriteReg(0x44, 0x58); // Cấu hình ổn định nội bộ ES8311
+  es8311WriteReg(0x44, 0x58); 
 }
 
 void stopSpeakingNow() {
@@ -408,7 +381,6 @@ void startTtsWiFiNonBlocking() {
   lastTtsWifiRetry = millis();
 }
 
-// Trả về: 0=OK, -1=Rỗng/Tắt tiếng, -2=Lỗi I2C ES8311, -3=Chưa có Wi-Fi, -4=Lỗi TTS
 int speakVietnamese(String text) {
   text.trim();
   if (text.length() == 0 || uiState == UI_WAITING || audioVolume == 0) return -1;
@@ -425,7 +397,7 @@ int speakVietnamese(String text) {
   audio.stopSong();
   audio.setVolume(audioVolume);
   digitalWrite(AUDIO_PA_PIN, HIGH);
-  delay(20); // Chờ ampli NS4150B ổn định
+  delay(20); 
 
   if (audio.connecttospeech(text.c_str(), "vi")) {
     isSpeaking = true;
@@ -436,7 +408,6 @@ int speakVietnamese(String text) {
   digitalWrite(AUDIO_PA_PIN, LOW);
   return -4;
 }
-// ===== TIỆN ÍCH ĐỊNH DẠNG =====
 String formatByteSize(String raw) {
   raw.trim();
   if (raw.length() == 0 || raw == "0") return "Chua ro";
@@ -457,7 +428,6 @@ String clipText(String s, int maxLen) {
   return s.substring(0, maxLen - 2) + "..";
 }
 
-// ===== GIAO DIỆN ĐỒNG HỒ =====
 void drawFooter(String text, uint16_t textCol, uint16_t dotCol) {
   tft.fillRoundRect(16, 198, 288, 30, 15, COL_CARD);
   tft.drawRoundRect(16, 198, 288, 30, 15, COL_BORDER);
@@ -467,20 +437,17 @@ void drawFooter(String text, uint16_t textCol, uint16_t dotCol) {
   tft.drawString(text, 166, 213, &fonts::Font2);
 }
 void drawBatteryBadge() {
-  // Nằm gọn giữa tiêu đề và nút bánh răng (x: 142..186, y: 12..30)
   uint16_t fillCol = isChargingMode ? COL_CYAN
                    : (batPercent > 50 ? COL_OK : (batPercent > 20 ? COL_WARN : COL_ERR));
 
   tft.fillRect(142, 11, 46, 20, COL_HEADER);
-  // Khung pin
   tft.drawRoundRect(144, 14, 24, 14, 2, COL_TEXT_MAIN);
-  tft.fillRect(168, 17, 3, 8, COL_TEXT_MAIN); // Cực dương pin
+  tft.fillRect(168, 17, 3, 8, COL_TEXT_MAIN);
   tft.fillRect(146, 16, 20, 10, COL_BG);
 
   int fillW = (20 * batPercent) / 100;
   if (fillW > 0) tft.fillRect(146, 16, fillW, 10, fillCol);
 
-  // Ký hiệu "+" (đang sạc) hoặc số % rút gọn bên cạnh
   tft.setTextDatum(ML_DATUM);
   tft.setTextColor(fillCol, COL_HEADER);
   tft.drawString(isChargingMode ? "CHG" : (String(batPercent) + "%"), 172, 21, &fonts::Font0);
@@ -521,7 +488,7 @@ void drawClockFrame() {
   tft.fillScreen(COL_BG);
   tft.fillRect(0, 0, 320, 42, COL_HEADER);
   tft.drawFastHLine(0, 42, 320, COL_BORDER);
-  tft.fillRoundRect(142, 3, 36, 3, 1, COL_BORDER); // Thanh gợi ý kéo xuống chỉnh loa
+  tft.fillRoundRect(142, 3, 36, 3, 1, COL_BORDER);
   tft.fillRoundRect(12, 12, 5, 18, 2, COL_CYAN);
   tft.setTextColor(COL_TEXT_MAIN, COL_HEADER);
   tft.setTextDatum(ML_DATUM);
@@ -566,7 +533,6 @@ void drawClockScreen(String dateStr, String timeStr, String modeTag) {
     drawFooter("Moi quet the RFID...", COL_TEXT_MUTED, COL_CYAN);
   }
 }
-// ===== BẢNG KÉO TỪ TRÊN XUỐNG: ĐIỀU CHỈNH ÂM LƯỢNG LOA =====
 LGFX_Sprite volSpr(&tft);
 
 void drawVolumeShadeFooter(String msg, uint16_t col) {
@@ -589,8 +555,8 @@ void drawVolumeControlsOnly() {
     volSpr.createSprite(292, 42);
   }
 
-  const int trackX = 14; // Tọa độ trong Sprite (28 - 14)
-  const int trackY = 14; // Tọa độ trong Sprite (76 - 62)
+  const int trackX = 14; 
+  const int trackY = 14; 
   const int trackW = 264;
   const int trackH = 14;
   int fillW = (trackW * audioVolume) / 21;
@@ -624,7 +590,6 @@ void drawVolumeControlsOnly() {
   tft.setTextDatum(MC_DATUM);
   tft.setTextColor(mCol, mBg);
   tft.drawString(muted ? "Bat loa" : "Tat tieng", 124, 140, &fonts::Font2);
-  // Thanh chế độ Nguồn (Sạc pin / Dùng pin) ở cuối thẻ (y: 162..184)
 uint16_t pBg  = isChargingMode ? COL_OK_DARK : 0x4180;
 uint16_t pCol = isChargingMode ? COL_OK : COL_WARN;
 String pTxt   = (isChargingMode ? "SAC PIN (" : "DUNG PIN (")
@@ -749,7 +714,6 @@ void drawMessageScreen(String l1, String l2, int durationMs, bool stayWaiting = 
   }
 }
 
-// ===== HEADER CHUNG CHO CÁC TRANG CÀI ĐẶT =====
 void drawSubHeader(String title, bool showBack) {
   tft.fillScreen(COL_BG);
   tft.fillRect(0, 0, 320, 38, COL_HEADER);
@@ -774,7 +738,6 @@ void drawSubHeader(String title, bool showBack) {
   tft.drawString("X", 296, 19, &fonts::Font2);
 }
 
-// ===== TRANG 1: MENU CÀI ĐẶT (BÁNH RĂNG - 3 MỤC) =====
 void drawSettingsMenu(bool full = true) {
   uiState = UI_SETTINGS_MENU;
   showingMsg = false;
@@ -782,7 +745,6 @@ void drawSettingsMenu(bool full = true) {
   if (full) drawSubHeader("CAI DAT HE THONG", false);
   bool hasLocal = (es3SavedVer != "" || rfidSavedVer != "");
 
-  // Mục 1: Thông tin thiết bị (y: 46..100)
   tft.fillRoundRect(14, 46, 292, 54, 10, COL_CARD);
   tft.drawRoundRect(14, 46, 292, 54, 10, COL_BORDER);
   tft.fillRoundRect(24, 55, 36, 36, 8, COL_SYS_DARK);
@@ -799,7 +761,6 @@ void drawSettingsMenu(bool full = true) {
   tft.setTextDatum(MR_DATUM);
   tft.drawString(">", 294, 73, &fonts::Font4);
 
-  // Mục 2: Mạng Wi-Fi (y: 108..162)
   tft.fillRoundRect(14, 108, 292, 54, 10, COL_CARD);
   tft.drawRoundRect(14, 108, 292, 54, 10, COL_BORDER);
   tft.fillRoundRect(24, 117, 36, 36, 8, COL_OK_DARK);
@@ -817,7 +778,6 @@ void drawSettingsMenu(bool full = true) {
   tft.setTextColor(COL_TEXT_MUTED, COL_CARD);
   tft.drawString(">", 294, 135, &fonts::Font4);
 
-  // Mục 3: Phần mềm (y: 170..224)
   tft.fillRoundRect(14, 170, 292, 54, 10, COL_CARD);
   tft.drawRoundRect(14, 170, 292, 54, 10, (otaHasUpdate || hasLocal) ? COL_CYAN : COL_BORDER);
   tft.fillRoundRect(24, 179, 36, 36, 8, otaHasUpdate ? COL_OK_DARK : COL_SYS_DARK);
@@ -850,7 +810,6 @@ void drawSettingsMenu(bool full = true) {
   tft.endWrite();
 }
 
-// ===== TRANG 2: THÔNG TIN THIẾT BỊ (CHỌN TỪNG MẠCH) =====
 void drawInfoRow(int y, String label, String val, uint16_t valCol = COL_TEXT_MAIN, bool divider = true) {
   tft.setTextDatum(ML_DATUM);
   tft.setTextColor(COL_TEXT_MUTED, COL_CARD);
@@ -869,7 +828,6 @@ void drawDeviceInfoScreen(bool full = true) {
   tft.startWrite();
   if (full) drawSubHeader("THONG TIN THIET BI", true);
 
-  // 2 Tab chọn mạch (y: 44..70)
   uint16_t bg0 = (infoTab == 0) ? COL_SYS_DARK : COL_CARD;
   uint16_t bd0 = (infoTab == 0) ? COL_CYAN     : COL_BORDER;
   uint16_t bg1 = (infoTab == 1) ? COL_SYS_DARK : COL_CARD;
@@ -886,7 +844,6 @@ void drawDeviceInfoScreen(bool full = true) {
   tft.setTextColor((infoTab == 1) ? COL_CYAN : COL_TEXT_MUTED, bg1);
   tft.drawString("ES3C28P LCD", 236, 57, &fonts::Font2);
 
-  // Bảng 6 trường thông tin (y: 76..232)
   tft.fillRoundRect(12, 76, 296, 156, 10, COL_CARD);
   tft.drawRoundRect(12, 76, 296, 156, 10, COL_BORDER);
 
@@ -909,7 +866,6 @@ void drawDeviceInfoScreen(bool full = true) {
   tft.endWrite();
 }
 
-// ===== TRANG 2B: MỤC WI-FI & ĐỔI WI-FI AN TOÀN =====
 void drawWifiMenuScreen(bool full = true) {
   uiState = UI_WIFI_MENU;
   showingMsg = false;
@@ -926,7 +882,6 @@ void drawWifiMenuScreen(bool full = true) {
   drawInfoRow(118, "IP Mach RFID:",   devIpStr,                            COL_TEXT_MAIN);
   drawInfoRow(145, "IP Man hinh:",    es3Ip,                               COL_TEXT_MAIN, false);
 
-  // Nút Đổi Wi-Fi (y: 178..218)
   tft.fillRoundRect(24, 178, 272, 40, 10, COL_SYS_DARK);
   tft.drawRoundRect(24, 178, 272, 40, 10, COL_CYAN);
   tft.setTextDatum(MC_DATUM);
@@ -935,7 +890,6 @@ void drawWifiMenuScreen(bool full = true) {
   tft.endWrite();
 }
 
-// ===== TRANG 3: PHẦN MỀM - CHỌN TỪNG MẠCH HOẶC TẤT CẢ =====
 void drawSoftwareUpdateScreen(bool full = true) {
   uiState = UI_SW_UPDATE;
   showingMsg = false;
@@ -1053,7 +1007,6 @@ void drawSoftwareUpdateScreen(bool full = true) {
     return;
   }
 
-  // Đã mới nhất + Nút Kiểm tra bản cập nhật
   tft.setTextDatum(MC_DATUM);
   tft.setTextColor(COL_OK, COL_CARD);
   tft.drawString("Phan mem da moi nhat", 160, 102, &fonts::Font2);
@@ -1071,7 +1024,6 @@ void drawSoftwareUpdateScreen(bool full = true) {
   tft.endWrite();
 }
 
-// ===== OTA TRỰC TIẾP & LƯU FLASH NỘI CHO ES3C28P =====
 void ensureWifiForOTA(String ssid, String pass) {
   if (WiFi.status() == WL_CONNECTED && WiFi.SSID() == ssid) return;
   WiFi.mode(WIFI_STA);
@@ -1268,7 +1220,6 @@ void installSelfFromFlash() {
   drawMessageScreen("Nap Flash Loi!", err, 4000);
 }
 
-// ===== GIAO DIỆN DANH SÁCH WI-FI =====
 void drawWifiListScreen(bool scanning = false) {
   uiState = UI_WIFI_LIST;
   showingMsg = false;
@@ -1321,7 +1272,6 @@ void drawWifiListScreen(bool scanning = false) {
   }
 }
 
-// ===== GIAO DIỆN BÀN PHÍM CẢM ỨNG QWERTY =====
 void drawKbInputBox() {
   tft.fillRoundRect(8, 38, 304, 34, 8, COL_CARD);
   tft.drawRoundRect(8, 38, 304, 34, 8, COL_CYAN);
@@ -1391,7 +1341,6 @@ void returnToClock() {
   drawClockFrame();
 }
 
-// ===== PHÂN TÍCH GÓI TIN UART TỪ ESP32-S3 =====
 void handleLine(String line) {
   line.trim();
   if (line.length() == 0) return;
@@ -1418,7 +1367,6 @@ void handleLine(String line) {
       drawMessageScreen(l1, l2, dur);
     }
   } else if (line.startsWith("SAY|")) {
-    // Đọc thông tin tình trạng quét + họ tên tiếng Việt có dấu
     speakVietnamese(line.substring(4));
   } else if (line.startsWith("WIFISTA|")) {
     int p = line.indexOf('|', 8);
@@ -1469,7 +1417,6 @@ void handleLine(String line) {
     delay(2000);
     openKeyboard(UI_KB_ADMIN, "MK Admin (admin@test.com):", "");
   } else if (line.startsWith("INFO|")) {
-    // Định dạng: INFO|name|id|ssid|ip|mac|fw|sdInfo
     int p1 = line.indexOf('|', 5);
     int p2 = line.indexOf('|', p1 + 1);
     int p3 = line.indexOf('|', p2 + 1);
@@ -1573,7 +1520,6 @@ void handleLine(String line) {
   }
 }
 
-// ===== XỬ LÝ CẢM ỨNG =====
 void handleTouch() {
   static unsigned long lastTouchPoll = 0;
   if (millis() - lastTouchPoll < 20) return;
@@ -1582,7 +1528,6 @@ void handleTouch() {
   uint16_t tx = 0, ty = 0;
   bool touched = tft.getTouch(&tx, &ty);
   if (touched) wakeScreen();
-  // 1. Màn hình đồng hồ: Vuốt từ cạnh trên xuống chỉnh loa, nút bánh răng & ONLINE/OFFLINE
   if (uiState == UI_CLOCK) {
     if (showingMsg) return;
     if (touched) {
@@ -1645,7 +1590,6 @@ void handleTouch() {
     return;
   }
 
-  // 1B. Bảng kéo từ trên xuống: Điều chỉnh âm lượng loa
   if (uiState == UI_VOLUME_SHADE) {
     if (shadeWaitRelease) {
       if (!touched) shadeWaitRelease = false;
@@ -1659,13 +1603,11 @@ void handleTouch() {
         shadeDraggingSlider = (ty >= 56 && ty <= 112 && tx >= 14 && tx <= 306);
 
         if (!shadeDraggingSlider) {
-          // Chạm nút X hoặc vùng dưới để đóng
           if ((tx >= 266 && ty <= 48) || ty >= 200) {
             shadeTouching = false;
             returnToClock();
             return;
           }
-          // Hàng nút nhanh (-, Tắt tiếng, Thử loa, +)
           if (ty >= 118 && ty <= 164 && (millis() - lastTouchMs >= 160)) {
             lastTouchMs = millis();
             if (tx >= 20 && tx <= 72) {
@@ -1691,7 +1633,6 @@ void handleTouch() {
               drawVolumeControlsOnly();
             }
           }
-          // Chạm thanh chế độ Sạc pin / Dùng pin (y: 162..190)
           if (ty >= 162 && ty <= 190 && (millis() - lastTouchMs >= 200)) {
             lastTouchMs = millis();
             isChargingMode = !isChargingMode;
@@ -1729,7 +1670,6 @@ void handleTouch() {
     return;
   }
 
-  // Debounce cho các màn hình Cài đặt / Setup / Bàn phím
   if (!touched) {
     kbWasTouched = false;
     return;
@@ -1737,7 +1677,6 @@ void handleTouch() {
   if (kbWasTouched || (millis() - lastTouchMs < 180)) return;
   kbWasTouched = true;
   lastTouchMs = millis();
-// 2. Menu Cài đặt chính (Bánh răng - 3 mục)
   if (uiState == UI_SETTINGS_MENU) {
     if (tx >= 272 && ty <= 44) {
       returnToClock();
@@ -1753,7 +1692,6 @@ void handleTouch() {
     return;
   }
 
-  // 3. Trang Thông tin thiết bị (chuyển tab RFID / ES3)
   if (uiState == UI_DEV_INFO) {
     if (tx <= 52 && ty <= 44) {
       drawSettingsMenu();
@@ -1770,7 +1708,6 @@ void handleTouch() {
     return;
   }
 
-  // 3B. Trang Mạng Wi-Fi (Xem Wi-Fi hiện tại + Đổi Wi-Fi an toàn)
   if (uiState == UI_WIFI_MENU) {
     if (tx <= 52 && ty <= 44) {
       drawSettingsMenu();
@@ -1785,7 +1722,6 @@ void handleTouch() {
     return;
   }
 
-  // 4. Trang Phần mềm / Bản cập nhật phần mềm (chọn từng mạch hoặc tất cả)
   if (uiState == UI_SW_UPDATE) {
     if (tx <= 52 && ty <= 44) {
       otaChecking = false;
@@ -1855,7 +1791,6 @@ void handleTouch() {
     return;
   }
 
-  // 5. Màn hình chọn Wi-Fi (dùng chung cho Setup lần đầu & Đổi Wi-Fi)
   if (uiState == UI_WIFI_LIST) {
     if (ty <= 38) {
       if (tx >= 190 && tx <= 252) {
@@ -1887,7 +1822,6 @@ void handleTouch() {
     return;
   }
 
-  // 6. Màn hình Bàn phím (Nhập MK Wi-Fi hoặc MK Admin)
   if (uiState == UI_KB_WIFI || uiState == UI_KB_ADMIN) {
     if (ty <= 34 && tx >= 260) {
       drawWifiListScreen(false);
@@ -1955,7 +1889,6 @@ tft.setBrightness(isChargingMode ? 255 : 185);
     es3SavedVer = es3Prefs.getString("saved_ver", "");
   }
 
-  // Đọc mức âm lượng đã lưu và khởi tạo ES8311 + I2S loa
   audioVolume = es3Prefs.getUChar("vol", 18);
   if (audioVolume > 21) audioVolume = 21;
   if (audioVolume > 0) lastNonZeroVol = audioVolume;
@@ -1969,7 +1902,7 @@ audio.setVolume(audioVolume);
   if (ttsWifiSsid != "") {
     startTtsWiFiNonBlocking();
   } else {
-    Serial1.println("CMD|INFO"); // Yêu cầu ESP32-S3 gửi Wi-Fi sang ngay
+    Serial1.println("CMD|INFO");
   }
 
   lastPacketAt = millis();
