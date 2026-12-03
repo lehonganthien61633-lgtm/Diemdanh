@@ -3,3 +3,4 @@ LovyanGFX
 Firebase Arduino Client Library for ESP8266 and ESP32
 MFRC522
 Rtc by Makuna
+ArduinoJson
