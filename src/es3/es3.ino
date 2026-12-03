@@ -7,7 +7,7 @@
 #include <Update.h>
 #include <Preferences.h>
 #include "Audio.h"
-#define ES3_FW_VERSION "26.10"
+#define ES3_FW_VERSION "26.11"
 class LGFX : public lgfx::LGFX_Device {
   lgfx::Panel_ILI9341 _panel_instance;
   lgfx::Bus_SPI       _bus_instance;
@@ -1930,6 +1930,16 @@ void loop() {
   audio.loop();
 
   if (isSpeaking && (millis() - speakStartMs > 4000)) {
+    if (isSpeaking && uiState == UI_VOLUME_SHADE) {
+    static unsigned long lastDbgMs = 0;
+    if (millis() - lastDbgMs > 400) {
+      lastDbgMs = millis();
+      String dbg = "RUN:" + String(audio.isRunning() ? 1 : 0)
+                 + " SR:" + String(audio.getSampleRate())
+                 + " CH:" + String(audio.getChannels());
+      drawVolumeShadeFooter(dbg, COL_CYAN);
+    }
+  }
   if (!audio.isRunning()) {
     if (speakEndAt == 0) {
       speakEndAt = millis() + 250;
