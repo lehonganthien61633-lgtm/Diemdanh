@@ -11,6 +11,7 @@ on:
           - esp32
           - es3
           - both
+          - bootstrap
       version:
         description: 'Phien ban (esp32 hoac thiet bi don)'
         required: true
@@ -107,9 +108,9 @@ jobs:
           if [ "${{ inputs.target }}" = "es3" ]; then
             echo "Bien dich es3 voi FQBN: $FQBN_MAIN"
             arduino-cli compile --fqbn "$FQBN_MAIN" --output-dir build_out/es3 "src/es3"
-          elif [ "${{ inputs.target }}" = "both" ]; then
-            echo "Bien dich es3 voi FQBN: $FQBN_ES3"
-            arduino-cli compile --fqbn "$FQBN_ES3" --output-dir build_out/es3 "src/es3"
+          if [ "${{ inputs.target }}" = "bootstrap" ]; then
+            echo "Bien dich OTA bootstrap voi FQBN: $FQBN_MAIN"
+            arduino-cli compile --fqbn "$FQBN_MAIN" --output-dir build_out/bootstrap "src/bootstrap"
           fi
 
       - name: Luu file .bin vao repo va bao Firebase OTA
@@ -121,16 +122,19 @@ jobs:
 
           mkdir -p firmware
           FB_BASE="https://rfid-project-c315c-default-rtdb.asia-southeast1.firebasedatabase.app/OTA"
-
-          if [ "$TARGET" = "esp32" ] || [ "$TARGET" = "both" ]; then
+              if [ "$TARGET" = "esp32" ] || [ "$TARGET" = "both" ]; then
             cp "build_out/esp32/esp32.ino.bin" "firmware/esp32_v${VER_MAIN}.bin"
+            [ -f "build_out/esp32/esp32.ino.merged.bin" ] && cp "build_out/esp32/esp32.ino.merged.bin" "firmware/esp32_merged.bin"
           fi
           if [ "$TARGET" = "es3" ]; then
             cp "build_out/es3/es3.ino.bin" "firmware/es3_v${VER_MAIN}.bin"
+            [ -f "build_out/es3/es3.ino.merged.bin" ] && cp "build_out/es3/es3.ino.merged.bin" "firmware/es3_merged.bin"
           elif [ "$TARGET" = "both" ]; then
             cp "build_out/es3/es3.ino.bin" "firmware/es3_v${VER_ES3_IN}.bin"
+            [ -f "build_out/es3/es3.ino.merged.bin" ] && cp "build_out/es3/es3.ino.merged.bin" "firmware/es3_merged.bin"
+          elif [ "$TARGET" = "bootstrap" ]; then
+            cp "build_out/bootstrap/bootstrap.ino.merged.bin" "firmware/bootstrap_merged.bin"
           fi
-
           git config user.name "OTA Builder Bot"
           git config user.email "ota-bot@users.noreply.github.com"
           git add firmware/
