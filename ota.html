@@ -605,13 +605,118 @@
       padding: 0 12px; flex-shrink: 0; user-select: none;
     }
     .ide-status-right { display: flex; gap: 14px; }
+    /* ===== TÔ NỔI DẤU NGOẶC ĐÓNG / MỞ ===== */
+    .CodeMirror-matchingbracket {
+      background: rgba(6, 182, 212, 0.35) !important;
+      color: #ffffff !important;
+      outline: 1.5px solid #22d3ee !important;
+      border-radius: 3px;
+      font-weight: 800;
+    }
+    .CodeMirror-nonmatchingbracket {
+      background: rgba(239, 68, 68, 0.45) !important;
+      color: #ffffff !important;
+      outline: 1.5px solid #f87171 !important;
+      border-radius: 3px;
+      font-weight: 800;
+    }
+    .cm-bracket-line-hl { background: rgba(6, 182, 212, 0.12) !important; }
+    .ide-bracket-pill {
+      cursor: pointer; padding: 1px 7px; border-radius: 4px;
+      background: rgba(0, 0, 0, 0.22); font-weight: 600;
+    }
+    .ide-bracket-pill:hover { background: rgba(0, 0, 0, 0.4); }
+    .ide-bracket-pill.err { background: #dc2626; color: #fff; }
+
+    /* Header trang chính có nút Sáng/Tối */
+    .card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+    .card-head h2 { margin: 0; text-align: left; }
+    .theme-btn {
+      padding: 6px 11px; border-radius: 8px; border: 1px solid #334155;
+      background: #1e293b; color: #f1f5f9; font-size: 12px; font-weight: 700;
+      cursor: pointer; white-space: nowrap;
+    }
+    .theme-btn:hover { border-color: #06b6d4; color: #06b6d4; }
+
+    /* ===== GIAO DIỆN SÁNG (LIGHT MODE) ===== */
+    body.light-theme { background: #eef2f6; color: #0f172a; }
+    body.light-theme .card { background: #ffffff; border-color: #cbd5e1; box-shadow: 0 10px 26px rgba(15,23,42,.08); }
+    body.light-theme h2 { color: #0284c7; }
+    body.light-theme label, body.light-theme .file-info, body.light-theme .file-hint,
+    body.light-theme .ver-meta-bar, body.light-theme .dual-sub { color: #475569; }
+    body.light-theme input[type="text"], body.light-theme input[type="password"], body.light-theme select {
+      background: #f8fafc; border-color: #cbd5e1; color: #0f172a;
+    }
+    body.light-theme .btn-small, body.light-theme .theme-btn { background: #f1f5f9; border-color: #cbd5e1; color: #0f172a; }
+    body.light-theme .ver-meta-bar, body.light-theme .dual-box, body.light-theme .mode-tabs,
+    body.light-theme .progress-box { background: #f8fafc; border-color: #e2e8f0; }
+    body.light-theme .tab-btn { color: #475569; }
+    body.light-theme .tab-btn.active { color: #ffffff; }
+    body.light-theme .picked-item { background: #ffffff; border-color: #cbd5e1; color: #0f172a; }
+    body.light-theme .progress-head { color: #334155; }
+    body.light-theme .progress-track { background: #e2e8f0; }
+
+    /* IDE Light Mode */
+    body.light-theme #ideOverlay { background: #ffffff; color: #1e293b; }
+    body.light-theme .ide-menubar { background: #e2e8f0; border-bottom-color: #cbd5e1; }
+    body.light-theme .ide-brand, body.light-theme .ide-menu-links > button,
+    body.light-theme .tools-trigger { color: #1e293b; }
+    body.light-theme .ide-menu-links > button:hover, body.light-theme .tools-trigger:hover { background: #cbd5e1; color: #0f172a; }
+    body.light-theme .ide-toolbar, body.light-theme .ide-sidebar, body.light-theme .ide-tabs,
+    body.light-theme .ide-console-header { background: #f1f5f9; border-color: #cbd5e1; color: #1e293b; }
+    body.light-theme .ide-activitybar { background: #e2e8f0; border-right-color: #cbd5e1; }
+    body.light-theme .ide-act-btn { color: #475569; }
+    body.light-theme .ide-act-btn.active, body.light-theme .ide-act-btn:hover { background: #cbd5e1; color: #0f172a; }
+    body.light-theme .ide-board-select, body.light-theme .ide-ver-input, body.light-theme .find-input {
+      background: #ffffff !important; border-color: #cbd5e1 !important; color: #0f172a !important;
+    }
+    body.light-theme .ide-tool-btn, body.light-theme .find-btn { background: #ffffff; border-color: #cbd5e1; color: #1e293b; }
+    body.light-theme .ide-tool-btn:hover, body.light-theme .ide-tool-btn.active { background: #00878f; color: #fff; }
+    body.light-theme .ide-ver-pill { background: #e0f2fe; border-color: #7dd3fc; color: #0369a1; }
+    body.light-theme .ide-file-item { color: #334155; }
+    body.light-theme .ide-file-item:hover { background: #e2e8f0; }
+    body.light-theme .ide-file-item.active { background: #0284c7; color: #ffffff; }
+    body.light-theme .ide-board-meta code { background: #e2e8f0; color: #0f766e; }
+    body.light-theme .ver-tag { background: #ffffff; border-color: #cbd5e1; color: #475569; }
+    body.light-theme .ide-tab { background: #e2e8f0; border-right-color: #cbd5e1; color: #475569; }
+    body.light-theme .ide-tab.active { background: #ffffff; color: #0f172a; }
+    body.light-theme .ide-editor-wrap, body.light-theme #codeEditor, body.light-theme .CodeMirror {
+      background: #ffffff !important; color: #0f172a !important;
+    }
+    body.light-theme .CodeMirror-gutters { background: #f8fafc !important; border-right-color: #e2e8f0 !important; }
+    body.light-theme .CodeMirror-matchingbracket {
+      background: rgba(2, 132, 199, 0.25) !important; color: #0c4a6e !important; outline-color: #0284c7 !important;
+    }
+    body.light-theme .CodeMirror-nonmatchingbracket {
+      background: rgba(239, 68, 68, 0.3) !important; color: #991b1b !important; outline-color: #dc2626 !important;
+    }
+    body.light-theme .ide-console-wrap { background: #f8fafc; border-top-color: #cbd5e1; }
+    body.light-theme #ideConsole { color: #1e293b; }
+    body.light-theme .c-ok { color: #15803d; }
+    body.light-theme .c-err { color: #dc2626; }
+    body.light-theme .c-warn { color: #b45309; }
+    body.light-theme .c-info { color: #0284c7; }
+    body.light-theme .ide-find-bar, body.light-theme .tools-dropdown, body.light-theme .lib-modal {
+      background: #ffffff; border-color: #cbd5e1; color: #0f172a;
+    }
+    body.light-theme .tools-action { color: #0f172a; }
+    body.light-theme .tools-opt-row span { color: #334155; }
+    body.light-theme .tools-opt-row select { background: #f8fafc !important; border-color: #cbd5e1 !important; color: #0f172a !important; }
+    body.light-theme .lib-modal-head { background: #f1f5f9; border-bottom-color: #cbd5e1; color: #0f766e; }
+    body.light-theme .lib-section { background: #f8fafc; border-color: #e2e8f0; }
+    body.light-theme .lib-item { background: #ffffff; border-color: #cbd5e1; }
+    body.light-theme .lib-item-name { color: #0f172a; }
+    body.light-theme .lib-chip { background: #ffffff; border-color: #cbd5e1; color: #334155; }
   </style>
 </head>
 <body>
 
   <!-- ===== GIAO DIỆN CHÍNH ===== -->
   <div class="card">
-    <h2>Cập Nhật Phần Mềm Từ Xa (OTA)</h2>
+    <div class="card-head">
+      <h2>Cập Nhật Phần Mềm Từ Xa (OTA)</h2>
+      <button type="button" class="theme-btn" id="btnThemeMain" onclick="toggleTheme()">☀️ Sáng</button>
+    </div>
 
     <label>GitHub Token (Quyền Contents + Actions)</label>
     <div class="token-row">
@@ -849,7 +954,9 @@
       <div class="ide-toolbar-group">
         <button type="button" class="ide-round-btn" id="btnVerify" title="Verify (Kiểm tra nhanh cú pháp tab hiện tại)" onclick="verifyQuick()">✓</button>
         <button type="button" class="ide-round-btn upload" id="btnBuild" title="Upload OTA tab hiện tại" onclick="buildSingleAndNotify()">→</button>
-        <button type="button" class="ide-both-btn" id="btnBuildBoth" title="Lưu, biên dịch và gửi OTA cho cả esp32.ino và es3.ino cùng lúc" onclick="buildBothAndNotify()">⚡ Nạp cả 2</button>
+        <<button type="button" class="ide-both-btn" id="btnBuildBoth" title="Lưu, biên dịch và gửi OTA cho cả esp32.ino và es3.ino cùng lúc" onclick="buildBothAndNotify()">⚡ Nạp cả 2</button>
+        <button type="button" class="ide-tool-btn" id="btnUndo" title="Quay lại (Ctrl+Z)" onclick="ideUndo()">↶ Quay lại</button>
+        <button type="button" class="ide-tool-btn" id="btnRedo" title="Trở lại (Ctrl+Y)" onclick="ideRedo()">↷ Trở lại</button>
       </div>
 
       <select id="ideTarget" class="ide-board-select" onchange="switchIdeTab(this.value, true)">
@@ -864,8 +971,9 @@
       </div>
 
       <div class="ide-toolbar-group" style="margin-left:auto;">
-        <button type="button" class="ide-tool-btn" id="btnLibManager" title="Nạp & Quản lý thư viện Arduino (Tên / Git URL / .ZIP)" onclick="openLibraryModal()">📚 Nạp Library</button>
-        <button type="button" class="ide-tool-btn" id="btnFindToggle" title="Tìm và thay thế (Ctrl+F / Ctrl+H)" onclick="toggleFindReplace()">🔍 Tìm/Thay</button>
+<button type="button" class="ide-tool-btn" id="btnJumpBracket" title="Nhảy tới dấu ngoặc đóng/mở tương ứng (Ctrl+M)" onclick="jumpToMatchingBracket()">{} Cặp ngoặc</button>
+        <button type="button" class="ide-tool-btn" id="btnThemeIde" title="Đổi giao diện Sáng / Tối" onclick="toggleTheme()">☀️ Sáng</button>
+        <button type="button" class="ide-tool-btn" id="btnLibManager" title="Nạp & Quản lý thư viện Arduino (Tên / Git URL / .ZIP)" onclick="openLibraryModal()">📚 Nạp Library</button>        <button type="button" class="ide-tool-btn" id="btnFindToggle" title="Tìm và thay thế (Ctrl+F / Ctrl+H)" onclick="toggleFindReplace()">🔍 Tìm/Thay</button>
         <button type="button" class="ide-tool-btn" onclick="loadCodeFromGitHub(currentIdeTarget)">📥 Nạp từ GitHub</button>
         <button type="button" class="ide-tool-btn" onclick="autoFormatCode()">✨ Format</button>
         <button type="button" class="ide-tool-btn" id="btnSaveOnly" onclick="saveSourceOnly()">💾 Lưu</button>
@@ -962,6 +1070,7 @@
     <div class="ide-statusbar">
       <span id="ideStatusLeft">ESP32S3 Dev Module [16M, OPI, app3M_fat9M_16MB]</span>
       <div class="ide-status-right">
+        <span id="ideBracketInfo" class="ide-bracket-pill" style="display:none;" title="Bấm để nhảy sang dấu ngoặc đối ứng" onclick="jumpToMatchingBracket()"></span>
         <span id="ideCursorPos">Ln 1, Col 1</span>
         <span>UTF-8</span>
         <span>Arduino C++</span>
@@ -1112,6 +1221,8 @@
         cmEditor.on("cursorActivity", () => {
           const pos = cmEditor.getCursor();
           document.getElementById("ideCursorPos").innerText = `Ln ${pos.line + 1}, Col ${pos.ch + 1}`;
+          updateBracketIndicator();
+          updateUndoRedoState();
         });
       } else {
         const ed = document.getElementById("codeEditor");
@@ -1138,6 +1249,9 @@
         } else if ((e.ctrlKey || e.metaKey) && k === "h") {
           e.preventDefault();
           openFindReplace(true);
+        } else if ((e.ctrlKey || e.metaKey) && k === "m") {
+          e.preventDefault();
+          jumpToMatchingBracket();
         } else if (e.key === "Escape" && isFindBarOpen()) {
           e.preventDefault();
           closeFindReplace();
@@ -1147,13 +1261,127 @@
       document.addEventListener("click", (e) => {
         if (!e.target.closest("#toolsMenuWrap")) closeToolsMenu();
       });
-
+initTheme();
+      updateUndoRedoState();
       applyToolsUIForTarget(currentIdeTarget);
       onMainTargetChange(document.getElementById("target").value);
       fetchExistingVersions(false);
       ideLog("Sẵn sàng. Dùng <b>📚 Nạp Library</b> để thêm thư viện, <b>Ctrl+F</b> tìm/thay thế, bấm <b>→</b> nạp 1 mạch hoặc <b>⚡ Nạp cả 2</b>.", "info");
     });
+    // ===== GIAO DIỆN SÁNG / TỐI =====
+    function applyTheme(theme) {
+      const isLight = (theme === "light");
+      document.body.classList.toggle("light-theme", isLight);
+      localStorage.setItem("ota_theme", isLight ? "light" : "dark");
 
+      const label = isLight ? "🌙 Tối" : "☀️ Sáng";
+      const bMain = document.getElementById("btnThemeMain");
+      const bIde  = document.getElementById("btnThemeIde");
+      if (bMain) bMain.innerText = label;
+      if (bIde)  bIde.innerText  = label;
+
+      if (cmEditor) {
+        cmEditor.setOption("theme", isLight ? "default" : "material-darker");
+      }
+    }
+
+    function initTheme() {
+      applyTheme(localStorage.getItem("ota_theme") || "dark");
+    }
+
+    function toggleTheme() {
+      const isLight = document.body.classList.contains("light-theme");
+      applyTheme(isLight ? "dark" : "light");
+    }
+
+    // ===== QUAY LẠI (UNDO) & TRỞ LẠI (REDO) =====
+    function updateUndoRedoState() {
+      const uBtn = document.getElementById("btnUndo");
+      const rBtn = document.getElementById("btnRedo");
+      if (!uBtn || !rBtn || !cmEditor) return;
+      const h = cmEditor.historySize();
+      uBtn.disabled = (h.undo === 0);
+      rBtn.disabled = (h.redo === 0);
+    }
+
+    function ideUndo() {
+      if (cmEditor) {
+        cmEditor.undo();
+        cmEditor.focus();
+        updateUndoRedoState();
+      } else {
+        document.execCommand("undo");
+      }
+    }
+
+    function ideRedo() {
+      if (cmEditor) {
+        cmEditor.redo();
+        cmEditor.focus();
+        updateUndoRedoState();
+      } else {
+        document.execCommand("redo");
+      }
+    }
+
+    // ===== CHỈ RÕ & NHẢY TỚI CẶP DẤU NGOẶC ĐÓNG / MỞ =====
+    let matchedBracketTarget = null;
+    let bracketLineHandle = null;
+
+    function clearBracketLineHighlight() {
+      if (cmEditor && bracketLineHandle !== null) {
+        cmEditor.removeLineClass(bracketLineHandle, "background", "cm-bracket-line-hl");
+        bracketLineHandle = null;
+      }
+    }
+
+    function updateBracketIndicator() {
+      const pill = document.getElementById("ideBracketInfo");
+      if (!pill || !cmEditor || typeof cmEditor.findMatchingBracket !== "function") return;
+
+      clearBracketLineHighlight();
+      matchedBracketTarget = null;
+
+      const cur = cmEditor.getCursor();
+      let res = cmEditor.findMatchingBracket(cur, false);
+      if (!res && cur.ch > 0) {
+        res = cmEditor.findMatchingBracket({ line: cur.line, ch: cur.ch - 1 }, false);
+      }
+
+      if (!res) {
+        pill.style.display = "none";
+        pill.classList.remove("err");
+        return;
+      }
+
+      const fromCh = cmEditor.getLine(res.from.line).charAt(res.from.ch);
+      pill.style.display = "inline-block";
+
+      if (res.match && res.to) {
+        const toCh = cmEditor.getLine(res.to.line).charAt(res.to.ch);
+        matchedBracketTarget = res.to;
+        pill.classList.remove("err");
+        pill.innerText = `Ngoặc ${fromCh} Ln ${res.from.line + 1} ↔ ${toCh} Ln ${res.to.line + 1}`;
+        if (res.to.line !== res.from.line) {
+          bracketLineHandle = cmEditor.addLineClass(res.to.line, "background", "cm-bracket-line-hl");
+        }
+      } else {
+        pill.classList.add("err");
+        pill.innerText = `⚠ Ngoặc "${fromCh}" ở Ln ${res.from.line + 1} không có cặp!`;
+      }
+    }
+
+    function jumpToMatchingBracket() {
+      if (!cmEditor) return;
+      if (!matchedBracketTarget) updateBracketIndicator();
+      if (matchedBracketTarget) {
+        cmEditor.setCursor(matchedBracketTarget);
+        cmEditor.scrollIntoView(matchedBracketTarget, 100);
+        cmEditor.focus();
+      } else {
+        ideLog("Đặt con trỏ sát dấu ngoặc <b>{ }</b>, <b>( )</b> hoặc <b>[ ]</b> để xem và nhảy tới dấu đối ứng.", "info");
+      }
+    }
     // ===== QUẢN LÝ Ô CHỌN TỆP GỘP (.BIN / .INO) =====
     function getInfoElId(slotKey) {
       if (slotKey === "esp32") return "fileInfoEsp32";
