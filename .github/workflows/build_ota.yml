@@ -92,6 +92,22 @@ jobs:
               fi
             done
           fi
+        - name: Tao secrets.h tu GitHub Secrets
+        env:
+          FB_API_KEY: ${{ secrets.FB_API_KEY }}
+          FB_ADMIN_EMAIL: ${{ secrets.FB_ADMIN_EMAIL }}
+          FB_ADMIN_PASS: ${{ secrets.FB_ADMIN_PASS }}
+        run: |
+          if [ -z "$FB_API_KEY" ] || [ -z "$FB_ADMIN_EMAIL" ] || [ -z "$FB_ADMIN_PASS" ]; then
+            echo "Thieu GitHub Secrets (FB_API_KEY / FB_ADMIN_EMAIL / FB_ADMIN_PASS)!"
+            exit 1
+          fi
+          cat <<EOF > src/esp32/secrets.h
+          #pragma once
+          #define API_KEY "$FB_API_KEY"
+          #define ADMIN_EMAIL "$FB_ADMIN_EMAIL"
+          #define ADMIN_PASS "$FB_ADMIN_PASS"
+          EOF
 
       - name: Bien dich Firmware (.bin)
         run: |
@@ -115,6 +131,7 @@ jobs:
           if [ "${{ inputs.target }}" = "bootstrap" ]; then
             echo "Bien dich OTA bootstrap voi FQBN: $FQBN_MAIN"
             arduino-cli compile --fqbn "$FQBN_MAIN" --output-dir build_out/bootstrap "src/bootstrap"
+            rm -f src/esp32/secrets.h
           fi
 
       - name: Luu file .bin vao repo va bao Firebase OTA
