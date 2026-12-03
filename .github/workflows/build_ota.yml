@@ -108,6 +108,10 @@ jobs:
           if [ "${{ inputs.target }}" = "es3" ]; then
             echo "Bien dich es3 voi FQBN: $FQBN_MAIN"
             arduino-cli compile --fqbn "$FQBN_MAIN" --output-dir build_out/es3 "src/es3"
+          elif [ "${{ inputs.target }}" = "both" ]; then
+            echo "Bien dich es3 voi FQBN: $FQBN_ES3"
+            arduino-cli compile --fqbn "$FQBN_ES3" --output-dir build_out/es3 "src/es3"
+          fi
           if [ "${{ inputs.target }}" = "bootstrap" ]; then
             echo "Bien dich OTA bootstrap voi FQBN: $FQBN_MAIN"
             arduino-cli compile --fqbn "$FQBN_MAIN" --output-dir build_out/bootstrap "src/bootstrap"
