@@ -1,4 +1,4 @@
-// Tự động tạo bởi OTA Firmware Manager cho ESP32-S3 (16MB Flash) - Vai trò: ES3
+// Tự động tạo bởi OTA Firmware Manager cho ESP32-S3 (8MB Flash) - Vai trò: ESP32
 #include <WiFi.h>
 #include <WiFiClientSecure.h>
 #include <HTTPClient.h>
@@ -6,10 +6,10 @@
 #include <WebServer.h>
 #include <Preferences.h>
 
-#define OTA_ROLE     "es3"
-#define FB_OTA_URL   "https://rfid-project-c315c-default-rtdb.asia-southeast1.firebasedatabase.app/OTA/es3.json"
-#define DEFAULT_SSID ""
-#define DEFAULT_PASS ""
+#define OTA_ROLE     "esp32"
+#define FB_OTA_URL   "https://rfid-project-c315c-default-rtdb.asia-southeast1.firebasedatabase.app/OTA/esp32.json"
+#define DEFAULT_SSID "P1009"
+#define DEFAULT_PASS "0matkhaU"
 
 Preferences prefs;
 WebServer server(80);
