@@ -7,7 +7,7 @@
 #include <Update.h>
 #include <Preferences.h>
 #include "Audio.h"
-#define ES3_FW_VERSION "26.8"
+#define ES3_FW_VERSION "26.9"
 class LGFX : public lgfx::LGFX_Device {
   lgfx::Panel_ILI9341 _panel_instance;
   lgfx::Bus_SPI       _bus_instance;
@@ -336,9 +336,10 @@ void initES8311() {
   es8311WriteReg(0x0E, 0x02); 
   es8311WriteReg(0x12, 0x00); 
   es8311WriteReg(0x13, 0x10); 
-  es8311WriteReg(0x14, 0x1A); 
+  es8311WriteReg(0x14, 0x1A);
+  es8311WriteReg(0x12, 0x00);
   es8311WriteReg(0x31, 0x00); 
-  es8311WriteReg(0x32, 0xC8); 
+  es8311WriteReg(0x32, 0xE0); 
   es8311WriteReg(0x37, 0x08); 
   es8311WriteReg(0x44, 0x08);
   es8311WriteReg(0x44, 0x58); 
@@ -1862,6 +1863,20 @@ void handleTouch() {
         }
       }
     }
+  }
+}
+void audio_info(const char *info) {
+  if (uiState == UI_VOLUME_SHADE && info) {
+    String s = String(info);
+    if (s.indexOf("fail") >= 0 || s.indexOf("err") >= 0 || s.indexOf("403") >= 0 || s.indexOf("404") >= 0) {
+      drawVolumeShadeFooter(clipText(s, 30), COL_ERR);
+    }
+  }
+}
+
+void audio_eof_speech(const char *info) {
+  if (uiState == UI_VOLUME_SHADE) {
+    drawVolumeShadeFooter("Da phat xong TTS!", COL_OK);
   }
 }
 void setup() {
