@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       target:
-        description: 'Thiet bi dich (esp32, es3 hoac both)'
+        description: 'Thiet bi dich (esp32, es3, both hoac bootstrap)'
         required: true
         type: choice
         options:
@@ -70,6 +70,7 @@ jobs:
           if [ "${{ inputs.target }}" = "es3" ] || [ "${{ inputs.target }}" = "both" ]; then
             arduino-cli lib install "LovyanGFX"
           fi
+
       - name: Install Custom Libraries (from Web IDE)
         run: |
           if [ -f "src/libraries.txt" ]; then
@@ -91,7 +92,9 @@ jobs:
               fi
             done
           fi
-          - name: Tao secrets.h tu GitHub Secrets
+
+      - name: Tao secrets.h tu GitHub Secrets
+        if: inputs.target == 'esp32' || inputs.target == 'both'
         env:
           FB_API_KEY: ${{ secrets.FB_API_KEY }}
           FB_ADMIN_EMAIL: ${{ secrets.FB_ADMIN_EMAIL }}
@@ -130,8 +133,9 @@ jobs:
           if [ "${{ inputs.target }}" = "bootstrap" ]; then
             echo "Bien dich OTA bootstrap voi FQBN: $FQBN_MAIN"
             arduino-cli compile --fqbn "$FQBN_MAIN" --output-dir build_out/bootstrap "src/bootstrap"
-            rm -f src/esp32/secrets.h
           fi
+
+          rm -f src/esp32/secrets.h
 
       - name: Luu file .bin vao repo va bao Firebase OTA
         run: |
@@ -142,7 +146,8 @@ jobs:
 
           mkdir -p firmware
           FB_BASE="https://rfid-project-c315c-default-rtdb.asia-southeast1.firebasedatabase.app/OTA"
-              if [ "$TARGET" = "esp32" ] || [ "$TARGET" = "both" ]; then
+
+          if [ "$TARGET" = "esp32" ] || [ "$TARGET" = "both" ]; then
             cp "build_out/esp32/esp32.ino.bin" "firmware/esp32_v${VER_MAIN}.bin"
             [ -f "build_out/esp32/esp32.ino.merged.bin" ] && cp "build_out/esp32/esp32.ino.merged.bin" "firmware/esp32_merged.bin"
           fi
@@ -155,6 +160,7 @@ jobs:
           elif [ "$TARGET" = "bootstrap" ]; then
             cp "build_out/bootstrap/bootstrap.ino.merged.bin" "firmware/bootstrap_merged.bin"
           fi
+
           git config user.name "OTA Builder Bot"
           git config user.email "ota-bot@users.noreply.github.com"
           git add firmware/
