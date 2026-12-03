@@ -19,7 +19,7 @@
 #include <Update.h>
 const char* LOCAL_OTA_FILE = "/fw_pending.bin";
 bool ffatReady = false;
-#define RFID_FW_VERSION "26.7"
+#define RFID_FW_VERSION "26.8"
 struct OtaSlot {
   bool pending = false;
   String version = "";
@@ -1508,7 +1508,7 @@ ffatReady = FFat.begin(true);
     }
   }
 
-  restoreConfigFromSDIfNeeded(); // Tự nạp lại Wi-Fi, ID, Tên, Admin từ SD nếu vừa Erase Flash
+  restoreConfigFromSDIfNeeded();
 
   deviceID = prefs.getString("id", "");
   if (deviceID == "") {
@@ -1559,7 +1559,6 @@ ffatReady = FFat.begin(true);
   showingTempMessage = false;
 }
 void loop() {
-  // Nhận lệnh điều khiển & cài đặt từ màn hình ES3C28P qua UART
   static String uartCmdBuf = "";
   while (Serial1.available()) {
     char c = Serial1.read();
@@ -2204,7 +2203,6 @@ if (!effectiveOffline) {
                           Firebase.RTDB.setJSON(&fbdo, "/Members/" + uid + "/pendingReviews/" + today, &revJson);
                       }
                   } else {
-                      // Quá 8 tiếng sau giờ tan ca -> Chốt mốc hết ca
                       timestamp = today + " " + activeEnd + ":00";
                       eval = "Đúng giờ (Quá 8h)";
                   }
