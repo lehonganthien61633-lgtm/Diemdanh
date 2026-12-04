@@ -944,6 +944,7 @@ body.theme-hungkings #festiveBanner {
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
         import { getDatabase, ref, onValue, set, remove, update, get } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+        import { getAuth, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
         const firebaseConfig = {
             apiKey: "AIzaSyD8UhkdBIf2WF9EWXGaXRAgjLORrT3E450",
             databaseURL: "https://rfid-project-c315c-default-rtdb.asia-southeast1.firebasedatabase.app/",
@@ -951,6 +952,7 @@ body.theme-hungkings #festiveBanner {
         };
         const app = initializeApp(firebaseConfig);
         const db = getDatabase(app);
+        const auth = getAuth(app);
         let currentUser = null; 
         let membersData = {};
         let devicesData = {};
@@ -1004,10 +1006,14 @@ body.theme-hungkings #festiveBanner {
     w.style.display = (w.style.display === 'none') ? 'block' : 'none';
     if (w.style.display === 'block') document.getElementById('supSearchInput').focus();
 };
-        window.performLogin = function() {
+        window.performLogin = async function() {
             const email = document.getElementById('loginEmail').value.trim();
             const pass = document.getElementById('loginPass').value.trim();
-            if (email === "admin@test.com" && pass === "12345678") {
+            document.getElementById('loginError').style.display = 'none';
+
+            // 1. Thử đăng nhập quyền Admin qua Firebase Authentication
+            try {
+                await signInWithEmailAndPassword(auth, email, pass);
                 currentUser = { role: 'admin', name: 'Quản trị viên' };
                 document.getElementById('loginScreen').style.display = 'none';
                 document.getElementById('mainApp').style.display = 'block';
@@ -1018,33 +1024,37 @@ body.theme-hungkings #festiveBanner {
                 get(ref(db, 'Settings/AdminLang')).then(s => { if (s.val()) setLanguage(s.val(), false); });
                 startAdminListeners();
                 listenForApprovals();
+                return;
+            } catch (e) {
+                // Không phải tài khoản Admin -> Chuyển sang kiểm tra thành viên
             }
-            else {
-                get(ref(db, 'Members')).then((snapshot) => {
-                    let foundUser = null;
-                    snapshot.forEach((child) => {
-                        let info = child.val();
-                        if (info.email === email && info.id === pass) {
-                            foundUser = { uid: child.key, ...info };
-                        }
-                    });
-                    if (foundUser) {
-                        currentUser = { role: 'user', ...foundUser };
-                        document.getElementById('loginScreen').style.display = 'none';
-                        document.getElementById('mainApp').style.display = 'block';
-                        document.getElementById('adminControls').style.display = 'none';
-                        document.getElementById('userControls').style.display = 'block';
-                        document.getElementById('currentUserDisp').innerText = "Chào " + foundUser.name;
-                        document.getElementById('appThemeSelect').style.display = 'none';
-                        if (foundUser.lang) setLanguage(foundUser.lang, false);
-                        startUserListeners(foundUser.uid);
-                    } else {
-                        document.getElementById('loginError').style.display = 'block';
+
+            // 2. Đăng nhập quyền Thành viên (Email + Mã số ID)
+            get(ref(db, 'Members')).then((snapshot) => {
+                let foundUser = null;
+                snapshot.forEach((child) => {
+                    let info = child.val();
+                    if (info.email === email && info.id === pass) {
+                        foundUser = { uid: child.key, ...info };
                     }
                 });
-            }
+                if (foundUser) {
+                    currentUser = { role: 'user', ...foundUser };
+                    document.getElementById('loginScreen').style.display = 'none';
+                    document.getElementById('mainApp').style.display = 'block';
+                    document.getElementById('adminControls').style.display = 'none';
+                    document.getElementById('userControls').style.display = 'block';
+                    document.getElementById('currentUserDisp').innerText = "Chào " + foundUser.name;
+                    document.getElementById('appThemeSelect').style.display = 'none';
+                    if (foundUser.lang) setLanguage(foundUser.lang, false);
+                    startUserListeners(foundUser.uid);
+                } else {
+                    document.getElementById('loginError').style.display = 'block';
+                }
+            });
         };
         window.performLogout = function() {
+            signOut(auth).catch(() => {});
             currentUser = null;
             document.getElementById('loginEmail').value = '';
             document.getElementById('loginPass').value = '';
@@ -1714,7 +1724,7 @@ document.getElementById('editJoinDate').readOnly = true;
             if (!emailVal || !emailRegex.test(emailVal)) {
                 return alert("Email không đúng định dạng (VD: ten@gmail.com)!");
             }
-            if (emailVal.toLowerCase() === "admin@test.com") {
+            if (auth.currentUser?.email && emailVal.toLowerCase() === auth.currentUser.email.toLowerCase()) {
                 return alert("Email này trùng với tài khoản Admin hệ thống!");
             }
 
