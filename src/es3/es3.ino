@@ -20,10 +20,7 @@ const char* LOGO_PATH = "/Logo1.png";
 bool sdReady = false;
 bool logoScreenActive = false;
 bool logoDownloadTried = false;
-#include <Update.h>
-#include <Preferences.h>
-#include "Audio.h"
-#define ES3_FW_VERSION "26.1.3"
+#define ES3_FW_VERSION "26.15"
 class LGFX : public lgfx::LGFX_Device {
   lgfx::Panel_ILI9341 _panel_instance;
   lgfx::Bus_SPI       _bus_instance;
@@ -525,7 +522,50 @@ void drawLogoScreen(String statusText) {
   }
   drawFooter(statusText, COL_TEXT_MUTED, COL_CYAN);
 }
+int lastOtaPct = -1;
 
+void drawAppleOtaScreen(String statusText = "") {
+  logoScreenActive = true;
+  showingMsg = false;
+  lastOtaPct = -1;
+
+  tft.fillScreen(0x0000); // Nền đen tuyền kiểu Apple
+  bool drawn = false;
+  if (sdReady && SD_MMC.exists(LOGO_PATH)) {
+    drawn = tft.drawPngFile(SD_MMC, LOGO_PATH, 0, 12, 320, 148, 0, 0, 0.2f, 0.2f, datum_t::middle_center);
+  }
+  if (!drawn) {
+    tft.setTextDatum(MC_DATUM);
+    tft.setTextColor(0xFFFF, 0x0000);
+    tft.drawString("RFID ATTENDANCE", 160, 86, &fonts::Font4);
+  }
+
+  // Khung thanh tiến trình mảnh, bo tròn (x: 50..270, y: 176, cao 8px)
+  tft.fillRoundRect(50, 176, 220, 8, 4, 0x2104);
+  tft.drawRoundRect(50, 176, 220, 8, 4, 0x4208);
+
+  if (statusText.length() > 0) {
+    tft.setTextDatum(MC_DATUM);
+    tft.setTextColor(0x9492, 0x0000);
+    tft.drawString(statusText, 160, 206, &fonts::Font2);
+  }
+}
+
+void updateAppleOtaProgress(int pct) {
+  pct = constrain(pct, 0, 100);
+  if (pct == lastOtaPct) return;
+  lastOtaPct = pct;
+
+  int fillW = (216 * pct) / 100;
+  if (fillW > 0) {
+    tft.fillRoundRect(52, 178, fillW, 4, 2, 0xFFFF); // Thanh chạy màu trắng
+  }
+  tft.setTextDatum(MC_DATUM);
+  tft.setTextColor(0xBDF7, 0x0000);
+  tft.setTextPadding(120);
+  tft.drawString(String(pct) + "%", 160, 206, &fonts::Font2);
+  tft.setTextPadding(0);
+}
 void downloadLogoFromGitHubIfNeeded() {
   if (!sdReady || logoDownloadTried || WiFi.status() != WL_CONNECTED) return;
   if (SD_MMC.exists(LOGO_PATH)) {
@@ -1137,7 +1177,7 @@ void performSelfOTA(String ssid, String pass, String url) {
     return;
   }
 
-  drawMessageScreen("Dang nap ES3C28P", "Khong tat nguon!", 60000, true);
+  drawAppleOtaScreen("0%");
   WiFiClientSecure client;
   client.setInsecure();
   HTTPClient http;
@@ -1178,11 +1218,14 @@ void performSelfOTA(String ssid, String pass, String url) {
     if (avail) {
       int c = stream->readBytes(buff, (avail > sizeof(buff)) ? sizeof(buff) : avail);
       if (c > 0) {
-        if (Update.write(buff, c) != (size_t)c) break;
-        written += c;
-        if (remaining > 0) remaining -= c;
-        lastDataMs = millis();
+      if (Update.write(buff, c) != (size_t)c) break;
+      written += c;
+      if (remaining > 0) remaining -= c;
+      lastDataMs = millis();
+      if (total > 0) {
+        updateAppleOtaProgress((int)((written * 100ULL) / total));
       }
+    }
     } else if (millis() - lastDataMs > 15000) {
       break;
     }
@@ -1192,9 +1235,9 @@ void performSelfOTA(String ssid, String pass, String url) {
 
   bool sizeMatch = (total <= 0) ? (written > 0) : (remaining == 0 && written == (size_t)total);
   if (sizeMatch && Update.end(true)) {
-    drawMessageScreen("Nap thanh cong!", "Khoi dong lai...", 2000, true);
-    delay(1200);
-    ESP.restart();
+  updateAppleOtaProgress(100);
+  delay(1200);
+  ESP.restart();
   } else {
     String err = sizeMatch ? clipText(String(Update.errorString()), 20) : "Mat mang/Thieu byte";
     Update.abort();
@@ -1291,20 +1334,30 @@ void installSelfFromFlash() {
   File f = FFat.open(ES3_OTA_FILE, FILE_READ);
   size_t sz = f.size();
   uiState = UI_WAITING;
-  drawMessageScreen("Dang nap tu Flash", "Khong tat nguon!", 60000, true);
-  if (sz > 0 && Update.begin(sz)) {
-    size_t written = Update.writeStream(f);
-    f.close();
-    if (written == sz && Update.end(true)) {
-      FFat.remove(ES3_OTA_FILE);
-      es3Prefs.putString("saved_ver", "");
-      drawMessageScreen("Nap thanh cong!", "Khoi dong lai...", 2000, true);
-      delay(1200);
-      ESP.restart();
+  drawAppleOtaScreen("0%");
+if (sz > 0 && Update.begin(sz)) {
+  uint8_t buff[1024];
+  size_t written = 0;
+  while (f.available()) {
+    size_t c = f.read(buff, sizeof(buff));
+    if (c > 0) {
+      if (Update.write(buff, c) != c) break;
+      written += c;
+      updateAppleOtaProgress((int)((written * 100ULL) / sz));
     }
-  } else {
-    f.close();
+    delay(1);
   }
+  f.close();
+  if (written == sz && Update.end(true)) {
+    updateAppleOtaProgress(100);
+    FFat.remove(ES3_OTA_FILE);
+    es3Prefs.putString("saved_ver", "");
+    delay(1000);
+    ESP.restart();
+  }
+} else {
+  f.close();
+}
   String err = clipText(String(Update.errorString()), 20);
   Update.abort();
   uiState = UI_CLOCK;
@@ -1422,9 +1475,10 @@ void openKeyboard(UiState targetState, String title, String initialText = "") {
   drawKbInputBox();
   drawKeyboardKeys();
 }
-
 void returnToClock() {
   persistVolumeIfNeeded();
+  logoScreenActive = false;
+  linkLostShown = false;
   uiState = UI_CLOCK;
   showingMsg = false;
   lastDate = "";
@@ -2086,7 +2140,7 @@ if (uiState != UI_WAITING && ttsWifiSsid == "" && millis() - lastWifiInfoReq > 8
 static bool lastShownChg = true;
 updateBatteryStatus(false);
 updateBacklightPower();
-if (uiState == UI_CLOCK && !showingMsg && (batPercent != lastShownBat || isChargingMode != lastShownChg)) {
+if (uiState == UI_CLOCK && !showingMsg && !logoScreenActive && !linkLostShown && (batPercent != lastShownBat || isChargingMode != lastShownChg)) {
   lastShownBat = batPercent;
   lastShownChg = isChargingMode;
   drawBatteryBadge();
@@ -2104,12 +2158,12 @@ if (uiState == UI_CLOCK && !showingMsg && (batPercent != lastShownBat || isCharg
   }
 
   if (uiState == UI_CLOCK && !showingMsg && (millis() - lastPacketAt > 6000)) {
-    if (!linkLostShown && !logoScreenActive) {
-      linkLostShown = true;
-      linkLostAt = millis();
-      drawMessageScreen("Mat ket noi UART", "Dang cho tin hieu...", 5000, true);
-    } else if (linkLostShown && !logoScreenActive && (millis() - linkLostAt >= 5000)) {
-      drawLogoScreen("Dang cho tin hieu UART...");
-    }
+  if (!linkLostShown && !logoScreenActive) {
+    drawMessageScreen("Mat ket noi UART", "Dang cho tin hieu...", 5000, true);
+    linkLostShown = true; // Đặt SAU drawMessageScreen để không bị reset về false
+    linkLostAt = millis();
+  } else if (linkLostShown && !logoScreenActive && (millis() - linkLostAt >= 5000)) {
+    drawLogoScreen("Dang cho tin hieu UART...");
   }
+}
 }
