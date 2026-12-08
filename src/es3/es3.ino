@@ -1,10 +1,14 @@
+#include <FS.h>
+#include "SD_MMC.h"
+#include <FFat.h>
 #include <LovyanGFX.hpp>
 #include <WiFi.h>
 #include <HTTPClient.h>
 #include <HTTPUpdate.h>
 #include <WiFiClientSecure.h>
-#include <FFat.h>
-#include "SD_MMC.h"
+#include <Update.h>
+#include <Preferences.h>
+#include "Audio.h"
 
 #define SD_CLK_PIN 38
 #define SD_CMD_PIN 40
@@ -1972,6 +1976,7 @@ void setup() {
   tft.init();
   tft.setRotation(1);
   tft.setBrightness(255);
+  initSDCard();
   analogReadResolution(12);
 analogSetAttenuation(ADC_11db);
 lastActivityMs = millis();
@@ -2008,7 +2013,7 @@ tft.setBrightness(isChargingMode ? 255 : 185);
   }
 
   lastPacketAt = millis();
-  drawMessageScreen("San sang", "Dang cho ket noi UART", 2500);
+  drawLogoScreen("Dang cho tin hieu UART...");
 }
 
 void loop() {
