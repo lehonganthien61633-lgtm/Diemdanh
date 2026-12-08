@@ -4,10 +4,22 @@
 #include <HTTPUpdate.h>
 #include <WiFiClientSecure.h>
 #include <FFat.h>
+#include "SD_MMC.h"
+
+#define SD_CLK_PIN 38
+#define SD_CMD_PIN 40
+#define SD_D0_PIN  39
+
+const char* LOGO_URL  = "https://raw.githubusercontent.com/lehonganthien61633-lgtm/Diemdanh/main/Logo1.png";
+const char* LOGO_PATH = "/Logo1.png";
+
+bool sdReady = false;
+bool logoScreenActive = false;
+bool logoDownloadTried = false;
 #include <Update.h>
 #include <Preferences.h>
 #include "Audio.h"
-#define ES3_FW_VERSION "26.11"
+#define ES3_FW_VERSION "26.1.1"
 class LGFX : public lgfx::LGFX_Device {
   lgfx::Panel_ILI9341 _panel_instance;
   lgfx::Bus_SPI       _bus_instance;
@@ -484,7 +496,80 @@ void drawModeBadge(String modeTag, bool pressed = false) {
   tft.setTextDatum(ML_DATUM);
   tft.drawString(label, 246, 21, &fonts::Font2);
 }
+void initSDCard() {
+  SD_MMC.setPins(SD_CLK_PIN, SD_CMD_PIN, SD_D0_PIN);
+  sdReady = SD_MMC.begin("/sdcard", true);
+}
 
+void drawLogoScreen(String statusText) {
+  logoScreenActive = true;
+  showingMsg = false;
+  lastDate = "";
+  lastTime = "";
+
+  tft.fillScreen(COL_BG);
+  bool drawn = false;
+  if (sdReady && SD_MMC.exists(LOGO_PATH)) {
+    drawn = tft.drawPngFile(SD_MMC, LOGO_PATH, 160, 96, 0, 0, 0, 0, 1.0f, 1.0f, datum_t::middle_center);
+  }
+
+  if (!drawn) {
+    tft.setTextDatum(MC_DATUM);
+    tft.setTextColor(COL_CYAN, COL_BG);
+    tft.drawString("RFID ATTENDANCE", 160, 96, &fonts::Font4);
+  }
+  drawFooter(statusText, COL_TEXT_MUTED, COL_CYAN);
+}
+
+void downloadLogoFromGitHubIfNeeded() {
+  if (!sdReady || logoDownloadTried || WiFi.status() != WL_CONNECTED) return;
+  if (SD_MMC.exists(LOGO_PATH)) {
+    logoDownloadTried = true;
+    return;
+  }
+
+  logoDownloadTried = true; // Chỉ thử tải 1 lần mỗi phiên chạy để không làm khựng mạch
+  WiFiClientSecure client;
+  client.setInsecure();
+  HTTPClient http;
+  http.setTimeout(10000);
+  http.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
+
+  if (http.begin(client, LOGO_URL)) {
+    if (http.GET() == HTTP_CODE_OK) {
+      File f = SD_MMC.open(LOGO_PATH, FILE_WRITE);
+      if (f) {
+        WiFiClient *stream = http.getStreamPtr();
+        uint8_t buff[1024];
+        int total = http.getSize();
+        int remaining = total;
+        unsigned long lastData = millis();
+
+        while ((http.connected() || stream->available() > 0) && (remaining > 0 || remaining == -1)) {
+          size_t avail = stream->available();
+          if (avail) {
+            int c = stream->readBytes(buff, (avail > sizeof(buff)) ? sizeof(buff) : avail);
+            if (c > 0) {
+              f.write(buff, c);
+              if (remaining > 0) remaining -= c;
+              lastData = millis();
+            }
+          } else if (millis() - lastData > 8000) {
+            break;
+          }
+          delay(1);
+        }
+        f.close();
+
+        // Nếu đang ở màn hình chờ logo thì vẽ lại ngay để hiện ảnh vừa tải
+        if (logoScreenActive) {
+          drawLogoScreen("Dang cho tin hieu UART...");
+        }
+      }
+    }
+    http.end();
+  }
+}
 void drawClockFrame() {
   tft.fillScreen(COL_BG);
   tft.fillRect(0, 0, 320, 42, COL_HEADER);
@@ -1966,6 +2051,9 @@ if (uiState != UI_WAITING && ttsWifiSsid == "" && millis() - lastWifiInfoReq > 8
     if (millis() - lastTtsWifiRetry > 20000) {
       startTtsWiFiNonBlocking();
     }
+  }
+  if (uiState != UI_WAITING && WiFi.status() == WL_CONNECTED) {
+    downloadLogoFromGitHubIfNeeded();
   }
 
   while (Serial1.available()) {
