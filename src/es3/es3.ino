@@ -20,7 +20,8 @@ const char* LOGO_PATH = "/Logo1.png";
 bool sdReady = false;
 bool logoScreenActive = false;
 bool logoDownloadTried = false;
-#define ES3_FW_VERSION "26.15"
+unsigned long bootLogoUntil = 0;
+#define ES3_FW_VERSION "26.16"
 class LGFX : public lgfx::LGFX_Device {
   lgfx::Panel_ILI9341 _panel_instance;
   lgfx::Bus_SPI       _bus_instance;
@@ -1492,12 +1493,13 @@ void handleLine(String line) {
   lastPacketAt = millis();
 
   if (line.startsWith("CLK|")) {
+    if (millis() < bootLogoUntil) return;
     if (logoScreenActive) {
-  logoScreenActive = false;
-  linkLostShown = false;
-  lastDate = "";
-  lastTime = "";
-}
+      logoScreenActive = false;
+      linkLostShown = false;
+      lastDate = "";
+      lastTime = "";
+    }
     if (uiState != UI_CLOCK) return;
     int p1 = line.indexOf('|', 4);
     int p2 = line.indexOf('|', p1 + 1);
@@ -1505,8 +1507,9 @@ void handleLine(String line) {
       drawClockScreen(line.substring(4, p1), line.substring(p1 + 1, p2), line.substring(p2 + 1));
     }
   } else if (line.startsWith("MSG|")) {
+    if (millis() < bootLogoUntil) return;
     logoScreenActive = false;
-		linkLostShown = false;
+    linkLostShown = false;
     wakeScreen();
     if (uiState != UI_CLOCK) return;
     int p1 = line.indexOf('|', 4);
@@ -2077,6 +2080,7 @@ tft.setBrightness(isChargingMode ? 255 : 185);
 
   lastPacketAt = millis();
   drawLogoScreen("Dang cho tin hieu UART...");
+  bootLogoUntil = millis() + 5000;
 }
 
 void loop() {
