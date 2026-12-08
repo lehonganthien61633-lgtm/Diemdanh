@@ -23,7 +23,7 @@ bool logoDownloadTried = false;
 #include <Update.h>
 #include <Preferences.h>
 #include "Audio.h"
-#define ES3_FW_VERSION "26.14"
+#define ES3_FW_VERSION "26.1.3"
 class LGFX : public lgfx::LGFX_Device {
   lgfx::Panel_ILI9341 _panel_instance;
   lgfx::Bus_SPI       _bus_instance;
@@ -254,6 +254,7 @@ bool showingMsg = false;
 unsigned long msgClearAt = 0;
 unsigned long lastPacketAt = 0;
 bool linkLostShown = false;
+unsigned long linkLostAt = 0;
 
 String lastDate = "", lastTime = "", lastMode = "";
 
@@ -1437,6 +1438,12 @@ void handleLine(String line) {
   lastPacketAt = millis();
 
   if (line.startsWith("CLK|")) {
+    if (logoScreenActive) {
+  logoScreenActive = false;
+  linkLostShown = false;
+  lastDate = "";
+  lastTime = "";
+}
     if (uiState != UI_CLOCK) return;
     int p1 = line.indexOf('|', 4);
     int p2 = line.indexOf('|', p1 + 1);
@@ -1444,6 +1451,8 @@ void handleLine(String line) {
       drawClockScreen(line.substring(4, p1), line.substring(p1 + 1, p2), line.substring(p2 + 1));
     }
   } else if (line.startsWith("MSG|")) {
+    logoScreenActive = false;
+		linkLostShown = false;
     wakeScreen();
     if (uiState != UI_CLOCK) return;
     int p1 = line.indexOf('|', 4);
@@ -2094,8 +2103,13 @@ if (uiState == UI_CLOCK && !showingMsg && (batPercent != lastShownBat || isCharg
     drawClockFrame();
   }
 
-  if (uiState == UI_CLOCK && !showingMsg && !linkLostShown && (millis() - lastPacketAt > 6000)) {
-    linkLostShown = true;
-    drawFooter("Dang cho tin hieu RFID...", COL_WARN, COL_WARN);
+  if (uiState == UI_CLOCK && !showingMsg && (millis() - lastPacketAt > 6000)) {
+    if (!linkLostShown && !logoScreenActive) {
+      linkLostShown = true;
+      linkLostAt = millis();
+      drawMessageScreen("Mat ket noi UART", "Dang cho tin hieu...", 5000, true);
+    } else if (linkLostShown && !logoScreenActive && (millis() - linkLostAt >= 5000)) {
+      drawLogoScreen("Dang cho tin hieu UART...");
+    }
   }
 }
