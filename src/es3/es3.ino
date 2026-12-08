@@ -23,7 +23,7 @@ bool logoDownloadTried = false;
 #include <Update.h>
 #include <Preferences.h>
 #include "Audio.h"
-#define ES3_FW_VERSION "26.1.1"
+#define ES3_FW_VERSION "26.12"
 class LGFX : public lgfx::LGFX_Device {
   lgfx::Panel_ILI9341 _panel_instance;
   lgfx::Bus_SPI       _bus_instance;
