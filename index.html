@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Hệ Thống Điểm Danh RFID</title>
+    <link rel="icon" type="image/png" href="Logo1.png">
     <style>
         body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; background-color: #f4f7f6; color: #333; }
         h1 { text-align: center; color: #2c3e50; padding-top: 20px; }
@@ -247,11 +248,33 @@ body.theme-hungkings #festiveBanner {
     background: linear-gradient(135deg, #7f1d1d 0%, #b91c1c 50%, #b45309 100%);
     border: 2px solid #fcd34d;
 }
+        /* Logo hiển thị rõ ở trang đăng nhập */
+.login-logo {
+    width: 84px;
+    height: 84px;
+    object-fit: contain;
+    margin: 0 auto 12px auto;
+    display: block;
+    border-radius: 16px;
+    filter: drop-shadow(0 4px 12px rgba(6, 182, 212, 0.35));
+}
+#bgWatermark {
+    position: fixed;
+    inset: 0;
+    background-image: url('Logo1.png');
+    background-repeat: no-repeat;
+    background-position: center center;
+    background-size: 320px auto;
+    opacity: 0.07;
+    pointer-events: none;
+    z-index: 1005;
+}
     </style>
     <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 </head>
 <body>
 <div id="festiveFX"></div>
+    <div id="bgWatermark"></div>
 <div id="loginScreen">
     <div class="login-tools">
         <label class="lang-pill" title="Ngôn ngữ / Language">
@@ -262,6 +285,7 @@ body.theme-hungkings #festiveBanner {
         </label>
     </div>
     <div class="login-box">
+        <img src="Logo1.png" alt="Logo" class="login-logo">
         <div class="login-chip">RFID Smart Attendance</div>
         <h2>Hệ Thống Điểm Danh</h2>
         <p style="color: #94a3b8; font-size: 13px; margin: 0 0 18px 0;">Đăng nhập để truy cập cổng quản lý</p>
