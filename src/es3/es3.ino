@@ -23,7 +23,7 @@ bool logoDownloadTried = false;
 #include <Update.h>
 #include <Preferences.h>
 #include "Audio.h"
-#define ES3_FW_VERSION "26.13"
+#define ES3_FW_VERSION "26.1.2"
 class LGFX : public lgfx::LGFX_Device {
   lgfx::Panel_ILI9341 _panel_instance;
   lgfx::Bus_SPI       _bus_instance;
@@ -514,9 +514,8 @@ void drawLogoScreen(String statusText) {
   tft.fillScreen(COL_BG);
   bool drawn = false;
   if (sdReady && SD_MMC.exists(LOGO_PATH)) {
-    drawn = tft.drawPngFile(SD_MMC, LOGO_PATH, 160, 96, 0, 0, 0, 0, 1.0f, 1.0f, datum_t::middle_center);
+    drawn = tft.drawPngFile(SD_MMC, LOGO_PATH, 0, 4, 320, 188, 0, 0, 0.2f, 0.2f, datum_t::middle_center);
   }
-
   if (!drawn) {
     tft.setTextDatum(MC_DATUM);
     tft.setTextColor(COL_CYAN, COL_BG);
