@@ -23,7 +23,7 @@ bool logoDownloadTried = false;
 #include <Update.h>
 #include <Preferences.h>
 #include "Audio.h"
-#define ES3_FW_VERSION "26.1.2"
+#define ES3_FW_VERSION "26.14"
 class LGFX : public lgfx::LGFX_Device {
   lgfx::Panel_ILI9341 _panel_instance;
   lgfx::Bus_SPI       _bus_instance;
@@ -389,8 +389,9 @@ void persistVolumeIfNeeded() {
 }
 
 void startTtsWiFiNonBlocking() {
-  if (ttsWifiSsid == "" || uiState == UI_WAITING) return;
+  if (ttsWifiSsid == "") return;
   if (WiFi.status() == WL_CONNECTED && WiFi.SSID() == ttsWifiSsid) return;
+  if (WiFi.status() == WL_CONNECTED) WiFi.disconnect(false);
   WiFi.mode(WIFI_STA);
   WiFi.setAutoReconnect(true);
   WiFi.setSleep(false);
@@ -2051,7 +2052,7 @@ if (uiState != UI_WAITING && ttsWifiSsid == "" && millis() - lastWifiInfoReq > 8
   Serial1.println("CMD|INFO");
 }
 
-  if (uiState != UI_WAITING && ttsWifiSsid != "" && WiFi.status() != WL_CONNECTED) {
+  if (uiState != UI_WAITING && ttsWifiSsid != "" && (WiFi.status() != WL_CONNECTED || WiFi.SSID() != ttsWifiSsid)) {
     if (millis() - lastTtsWifiRetry > 20000) {
       startTtsWiFiNonBlocking();
     }
