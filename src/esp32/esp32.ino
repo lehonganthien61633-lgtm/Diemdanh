@@ -19,7 +19,7 @@
 #include <Update.h>
 const char* LOCAL_OTA_FILE = "/fw_pending.bin";
 bool ffatReady = false;
-#define RFID_FW_VERSION "26.9"
+#define RFID_FW_VERSION "26.10"
 struct OtaSlot {
   bool pending = false;
   String version = "";
@@ -656,7 +656,10 @@ void handleSaveAdmin() {
     prefs.putString("pass", targetPASS);
     prefs.putBool("admin_ok", true);
     saveConfigToSD();
-    server.send(200, "text/plain", "ok");
+    savedSSID = targetSSID;
+  	savedPASS = targetPASS;
+  	sendWifiToES3();
+  	server.send(200, "text/plain", "ok");
     delay(1000); 
     ESP.restart();
   } else {
@@ -1610,7 +1613,10 @@ void loop() {
             prefs.putString("pass", targetPASS);
             prefs.putBool("admin_ok", true);
             saveConfigToSD();
-            Serial1.println("ADMIN|OK");
+            savedSSID = targetSSID;
+          	savedPASS = targetPASS;
+          	sendWifiToES3();
+          	Serial1.println("ADMIN|OK");
             delay(1000);
             ESP.restart();
           } else {
@@ -1883,7 +1889,8 @@ void loop() {
                   prefs.putString("pass", nPass);
                   saveConfigToSD();
                   savedSSID = nSsid;
-                  savedPASS = nPass;
+                	savedPASS = nPass;
+                	sendWifiToES3();
                   Firebase.RTDB.setString(&fbdo, "/Devices/" + deviceID + "/ip", WiFi.localIP().toString());
                   Firebase.RTDB.setString(&fbdo, "/Devices/" + deviceID + "/ssid", WiFi.SSID());
                   Firebase.RTDB.setString(&fbdo, "/Devices/" + deviceID + "/Command/action", "none");
