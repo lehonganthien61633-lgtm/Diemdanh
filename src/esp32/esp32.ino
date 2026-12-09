@@ -19,7 +19,7 @@
 #include <Update.h>
 const char* LOCAL_OTA_FILE = "/fw_pending.bin";
 bool ffatReady = false;
-#define RFID_FW_VERSION "27.0.1"
+#define RFID_FW_VERSION "27.0.2"
 struct OtaSlot {
   bool pending = false;
   String version = "";
@@ -1182,6 +1182,11 @@ void playWrongMelody() {
   tone(AUDIO_PIN, 300); delay(300); noTone(AUDIO_PIN); delay(50);
   tone(AUDIO_PIN, 150); delay(500); noTone(AUDIO_PIN);
 }
+long normalizeEpochSec(double raw) {
+  if (raw <= 0) return 0;
+  if (raw > 100000000000.0) return (long)(raw / 1000.0); // Đổi ms -> giây
+  return (long)raw;
+}
 int timeToMinutes(String hhmm) {
   int colon = hhmm.indexOf(':');
   if (colon == -1) return 0;
@@ -2092,7 +2097,9 @@ if (!effectiveOffline) {
               long supExpires = 0;
               bool supUsed = true;
               if (jsonNode.get(result, "supportOverride/type") && result.success) supType = result.stringValue;
-              if (jsonNode.get(result, "supportOverride/expiresAt") && result.success) supExpires = result.intValue;
+              if (jsonNode.get(result, "supportOverride/expiresAt") && result.success) {
+  							supExpires = normalizeEpochSec(result.doubleValue);
+							}
               if (jsonNode.get(result, "supportOverride/used") && result.success) supUsed = result.boolValue;
               bool hasValidSupport = (!supUsed && supExpires > 0 && now <= supExpires);
               String lastShiftDate = "";
@@ -2108,6 +2115,7 @@ if (!effectiveOffline) {
                       if (hasValidSupport && supType == "return") {
                           eval = "Trở lại (Hỗ trợ)";
                           Firebase.RTDB.setBool(&fbdo, "/Members/" + uid + "/supportOverride/used", true);
+                        	Firebase.RTDB.setInt(&fbdo, "/Members/" + uid + "/supportOverride/expiresAt", 0);
                           Firebase.RTDB.setBool(&fbdo, "/Members/" + uid + "/earlyExit/returned", true);
                       } else if (!exWillReturn || exReturned) {
                           lcdShowMessage("Khong the vao!", "Lien he Ho tro", 3000);
@@ -2137,18 +2145,21 @@ if (!effectiveOffline) {
                               if (jsonNode.get(result, "earlyEntry/date") && result.success) eeDate = result.stringValue;
                               if (jsonNode.get(result, "earlyEntry/approved") && result.success) isApproved = result.boolValue;
                               if (jsonNode.get(result, "earlyEntry/used") && result.success) isUsed = result.boolValue;
-                              if (jsonNode.get(result, "earlyEntry/approvedAt") && result.success) approvedAt = result.intValue;
-                              if (eeDate != today || !isApproved || isUsed || (now - approvedAt > 900)) {
-                                  lcdShowMessage("Vao qua som!", "Lien he Ho tro", 3000);
-                                	speakTextOnES3("Vào quá sớm vui lòng liên hệ hỗ trợ");
-                                  playWrongMelody();
-                                  for(int i = 0; i < 4; i++) { safeNeoPixelWrite(0,0,255); delay(150); safeNeoPixelWrite(0,0,0); delay(150); }
-                                  mfrc522.PICC_HaltA(); return;
-                              } else {
-                                  eval = "Vào sớm";
-                                  Firebase.RTDB.setBool(&fbdo, "/Members/" + uid + "/earlyEntry/used", true);
-                                  Firebase.RTDB.setBool(&fbdo, "/Members/" + uid + "/earlyEntry/approved", false);
-                              }
+                              if (jsonNode.get(result, "earlyEntry/approvedAt") && result.success) {
+  															approvedAt = normalizeEpochSec(result.doubleValue);
+															}
+															if (eeDate != today || !isApproved || isUsed || approvedAt <= 0 || (now - approvedAt > 900)) {
+ 	 															lcdShowMessage("Vao qua som!", "Lien he Ho tro", 3000);
+  															speakTextOnES3("Vào quá sớm vui lòng liên hệ hỗ trợ");
+  															playWrongMelody();
+  														for(int i = 0; i < 4; i++) { safeNeoPixelWrite(0,0,255); delay(150); safeNeoPixelWrite(0,0,0); delay(150); }
+  															mfrc522.PICC_HaltA(); return;
+															} else {
+  															eval = "Vào sớm";
+  															Firebase.RTDB.setBool(&fbdo, "/Members/" + uid + "/earlyEntry/used", true);
+  															Firebase.RTDB.setBool(&fbdo, "/Members/" + uid + "/earlyEntry/approved", false);
+  															Firebase.RTDB.setInt(&fbdo, "/Members/" + uid + "/earlyEntry/approvedAt", 0);
+															}
                           }
                       } else if (curMin > startMin + 30) {
                           if (hasValidSupport && supType == "late") {
@@ -2173,14 +2184,19 @@ if (!effectiveOffline) {
                       String exDate = "";
                       if (jsonNode.get(result, "earlyExit/date") && result.success) exDate = result.stringValue;
                       if (jsonNode.get(result, "earlyExit/reason") && result.success) exitReason = result.stringValue;
-                      if (exDate != today) {
-                          lcdShowMessage("Chua dang ky", "ra som!", 3000);
-                        	speakTextOnES3("Chưa đăng ký ra sớm");
-                          playWrongMelody();
-                          for(int i = 0; i < 4; i++) { safeNeoPixelWrite(0,0,255); delay(150); safeNeoPixelWrite(0,0,0); delay(150); }
-                          mfrc522.PICC_HaltA();
-                          return;
-                      }
+                      String exDate = "";
+                  bool exExited = false;
+                  if (jsonNode.get(result, "earlyExit/date") && result.success) exDate = result.stringValue;
+                  if (jsonNode.get(result, "earlyExit/exited") && result.success) exExited = result.boolValue;
+                  if (jsonNode.get(result, "earlyExit/reason") && result.success) exitReason = result.stringValue;
+                  if (exDate != today || exExited) {
+                    lcdShowMessage("Chua dang ky", "ra som!", 3000);
+                    speakTextOnES3("Chưa đăng ký ra sớm");
+                    playWrongMelody();
+                    for(int i = 0; i < 4; i++) { safeNeoPixelWrite(0,0,255); delay(150); safeNeoPixelWrite(0,0,0); delay(150); }
+                    mfrc522.PICC_HaltA();
+                    return;
+                  }
                       eval = "Về sớm";
                       Firebase.RTDB.setBool(&fbdo, "/Members/" + uid + "/earlyExit/exited", true);
                   } else if (curMin <= endMin + 30) {
