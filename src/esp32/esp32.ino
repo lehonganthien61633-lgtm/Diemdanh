@@ -19,7 +19,7 @@
 #include <Update.h>
 const char* LOCAL_OTA_FILE = "/fw_pending.bin";
 bool ffatReady = false;
-#define RFID_FW_VERSION "26.10"
+#define RFID_FW_VERSION "27.0.1"
 struct OtaSlot {
   bool pending = false;
   String version = "";
@@ -176,19 +176,12 @@ void sendWifiToES3() {
   }
 }
 
-void speakScanOnES3(String currentStatus, String eval, String fullName) {
-  String spokenStatus = "";
-  if (eval.startsWith("Vào sớm"))       spokenStatus = "Vào sớm";
-  else if (eval.startsWith("Đi trễ"))   spokenStatus = "Đi trễ";
-  else if (eval.startsWith("Về sớm"))   spokenStatus = "Về sớm";
-  else if (eval.startsWith("Trở lại"))  spokenStatus = "Trở lại ca";
-  else if (eval.startsWith("Tăng ca"))  spokenStatus = "Ra ca tăng ca";
-  else if (eval.startsWith("Hết ca"))   spokenStatus = "Hết ca, chờ xem xét";
-  else spokenStatus = (currentStatus == "Vào") ? "Vào ca đúng giờ" : "Ra ca đúng giờ";
-
-  String text = spokenStatus + ", " + fullName;
+void speakTextOnES3(String text) {
   text.replace("|", " ");
+  text.replace(",", " ");
   text.replace("\n", " ");
+  text.trim();
+  if (text.length() == 0) return;
   String payload = "SAY|" + text + "\n";
   if (lcdMutex != NULL && xSemaphoreTake(lcdMutex, pdMS_TO_TICKS(100)) == pdTRUE) {
     Serial1.print(payload);
@@ -196,6 +189,19 @@ void speakScanOnES3(String currentStatus, String eval, String fullName) {
   } else {
     Serial1.print(payload);
   }
+}
+
+void speakScanOnES3(String currentStatus, String eval, String fullName) {
+  String spokenStatus = "";
+  if (eval.startsWith("Vào sớm"))       spokenStatus = "Vào sớm";
+  else if (eval.startsWith("Đi trễ"))   spokenStatus = "Đi trễ";
+  else if (eval.startsWith("Về sớm"))   spokenStatus = "Về sớm";
+  else if (eval.startsWith("Trở lại"))  spokenStatus = "Trở lại ca";
+  else if (eval.startsWith("Tăng ca"))  spokenStatus = "Ra ca tăng ca";
+  else if (eval.startsWith("Hết ca"))   spokenStatus = "Hết ca chờ xem xét";
+  else spokenStatus = (currentStatus == "Vào") ? "Vào ca đúng giờ" : "Ra ca đúng giờ";
+
+  speakTextOnES3(spokenStatus + " " + fullName);
 }
 void safeNeoPixelWrite(uint8_t r, uint8_t g, uint8_t b) {
   static uint8_t lastR = 255, lastG = 255, lastB = 255;
@@ -1967,6 +1973,7 @@ if (!effectiveOffline) {
               }
               else if (hasCompletedShiftTodayOffline(uid, today)) {
                   lcdShowMessage("Da het luot ca!", "Khong the vao", 3000);
+                	speakTextOnES3("Đã hết lượt quét trong ca");
                   playWrongMelody();
                   for(int i = 0; i < 4; i++) { safeNeoPixelWrite(0,0,255); delay(150); safeNeoPixelWrite(0,0,0); delay(150); }
                   mfrc522.PICC_HaltA(); return;
@@ -1978,6 +1985,7 @@ if (!effectiveOffline) {
                       offSups[supLateIdx].used = true;
                   } else {
                       lcdShowMessage("Tre qua 30 phut!", "Lien he Ho tro", 3000);
+                    	speakTextOnES3("Đi trễ quá 30 phút vui lòng liên hệ hỗ trợ");
                       playWrongMelody();
                       for(int i = 0; i < 4; i++) { safeNeoPixelWrite(0,0,255); delay(150); safeNeoPixelWrite(0,0,0); delay(150); }
                       mfrc522.PICC_HaltA(); return;
@@ -1993,6 +2001,7 @@ if (!effectiveOffline) {
                       offRegs[regIdx].expiresAt = 0; // Đã dùng
                   } else {
                       lcdShowMessage("Vao qua som!", "Lien he Ho tro", 3000);
+                    	speakTextOnES3("Vào quá sớm vui lòng liên hệ hỗ trợ");
                       playWrongMelody();
                       for(int i = 0; i < 4; i++) { safeNeoPixelWrite(0,0,255); delay(150); safeNeoPixelWrite(0,0,0); delay(150); }
                       mfrc522.PICC_HaltA(); return;
@@ -2024,6 +2033,7 @@ if (!effectiveOffline) {
           safeNeoPixelWrite(0, 255, 0); delay(500);
       } else {
           lcdShowMessage("The khong hop le", "", 3000);
+        	speakTextOnES3("Thẻ không hợp lệ");
           playWrongMelody();
           for(int i = 0; i < 4; i++) { safeNeoPixelWrite(0,0,255); delay(150); safeNeoPixelWrite(0,0,0); delay(150); }
       }
@@ -2042,6 +2052,7 @@ if (!effectiveOffline) {
               jsonNode.get(result, "name");
               if (!result.success) { 
                   lcdShowMessage("The khong hop le", "", 3000);
+                	speakTextOnES3("Thẻ không hợp lệ");
                   playWrongMelody(); 
                   for(int i = 0; i < 4; i++) { safeNeoPixelWrite(0,0,255); delay(150); safeNeoPixelWrite(0,0,0); delay(150); }
                   return;
@@ -2100,6 +2111,7 @@ if (!effectiveOffline) {
                           Firebase.RTDB.setBool(&fbdo, "/Members/" + uid + "/earlyExit/returned", true);
                       } else if (!exWillReturn || exReturned) {
                           lcdShowMessage("Khong the vao!", "Lien he Ho tro", 3000);
+                        	speakTextOnES3("Không thể vào lại ca vui lòng liên hệ hỗ trợ");
                           playWrongMelody();
                           for(int i = 0; i < 4; i++) { safeNeoPixelWrite(0,0,255); delay(150); safeNeoPixelWrite(0,0,0); delay(150); }
                           mfrc522.PICC_HaltA(); return;
@@ -2110,6 +2122,7 @@ if (!effectiveOffline) {
                   }
                   else if (lastShiftDate == today) {
                       lcdShowMessage("Da het luot ca!", "Chi 1 lan/ca", 3000);
+                    	speakTextOnES3("Đã hết lượt quét trong ca");
                       playWrongMelody();
                       for(int i = 0; i < 4; i++) { safeNeoPixelWrite(0,0,255); delay(150); safeNeoPixelWrite(0,0,0); delay(150); }
                       mfrc522.PICC_HaltA(); return;
@@ -2127,6 +2140,7 @@ if (!effectiveOffline) {
                               if (jsonNode.get(result, "earlyEntry/approvedAt") && result.success) approvedAt = result.intValue;
                               if (eeDate != today || !isApproved || isUsed || (now - approvedAt > 900)) {
                                   lcdShowMessage("Vao qua som!", "Lien he Ho tro", 3000);
+                                	speakTextOnES3("Vào quá sớm vui lòng liên hệ hỗ trợ");
                                   playWrongMelody();
                                   for(int i = 0; i < 4; i++) { safeNeoPixelWrite(0,0,255); delay(150); safeNeoPixelWrite(0,0,0); delay(150); }
                                   mfrc522.PICC_HaltA(); return;
@@ -2142,6 +2156,7 @@ if (!effectiveOffline) {
                               Firebase.RTDB.setBool(&fbdo, "/Members/" + uid + "/supportOverride/used", true);
                           } else {
                               lcdShowMessage("Tre qua 30 phut!", "Lien he Ho tro", 3000);
+                            	speakTextOnES3("Đi trễ quá 30 phút vui lòng liên hệ hỗ trợ");
                               playWrongMelody();
                               for(int i = 0; i < 4; i++) { safeNeoPixelWrite(0,0,255); delay(150); safeNeoPixelWrite(0,0,0); delay(150); }
                               mfrc522.PICC_HaltA(); return;
@@ -2160,6 +2175,7 @@ if (!effectiveOffline) {
                       if (jsonNode.get(result, "earlyExit/reason") && result.success) exitReason = result.stringValue;
                       if (exDate != today) {
                           lcdShowMessage("Chua dang ky", "ra som!", 3000);
+                        	speakTextOnES3("Chưa đăng ký ra sớm");
                           playWrongMelody();
                           for(int i = 0; i < 4; i++) { safeNeoPixelWrite(0,0,255); delay(150); safeNeoPixelWrite(0,0,0); delay(150); }
                           mfrc522.PICC_HaltA();
@@ -2236,6 +2252,7 @@ if (!effectiveOffline) {
               safeNeoPixelWrite(0, 255, 0); delay(500);
           } else {
               lcdShowMessage("The khong hop le", "", 3000);
+            	speakTextOnES3("Thẻ không hợp lệ");
               playWrongMelody(); 
               for(int i = 0; i < 4; i++) { safeNeoPixelWrite(0,0,255); delay(150); safeNeoPixelWrite(0,0,0); delay(150); }
           }
