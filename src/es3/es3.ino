@@ -490,18 +490,6 @@ const char* PRELOAD_TTS_LIST[] = {
 };
 const int PRELOAD_TTS_COUNT = sizeof(PRELOAD_TTS_LIST) / sizeof(PRELOAD_TTS_LIST[0]);
 int preloadTtsIdx = 0;
-
-void preloadErrorTtsStep() {
-  if (!sdReady || WiFi.status() != WL_CONNECTED || isSpeaking || uiState == UI_WAITING) return;
-  if (preloadTtsIdx >= PRELOAD_TTS_COUNT) return;
-
-  String text = String(PRELOAD_TTS_LIST[preloadTtsIdx]);
-  String path = getTtsCachePath(text);
-  if (!SD_MMC.exists(path)) {
-    downloadTtsToSD(text, path);
-  }
-  preloadTtsIdx++; // Mỗi vòng chỉ tải 1 câu để màn hình không bị khựng
-}
 void preloadErrorTtsStep() {
   if (!sdReady || WiFi.status() != WL_CONNECTED || isSpeaking || uiState == UI_WAITING) return;
   if (preloadTtsIdx >= PRELOAD_TTS_COUNT) return;
