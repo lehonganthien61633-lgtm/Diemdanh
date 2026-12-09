@@ -21,7 +21,7 @@ bool sdReady = false;
 bool logoScreenActive = false;
 bool logoDownloadTried = false;
 unsigned long bootLogoUntil = 0;
-#define ES3_FW_VERSION "26.16"
+#define ES3_FW_VERSION "26.17"
 class LGFX : public lgfx::LGFX_Device {
   lgfx::Panel_ILI9341 _panel_instance;
   lgfx::Bus_SPI       _bus_instance;
@@ -332,7 +332,7 @@ void initES8311() {
   delay(20);
   es8311WriteReg(0x45, 0x00);
   es8311WriteReg(0x01, 0x30);
-  es8311WriteReg(0x02, 0x00); 
+  es8311WriteReg(0x02, 0x18); 
   es8311WriteReg(0x03, 0x10); 
   es8311WriteReg(0x04, 0x10); 
   es8311WriteReg(0x05, 0x00);
@@ -341,7 +341,7 @@ void initES8311() {
   es8311WriteReg(0x10, 0x1F);
   es8311WriteReg(0x11, 0x7F);
   es8311WriteReg(0x00, 0x80);
-  es8311WriteReg(0x01, 0x3F); 
+  es8311WriteReg(0x01, 0xBF); 
   es8311WriteReg(0x06, 0x03);
   es8311WriteReg(0x07, 0x00);
   es8311WriteReg(0x08, 0xFF);
@@ -2066,7 +2066,7 @@ tft.setBrightness(isChargingMode ? 255 : 185);
   if (audioVolume > 0) lastNonZeroVol = audioVolume;
 
   initES8311();
-  audio.setPinout(I2S_BCLK, I2S_LRCK, I2S_DOUT, I2S_MCLK);
+  audio.setPinout(I2S_BCLK, I2S_LRCK, I2S_DOUT);
   audio.forceMono(true);
   audio.setVolume(audioVolume);
 
