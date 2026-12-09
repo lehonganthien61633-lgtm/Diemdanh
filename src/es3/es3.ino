@@ -21,7 +21,7 @@ bool sdReady = false;
 bool logoScreenActive = false;
 bool logoDownloadTried = false;
 unsigned long bootLogoUntil = 0;
-#define ES3_FW_VERSION "27.0.1"
+#define ES3_FW_VERSION "27.0.2"
 class LGFX : public lgfx::LGFX_Device {
   lgfx::Panel_ILI9341 _panel_instance;
   lgfx::Bus_SPI       _bus_instance;
@@ -315,7 +315,15 @@ String getEs3FlashStr() {
   float totalMB = FFat.totalBytes() / 1048576.0f;
   return String(usedMB, 2) + "/" + String(totalMB, 1) + " MB";
 }
-
+String getEs3SdStr() {
+  if (!sdReady || SD_MMC.cardType() == CARD_NONE) return "Khong nhan SD!";
+  uint64_t totalB = SD_MMC.totalBytes();
+  uint64_t usedB  = SD_MMC.usedBytes();
+  if (totalB >= 1073741824ULL) {
+    return String(usedB / 1073741824.0f, 2) + "/" + String(totalB / 1073741824.0f, 1) + " GB";
+  }
+  return String(usedB / 1048576.0f, 1) + "/" + String(totalB / 1048576.0f, 1) + " MB";
+}
 const char* kbRow0[3] = { "qwertyuiop", "QWERTYUIOP", "1234567890" };
 const char* kbRow1[3] = { "asdfghjkl",  "ASDFGHJKL",  "@#$%&*-_+"  };
 const char* kbRow2[3] = { "zxcvbnm",    "ZXCVBNM",    "!?.,/:="    };
@@ -471,6 +479,39 @@ bool downloadTtsToSD(const String& text, const String& path) {
     http.end();
   }
   return ok;
+}
+const char* PRELOAD_TTS_LIST[] = {
+  "Thẻ không hợp lệ",
+  "Chưa đăng ký ra sớm",
+  "Đi trễ quá 30 phút vui lòng liên hệ hỗ trợ",
+  "Vào quá sớm vui lòng liên hệ hỗ trợ",
+  "Đã hết lượt quét trong ca",
+  "Không thể vào lại ca vui lòng liên hệ hỗ trợ"
+};
+const int PRELOAD_TTS_COUNT = sizeof(PRELOAD_TTS_LIST) / sizeof(PRELOAD_TTS_LIST[0]);
+int preloadTtsIdx = 0;
+
+void preloadErrorTtsStep() {
+  if (!sdReady || WiFi.status() != WL_CONNECTED || isSpeaking || uiState == UI_WAITING) return;
+  if (preloadTtsIdx >= PRELOAD_TTS_COUNT) return;
+
+  String text = String(PRELOAD_TTS_LIST[preloadTtsIdx]);
+  String path = getTtsCachePath(text);
+  if (!SD_MMC.exists(path)) {
+    downloadTtsToSD(text, path);
+  }
+  preloadTtsIdx++; // Mỗi vòng chỉ tải 1 câu để màn hình không bị khựng
+}
+void preloadErrorTtsStep() {
+  if (!sdReady || WiFi.status() != WL_CONNECTED || isSpeaking || uiState == UI_WAITING) return;
+  if (preloadTtsIdx >= PRELOAD_TTS_COUNT) return;
+
+  String text = String(PRELOAD_TTS_LIST[preloadTtsIdx]);
+  String path = getTtsCachePath(text);
+  if (!SD_MMC.exists(path)) {
+    downloadTtsToSD(text, path);
+  }
+  preloadTtsIdx++; // Mỗi vòng chỉ tải 1 câu để màn hình không bị khựng
 }
 int speakVietnamese(String text) {
   text.trim();
@@ -719,6 +760,9 @@ void drawClockFrame() {
   tft.fillRoundRect(16, 54, 288, 134, 14, COL_CARD);
   tft.drawRoundRect(16, 54, 288, 134, 14, COL_BORDER);
   tft.drawFastHLine(36, 94, 248, COL_BORDER);
+  if (sdReady && SD_MMC.exists(LOGO_PATH)) {
+    tft.drawPngFile(SD_MMC, LOGO_PATH, 22, 57, 34, 34, 0, 0, 0.05f, 0.05f, datum_t::middle_center);
+  }
 
   drawFooter("Moi quet the RFID...", COL_TEXT_MUTED, COL_CYAN);
   drawBatteryBadge();
@@ -737,7 +781,7 @@ void drawClockScreen(String dateStr, String timeStr, String modeTag) {
   }
   if (dateStr != lastDate) {
     lastDate = dateStr;
-    tft.fillRect(36, 62, 248, 26, COL_CARD);
+    tft.fillRect(62, 62, 196, 26, COL_CARD);
     tft.setTextColor(COL_TEXT_MUTED, COL_CARD);
     tft.setTextDatum(MC_DATUM);
     tft.drawString(dateStr, 160, 75, &fonts::Font4);
@@ -1083,7 +1127,7 @@ void drawDeviceInfoScreen(bool full = true) {
     drawInfoRow(140, "Dia chi MAC:",  WiFi.macAddress(),         COL_TEXT_MAIN);
     drawInfoRow(165, "Dia chi IP:",   es3Ip,                     COL_OK);
     drawInfoRow(190, "Phien ban FW:", "v" + String(ES3_FW_VERSION), COL_WARN);
-    drawInfoRow(215, "Bo nho Flash:", getEs3FlashStr(),          COL_CYAN, false);
+    drawInfoRow(215, "The nho SD:", getEs3SdStr(), sdReady ? COL_OK : COL_ERR, false);
   }
   tft.endWrite();
 }
@@ -2216,6 +2260,7 @@ if (uiState != UI_WAITING && ttsWifiSsid == "" && millis() - lastWifiInfoReq > 8
   }
   if (uiState != UI_WAITING && WiFi.status() == WL_CONNECTED) {
     downloadLogoFromGitHubIfNeeded();
+    preloadErrorTtsStep();
   }
 
   while (Serial1.available()) {
