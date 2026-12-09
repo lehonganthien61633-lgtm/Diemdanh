@@ -21,7 +21,7 @@ bool sdReady = false;
 bool logoScreenActive = false;
 bool logoDownloadTried = false;
 unsigned long bootLogoUntil = 0;
-#define ES3_FW_VERSION "26.19"
+#define ES3_FW_VERSION "27.0.1"
 class LGFX : public lgfx::LGFX_Device {
   lgfx::Panel_ILI9341 _panel_instance;
   lgfx::Bus_SPI       _bus_instance;
@@ -397,7 +397,81 @@ void startTtsWiFiNonBlocking() {
   WiFi.begin(ttsWifiSsid.c_str(), ttsWifiPass.c_str());
   lastTtsWifiRetry = millis();
 }
+String getTtsCachePath(const String& text) {
+  uint32_t h = 2166136261u;
+  for (size_t i = 0; i < text.length(); i++) {
+    h ^= (uint8_t)text[i];
+    h *= 16777619u;
+  }
+  char buf[24];
+  snprintf(buf, sizeof(buf), "/tts/%08lx.mp3", (unsigned long)h);
+  return String(buf);
+}
 
+String urlEncodeTTS(const String& str) {
+  String out = "";
+  const char* hex = "0123456789ABCDEF";
+  for (size_t i = 0; i < str.length(); i++) {
+    uint8_t c = (uint8_t)str[i];
+    if (isalnum(c) || c == '-' || c == '_' || c == '.' || c == '~') {
+      out += (char)c;
+    } else if (c == ' ') {
+      out += "%20";
+    } else {
+      out += '%';
+      out += hex[(c >> 4) & 0x0F];
+      out += hex[c & 0x0F];
+    }
+  }
+  return out;
+}
+
+bool downloadTtsToSD(const String& text, const String& path) {
+  if (!sdReady || WiFi.status() != WL_CONNECTED) return false;
+  if (!SD_MMC.exists("/tts")) SD_MMC.mkdir("/tts");
+
+  String url = "https://translate.google.com/translate_tts?ie=UTF-8&tl=vi&client=tw-ob&q=" + urlEncodeTTS(text);
+  WiFiClientSecure client;
+  client.setInsecure();
+  HTTPClient http;
+  http.setTimeout(8000);
+  http.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
+
+  bool ok = false;
+  if (http.begin(client, url)) {
+    if (http.GET() == HTTP_CODE_OK) {
+      File f = SD_MMC.open(path, FILE_WRITE);
+      if (f) {
+        WiFiClient* stream = http.getStreamPtr();
+        uint8_t buff[512];
+        int remaining = http.getSize();
+        size_t written = 0;
+        unsigned long lastData = millis();
+
+        while ((http.connected() || stream->available() > 0) && (remaining > 0 || remaining == -1)) {
+          size_t avail = stream->available();
+          if (avail) {
+            int c = stream->readBytes(buff, (avail > sizeof(buff)) ? sizeof(buff) : avail);
+            if (c > 0) {
+              f.write(buff, c);
+              written += c;
+              if (remaining > 0) remaining -= c;
+              lastData = millis();
+            }
+          } else if (millis() - lastData > 4000) {
+            break;
+          }
+          delay(1);
+        }
+        f.close();
+        if (written > 500) ok = true;
+        else SD_MMC.remove(path);
+      }
+    }
+    http.end();
+  }
+  return ok;
+}
 int speakVietnamese(String text) {
   text.trim();
   if (text.length() == 0 || uiState == UI_WAITING || audioVolume == 0) return -1;
@@ -405,22 +479,41 @@ int speakVietnamese(String text) {
     initES8311();
     if (!es8311Ok) return -2;
   }
-  if (WiFi.status() != WL_CONNECTED) {
-    if (ttsWifiSsid == "") Serial1.println("CMD|INFO");
-    else startTtsWiFiNonBlocking();
-    return -3;
+
+  String cachePath = getTtsCachePath(text);
+  bool hasCache = (sdReady && SD_MMC.exists(cachePath));
+
+  // Nếu chưa có file trên thẻ nhớ thì cần Wi-Fi để tải
+  if (!hasCache) {
+    if (WiFi.status() != WL_CONNECTED) {
+      if (ttsWifiSsid == "") Serial1.println("CMD|INFO");
+      else startTtsWiFiNonBlocking();
+      return -3;
+    }
+    hasCache = downloadTtsToSD(text, cachePath);
   }
 
   audio.stopSong();
   audio.setVolume(audioVolume);
-	digitalWrite(AUDIO_PA_PIN, AUDIO_PA_ON);  delay(20); 
-  if (audio.connecttospeech(text.c_str(), "vi")) {
+  digitalWrite(AUDIO_PA_PIN, AUDIO_PA_ON);
+  delay(20);
+
+  bool started = false;
+  if (hasCache) {
+    started = audio.connecttoFS(SD_MMC, cachePath.c_str());
+  } else {
+    // Dự phòng: phát trực tiếp qua mạng nếu thẻ nhớ lỗi
+    started = audio.connecttospeech(text.c_str(), "vi");
+  }
+
+  if (started) {
     isSpeaking = true;
     speakStartMs = millis();
     speakEndAt = 0;
     return 0;
   }
-	digitalWrite(AUDIO_PA_PIN, AUDIO_PA_OFF);  return -4;
+  digitalWrite(AUDIO_PA_PIN, AUDIO_PA_OFF);
+  return -4;
 }
 String formatByteSize(String raw) {
   raw.trim();
