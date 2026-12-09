@@ -21,7 +21,7 @@ bool sdReady = false;
 bool logoScreenActive = false;
 bool logoDownloadTried = false;
 unsigned long bootLogoUntil = 0;
-#define ES3_FW_VERSION "27.0.3"
+#define ES3_FW_VERSION "27.0.4"
 class LGFX : public lgfx::LGFX_Device {
   lgfx::Panel_ILI9341 _panel_instance;
   lgfx::Bus_SPI       _bus_instance;
@@ -745,17 +745,15 @@ void drawClockFrame() {
   tft.setTextDatum(ML_DATUM);
   tft.drawString("RFID ATTENDANCE", 24, 21, &fonts::Font2);
 
-  // Khung đồng hồ thu gọn nhẹ để chừa chỗ cho dòng bản quyền bên dưới
-  tft.fillRoundRect(16, 48, 288, 112, 14, COL_CARD);
-  tft.drawRoundRect(16, 48, 288, 112, 14, COL_BORDER);
-  tft.drawFastHLine(36, 83, 248, COL_BORDER);
+  // Khung đồng hồ cân đối với 1 dòng bản quyền bên dưới
+  tft.fillRoundRect(16, 50, 288, 122, 14, COL_CARD);
+  tft.drawRoundRect(16, 50, 288, 122, 14, COL_BORDER);
+  tft.drawFastHLine(36, 86, 248, COL_BORDER);
 
-  // 3 dòng bản quyền (dùng không dấu để tránh lỗi font mặc định của LovyanGFX)
+  // 1 dòng bản quyền duy nhất (nằm giữa khung đồng hồ và thanh footer)
   tft.setTextDatum(MC_DATUM);
   tft.setTextColor(COL_TEXT_MUTED, COL_BG);
-  tft.drawString("Copyright (c) 2026 Thien Truong Software", 160, 169, &fonts::Font0);
-  tft.drawString("Est. Oct 22, 2026 | Saigon, Vietnam | All rights reserved", 160, 179, &fonts::Font0);
-  tft.setTextColor(COL_CYAN, COL_BG);
+  tft.drawString("Copyright (c) 2026 Thien Truong Software", 160, 185, &fonts::Font0);
   tft.drawString("Ban quyen thuoc ve Thien Truong Software", 160, 189, &fonts::Font0);
 
   drawFooter("Moi quet the RFID...", COL_TEXT_MUTED, COL_CYAN);
@@ -775,17 +773,17 @@ void drawClockScreen(String dateStr, String timeStr, String modeTag) {
   }
   if (dateStr != lastDate) {
     lastDate = dateStr;
-    tft.fillRect(36, 54, 248, 24, COL_CARD);
+    tft.fillRect(36, 56, 248, 24, COL_CARD);
     tft.setTextColor(COL_TEXT_MUTED, COL_CARD);
     tft.setTextDatum(MC_DATUM);
-    tft.drawString(dateStr, 160, 66, &fonts::Font4);
+    tft.drawString(dateStr, 160, 68, &fonts::Font4);
   }
   if (timeStr != lastTime) {
     lastTime = timeStr;
     tft.setTextColor(COL_CYAN, COL_CARD);
     tft.setTextDatum(MC_DATUM);
     tft.setTextPadding(268);
-    tft.drawString(timeStr, 160, 122, &fonts::Font7);
+    tft.drawString(timeStr, 160, 128, &fonts::Font7);
     tft.setTextPadding(0);
   }
   if (linkLostShown) {
