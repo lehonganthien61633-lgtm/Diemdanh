@@ -2134,13 +2134,14 @@ if (!effectiveOffline) {
                       playWrongMelody();
                       for(int i = 0; i < 4; i++) { safeNeoPixelWrite(0,0,255); delay(150); safeNeoPixelWrite(0,0,0); delay(150); }
                       mfrc522.PICC_HaltA(); return;
-                  }
-                  else {
-                      if (curMin < startMin - 60) {
-                          if (hasValidSupport && supType == "early") {
+                                              }
+                                              else {
+                                                  if (curMin < startMin - 60) {
+                                                      if (hasValidSupport && supType == "early") {
                               eval = "Vào sớm (Hỗ trợ)";
                               Firebase.RTDB.setBool(&fbdo, "/Members/" + uid + "/supportOverride/used", true);
-                          } else {
+                              Firebase.RTDB.setInt(&fbdo, "/Members/" + uid + "/supportOverride/expiresAt", 0); // <-- Thêm ở đây
+                            } else {
                               String eeDate = ""; bool isApproved = false, isUsed = true; long approvedAt = 0;
                               if (jsonNode.get(result, "earlyEntry/date") && result.success) eeDate = result.stringValue;
                               if (jsonNode.get(result, "earlyEntry/approved") && result.success) isApproved = result.boolValue;
@@ -2165,6 +2166,7 @@ if (!effectiveOffline) {
                           if (hasValidSupport && supType == "late") {
                               eval = "Đi trễ (Hỗ trợ)";
                               Firebase.RTDB.setBool(&fbdo, "/Members/" + uid + "/supportOverride/used", true);
+                            Firebase.RTDB.setInt(&fbdo, "/Members/" + uid + "/supportOverride/expiresAt", 0); // <-- Thêm ở đây
                           } else {
                               lcdShowMessage("Tre qua 30 phut!", "Lien he Ho tro", 3000);
                             	speakTextOnES3("Đi trễ quá 30 phút vui lòng liên hệ hỗ trợ");
@@ -2181,9 +2183,6 @@ if (!effectiveOffline) {
               } 
               else if (currentStatus == "Ra") {
                   if (curMin < endMin) {
-                      String exDate = "";
-                      if (jsonNode.get(result, "earlyExit/date") && result.success) exDate = result.stringValue;
-                      if (jsonNode.get(result, "earlyExit/reason") && result.success) exitReason = result.stringValue;
                       String exDate = "";
                   bool exExited = false;
                   if (jsonNode.get(result, "earlyExit/date") && result.success) exDate = result.stringValue;
