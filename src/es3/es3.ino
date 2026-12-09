@@ -21,7 +21,7 @@ bool sdReady = false;
 bool logoScreenActive = false;
 bool logoDownloadTried = false;
 unsigned long bootLogoUntil = 0;
-#define ES3_FW_VERSION "26.18"
+#define ES3_FW_VERSION "26.19"
 class LGFX : public lgfx::LGFX_Device {
   lgfx::Panel_ILI9341 _panel_instance;
   lgfx::Bus_SPI       _bus_instance;
@@ -94,10 +94,12 @@ LGFX tft;
 #define TX_PIN 43
 #define ES8311_ADDR  0x18
 #define AUDIO_PA_PIN 1
+#define AUDIO_PA_ON  LOW
+#define AUDIO_PA_OFF HIGH
 #define I2S_MCLK     4
 #define I2S_BCLK     5
 #define I2S_LRCK     7
-#define I2S_DOUT     6
+#define I2S_DOUT     8
 
 Audio audio;
 bool isSpeaking = false;
@@ -326,8 +328,7 @@ bool es8311WriteReg(uint8_t reg, uint8_t val) {
 
 void initES8311() {
   pinMode(AUDIO_PA_PIN, OUTPUT);
-  digitalWrite(AUDIO_PA_PIN, LOW);
-
+	digitalWrite(AUDIO_PA_PIN, AUDIO_PA_OFF);
   es8311Ok = es8311WriteReg(0x00, 0x1F); 
   delay(20);
   es8311WriteReg(0x45, 0x00);
@@ -366,8 +367,7 @@ void stopSpeakingNow() {
   }
   isSpeaking = false;
   speakEndAt = 0;
-  digitalWrite(AUDIO_PA_PIN, LOW);
-}
+	digitalWrite(AUDIO_PA_PIN, AUDIO_PA_OFF);}
 
 void applyAudioVolume(uint8_t v, bool markDirty = true) {
   if (v > 21) v = 21;
@@ -413,17 +413,14 @@ int speakVietnamese(String text) {
 
   audio.stopSong();
   audio.setVolume(audioVolume);
-  digitalWrite(AUDIO_PA_PIN, HIGH);
-  delay(20); 
-
+	digitalWrite(AUDIO_PA_PIN, AUDIO_PA_ON);  delay(20); 
   if (audio.connecttospeech(text.c_str(), "vi")) {
     isSpeaking = true;
     speakStartMs = millis();
     speakEndAt = 0;
     return 0;
   }
-  digitalWrite(AUDIO_PA_PIN, LOW);
-  return -4;
+	digitalWrite(AUDIO_PA_PIN, AUDIO_PA_OFF);  return -4;
 }
 String formatByteSize(String raw) {
   raw.trim();
@@ -2103,9 +2100,9 @@ void loop() {
     } else if (millis() >= speakEndAt) {
       isSpeaking = false;
       speakEndAt = 0;
-      digitalWrite(AUDIO_PA_PIN, LOW);
+			digitalWrite(AUDIO_PA_PIN, AUDIO_PA_OFF);      
       if (uiState == UI_VOLUME_SHADE) {
-        drawVolumeShadeFooter("Vuot len hoac cham day de dong", COL_TEXT_MUTED);
+      drawVolumeShadeFooter("Vuot len hoac cham day de dong", COL_TEXT_MUTED);
       }
     }
   } else {
