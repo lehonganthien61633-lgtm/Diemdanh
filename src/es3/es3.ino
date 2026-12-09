@@ -21,7 +21,7 @@ bool sdReady = false;
 bool logoScreenActive = false;
 bool logoDownloadTried = false;
 unsigned long bootLogoUntil = 0;
-#define ES3_FW_VERSION "27.0.4"
+#define ES3_FW_VERSION "27.0.5"
 class LGFX : public lgfx::LGFX_Device {
   lgfx::Panel_ILI9341 _panel_instance;
   lgfx::Bus_SPI       _bus_instance;
@@ -754,8 +754,6 @@ void drawClockFrame() {
   tft.setTextDatum(MC_DATUM);
   tft.setTextColor(COL_TEXT_MUTED, COL_BG);
   tft.drawString("Copyright (c) 2026 Thien Truong Software", 160, 185, &fonts::Font0);
-  tft.drawString("Ban quyen thuoc ve Thien Truong Software", 160, 189, &fonts::Font0);
-
   drawFooter("Moi quet the RFID...", COL_TEXT_MUTED, COL_CYAN);
   drawBatteryBadge();
   drawGearIcon();
